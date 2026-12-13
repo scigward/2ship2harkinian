@@ -11,6 +11,11 @@ s16 sPathDayFlags[] = { 0x40, 0x20, 0x10, 8, 4, 2, 1, 0 };
 
 #include "code/sub_s/sub_s.h"
 
+// mm3d: limb matrices for blended vertices, see z_skelanime.c
+Mtx* SkinMtx_Push(PlayState* play, Gfx** gfx, void** skeleton);
+void SkinMtx_Pop(Gfx** gfx, Mtx* prev);
+void SkinMtx_Put(s32 limbIndex);
+
 Vec3f gOneVec3f = { 1.0f, 1.0f, 1.0f };
 
 s32 D_801C5DBC[] = { 0, 1 }; // Unused
@@ -69,6 +74,7 @@ Gfx* SubS_DrawTransformFlexLimb(PlayState* play, s32 limbIndex, void** skeleton,
         Matrix_Push();
 
         transformLimbDraw(play, limbIndex, actor, &gfx);
+        SkinMtx_Put(limbIndex);
 
         if (newDList != NULL) {
             Matrix_ToMtx(*mtx);
@@ -80,6 +86,8 @@ Gfx* SubS_DrawTransformFlexLimb(PlayState* play, s32 limbIndex, void** skeleton,
             (*mtx)++;
         }
         Matrix_Pop();
+    } else {
+        SkinMtx_Put(limbIndex);
     }
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
@@ -120,6 +128,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
         return NULL;
     }
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
     gSPSegment(gfx++, 0x0D, mtx);
     Matrix_Push();
     rootLimb = Lib_SegmentedToVirtual(skeleton[0]);
@@ -135,6 +144,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
         Matrix_Push();
 
         transformLimbDraw(play, 1, actor, &gfx);
+        SkinMtx_Put(1);
 
         if (newDlist != NULL) {
             Matrix_ToMtx(mtx);
@@ -146,6 +156,8 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
             mtx++;
         }
         Matrix_Pop();
+    } else {
+        SkinMtx_Put(1);
     }
 
     if (postLimbDraw != NULL) {
@@ -157,6 +169,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
                                          transformLimbDraw, actor, &mtx, gfx);
     }
     Matrix_Pop();
+    SkinMtx_Pop(&gfx, prevSkinMtx);
     return gfx;
 }
 

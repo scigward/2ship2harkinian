@@ -45,7 +45,7 @@ static s32 SkinMtx_LimbCount(void** skeleton, s32 limbIndex) {
     return count;
 }
 
-static Mtx* SkinMtx_Push(PlayState* play, Gfx** gfx, void** skeleton) {
+Mtx* SkinMtx_Push(PlayState* play, Gfx** gfx, void** skeleton) {
     Mtx* prev = sSkinMtx;
     s32 count = SkinMtx_LimbCount(skeleton, 0);
 
@@ -54,12 +54,12 @@ static Mtx* SkinMtx_Push(PlayState* play, Gfx** gfx, void** skeleton) {
     return prev;
 }
 
-static void SkinMtx_Pop(Gfx** gfx, Mtx* prev) {
+void SkinMtx_Pop(Gfx** gfx, Mtx* prev) {
     gSPSkinMatrices((*gfx)++, NULL, 0);
     sSkinMtx = prev;
 }
 
-static void SkinMtx_Put(s32 limbIndex) {
+void SkinMtx_Put(s32 limbIndex) {
     if (sSkinMtx != NULL) {
         Matrix_ToMtx(&sSkinMtx[limbIndex - 1]);
     }
