@@ -29,6 +29,42 @@ void AnimTask_ActorMovement(struct PlayState* play, AnimTaskData* data);
 s32 sCurAnimTaskGroup;
 s32 sDisabledTransformTaskGroups;
 
+// mm3d: every limb's matrix by limb index, for vertices that blend several limbs (G_SKINMTX)
+static Mtx* sSkinMtx = NULL;
+
+static s32 SkinMtx_LimbCount(void** skeleton, s32 limbIndex) {
+    StandardLimb* limb = Lib_SegmentedToVirtual(skeleton[limbIndex]);
+    s32 count = limbIndex + 1;
+
+    if (limb->child != LIMB_DONE) {
+        count = MAX(count, SkinMtx_LimbCount(skeleton, limb->child));
+    }
+    if (limb->sibling != LIMB_DONE) {
+        count = MAX(count, SkinMtx_LimbCount(skeleton, limb->sibling));
+    }
+    return count;
+}
+
+static Mtx* SkinMtx_Push(PlayState* play, Gfx** gfx, void** skeleton) {
+    Mtx* prev = sSkinMtx;
+    s32 count = SkinMtx_LimbCount(skeleton, 0);
+
+    sSkinMtx = GRAPH_ALLOC(play->state.gfxCtx, count * sizeof(Mtx));
+    gSPSkinMatrices((*gfx)++, sSkinMtx, count);
+    return prev;
+}
+
+static void SkinMtx_Pop(Gfx** gfx, Mtx* prev) {
+    gSPSkinMatrices((*gfx)++, NULL, 0);
+    sSkinMtx = prev;
+}
+
+static void SkinMtx_Put(s32 limbIndex) {
+    if (sSkinMtx != NULL) {
+        Matrix_ToMtx(&sSkinMtx[limbIndex - 1]);
+    }
+}
+
 /*
  * Draws the limb at `limbIndex` with a level of detail display lists index by `dListIndex`
  */
@@ -62,6 +98,8 @@ void SkelAnime_DrawLimbLod(PlayState* play, s32 limbIndex, void** skeleton, Vec3
             POLY_OPA_DISP = &polyTemp[2];
         }
     }
+
+    SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &dList, &rot, actor);
@@ -98,6 +136,8 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
 
     OPEN_DISPS(play->state.gfxCtx);
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+
     Matrix_Push();
 
     rootLimb = Lib_SegmentedToVirtual(skeleton[0]);
@@ -121,6 +161,8 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
         }
     }
 
+    SkinMtx_Put(1);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, 1, &dList, &rot, actor);
     }
@@ -130,6 +172,8 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }
@@ -175,6 +219,8 @@ void SkelAnime_DrawFlexLimbLod(PlayState* play, s32 limbIndex, void** skeleton, 
         }
     }
 
+    SkinMtx_Put(limbIndex);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &newDList, &limbDList, &rot, actor);
     }
@@ -216,6 +262,8 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
 
     OPEN_DISPS(play->state.gfxCtx);
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+
     gSPSegment(POLY_OPA_DISP++, 0x0D, mtx);
     Matrix_Push();
 
@@ -243,6 +291,8 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
         }
     }
 
+    SkinMtx_Put(1);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, 1, &newDList, &limbDList, &rot, actor);
     }
@@ -253,6 +303,8 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }
@@ -290,6 +342,8 @@ void SkelAnime_DrawLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, Vec3
         }
     }
 
+    SkinMtx_Put(limbIndex);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &dList, &rot, actor);
     }
@@ -324,6 +378,8 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
 
     OPEN_DISPS(play->state.gfxCtx);
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+
     Matrix_Push();
     rootLimb = Lib_SegmentedToVirtual(skeleton[0]);
 
@@ -345,6 +401,8 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
         }
     }
 
+    SkinMtx_Put(1);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, 1, &dList, &rot, actor);
     }
@@ -354,6 +412,8 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }
@@ -393,6 +453,8 @@ void SkelAnime_DrawFlexLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, 
             (*limbMatricies)++;
         }
     }
+
+    SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor);
@@ -434,6 +496,8 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
 
     OPEN_DISPS(play->state.gfxCtx);
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+
     gSPSegment(POLY_OPA_DISP++, 0x0D, mtx);
 
     Matrix_Push();
@@ -464,6 +528,8 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
         }
     }
 
+    SkinMtx_Put(1);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, 1, &limbDList, &rot, actor);
     }
@@ -474,6 +540,8 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }
@@ -506,6 +574,7 @@ void SkelAnime_DrawTransformFlexLimbOpa(PlayState* play, s32 limbIndex, void** s
         Matrix_Push();
 
         transformLimbDraw(play, limbIndex, actor);
+        SkinMtx_Put(limbIndex);
 
         if (newDList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
@@ -521,6 +590,8 @@ void SkelAnime_DrawTransformFlexLimbOpa(PlayState* play, s32 limbIndex, void** s
             }
         }
         Matrix_Pop();
+    } else {
+        SkinMtx_Put(limbIndex);
     }
 
     if (postLimbDraw != NULL) {
@@ -568,6 +639,8 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
 
     OPEN_DISPS(play->state.gfxCtx);
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+
     mtx = GRAPH_ALLOC(play->state.gfxCtx, dListCount * sizeof(Mtx));
 
     gSPSegment(POLY_OPA_DISP++, 0x0D, mtx);
@@ -588,6 +661,7 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
         Matrix_Push();
 
         transformLimbDraw(play, 1, actor);
+        SkinMtx_Put(1);
 
         if (newDList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
@@ -602,6 +676,8 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
             }
         }
         Matrix_Pop();
+    } else {
+        SkinMtx_Put(1);
     }
 
     if (postLimbDraw != NULL) {
@@ -614,6 +690,8 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }
@@ -695,6 +773,8 @@ Gfx* SkelAnime_DrawLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec3s* 
         }
     }
 
+    SkinMtx_Put(limbIndex);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &dList, &rot, actor, &gfx);
     }
@@ -728,6 +808,8 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
         return NULL;
     }
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
+
     Matrix_Push();
 
     rootLimb = Lib_SegmentedToVirtual(skeleton[0]);
@@ -749,6 +831,8 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
         }
     }
 
+    SkinMtx_Put(1);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, 1, &dList, &rot, actor, &gfx);
     }
@@ -759,6 +843,8 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&gfx, prevSkinMtx);
 
     return gfx;
 }
@@ -802,6 +888,8 @@ Gfx* SkelAnime_DrawFlexLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec
         }
     }
 
+    SkinMtx_Put(limbIndex);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
     }
@@ -840,6 +928,8 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
         return NULL;
     }
 
+    Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
+
     mtx = GRAPH_ALLOC(play->state.gfxCtx, dListCount * sizeof(Mtx));
 
     gSPSegment(gfx++, 0x0D, mtx);
@@ -871,6 +961,8 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
         }
     }
 
+    SkinMtx_Put(1);
+
     if (postLimbDraw != NULL) {
         postLimbDraw(play, 1, &limbDList, &rot, actor, &gfx);
     }
@@ -881,6 +973,8 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     }
 
     Matrix_Pop();
+
+    SkinMtx_Pop(&gfx, prevSkinMtx);
 
     return gfx;
 }
