@@ -5,6 +5,7 @@
 
 #include "z64malloc.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define ANIM_INTERP 1
 
@@ -872,9 +873,11 @@ Gfx* SkelAnime_DrawFlexLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec
     pos.z = limb->jointPos.z;
 
     newDList = limbDList = limb->dList;
+    NativeSkel_PreLimb(limbIndex, limbDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &newDList, &pos, &rot, actor, &gfx)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(limbIndex, newDList);
         if (newDList != NULL) {
             gSPMatrix(&gfx[0], Matrix_ToMtx(*mtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gSPDisplayList(&gfx[1], newDList);
@@ -891,7 +894,9 @@ Gfx* SkelAnime_DrawFlexLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -929,6 +934,7 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     }
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
+    NativeSkel_Begin(play, &gfx, skeleton, jointTable);
 
     mtx = GRAPH_ALLOC(play->state.gfxCtx, dListCount * sizeof(Mtx));
 
@@ -945,9 +951,11 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     rot = jointTable[LIMB_ROOT_ROT];
 
     newDList = limbDList = rootLimb->dList;
+    NativeSkel_PreLimb(1, limbDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &newDList, &pos, &rot, actor, &gfx)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(1, newDList);
         if (newDList != NULL) {
             gSPMatrix(&gfx[0], Matrix_ToMtx(mtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gSPDisplayList(&gfx[1], newDList);
@@ -964,7 +972,9 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1);
         postLimbDraw(play, 1, &limbDList, &rot, actor, &gfx);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -974,6 +984,7 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
 
     Matrix_Pop();
 
+    NativeSkel_End(&gfx);
     SkinMtx_Pop(&gfx, prevSkinMtx);
 
     return gfx;
@@ -1749,6 +1760,8 @@ void SkelAnime_Init(PlayState* play, SkelAnime* skelAnime, SkeletonHeader* skele
  */
 void SkelAnime_InitFlex(PlayState* play, SkelAnime* skelAnime, FlexSkeletonHeader* skeletonHeaderSeg,
                         AnimationHeader* animation, Vec3s* jointTable, Vec3s* morphTable, s32 limbCount) {
+    const char* skeletonPath = (const char*)skeletonHeaderSeg;
+
     if (ResourceMgr_OTRSigCheck(skeletonHeaderSeg)) {
         skeletonHeaderSeg = ResourceMgr_LoadSkeletonByName(skeletonHeaderSeg, NULL);
     }
@@ -1767,6 +1780,7 @@ void SkelAnime_InitFlex(PlayState* play, SkelAnime* skelAnime, FlexSkeletonHeade
         skelAnime->jointTable = jointTable;
         skelAnime->morphTable = morphTable;
     }
+    NativeSkel_Register(skelAnime, skeletonPath);
 
     if (animation != NULL) {
         Animation_PlayLoop(skelAnime, animation);
