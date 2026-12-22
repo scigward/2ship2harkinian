@@ -9,13 +9,14 @@
 #include <ship/resource/ResourceManager.h>
 #include <ship/resource/archive/ArchiveManager.h>
 
-#include "2s2h/BenPort.h"
 #include "NativeSkeleton.h"
 
 extern "C" {
 #include "functions.h"
 #include "macros.h"
 #include "variables.h"
+bool ResourceMgr_IsAltAssetsEnabled();
+int ResourceMgr_OTRSigCheck(char* imgData);
 }
 
 // Model file: "SK3D", number of bones, limbs, groups and clips, 0, then s32 parent[bones] and the tables below.
