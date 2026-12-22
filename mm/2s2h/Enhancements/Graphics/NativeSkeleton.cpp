@@ -472,4 +472,3 @@ void NativeSkel_End(PlayState* play, Gfx** gfx) {
     }
     sDraws.pop_back();
 }
-}
