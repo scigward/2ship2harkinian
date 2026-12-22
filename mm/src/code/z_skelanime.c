@@ -88,8 +88,11 @@ void SkelAnime_DrawLimbLod(PlayState* play, s32 limbIndex, void** skeleton, Vec3
     pos.z = limb->jointPos.z;
 
     dList = limb->dLists[lod];
+    NativeSkel_PreLimb(limbIndex, dList, &pos, &rot);
+
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &dList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        dList = NativeSkel_Limb(limbIndex, dList);
         if (dList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
 
@@ -103,7 +106,9 @@ void SkelAnime_DrawLimbLod(PlayState* play, s32 limbIndex, void** skeleton, Vec3
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, &dList);
         postLimbDraw(play, limbIndex, &dList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -138,6 +143,7 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     OPEN_DISPS(play->state.gfxCtx);
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     Matrix_Push();
 
@@ -148,9 +154,11 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
 
     rot = jointTable[LIMB_ROOT_ROT];
     dList = rootLimb->dLists[lod];
+    NativeSkel_PreLimb(1, dList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &dList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        dList = NativeSkel_Limb(1, dList);
         if (dList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
 
@@ -165,7 +173,9 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, &dList);
         postLimbDraw(play, 1, &dList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -174,6 +184,7 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
 
     Matrix_Pop();
 
+    NativeSkel_End(play, &POLY_OPA_DISP);
     SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
@@ -206,9 +217,11 @@ void SkelAnime_DrawFlexLimbLod(PlayState* play, s32 limbIndex, void** skeleton, 
     pos.z = limb->jointPos.z;
 
     newDList = limbDList = limb->dLists[lod];
+    NativeSkel_PreLimb(limbIndex, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &newDList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(limbIndex, newDList);
         if (newDList != NULL) {
             Matrix_ToMtx(*mtx);
             gSPMatrix(POLY_OPA_DISP++, *mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
@@ -223,7 +236,9 @@ void SkelAnime_DrawFlexLimbLod(PlayState* play, s32 limbIndex, void** skeleton, 
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, &newDList);
         postLimbDraw(play, limbIndex, &newDList, &limbDList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -264,6 +279,7 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
     OPEN_DISPS(play->state.gfxCtx);
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     gSPSegment(POLY_OPA_DISP++, 0x0D, mtx);
     Matrix_Push();
@@ -276,9 +292,11 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
     rot = jointTable[LIMB_ROOT_ROT];
 
     newDList = limbDList = rootLimb->dLists[lod];
+    NativeSkel_PreLimb(1, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &newDList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(1, newDList);
         if (newDList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
 
@@ -295,7 +313,9 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, &newDList);
         postLimbDraw(play, 1, &newDList, &limbDList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -305,6 +325,7 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
 
     Matrix_Pop();
 
+    NativeSkel_End(play, &POLY_OPA_DISP);
     SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
@@ -331,9 +352,11 @@ void SkelAnime_DrawLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, Vec3
     pos.y = limb->jointPos.y;
     pos.z = limb->jointPos.z;
     dList = limb->dList;
+    NativeSkel_PreLimb(limbIndex, dList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &dList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        dList = NativeSkel_Limb(limbIndex, dList);
         if (dList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
 
@@ -346,7 +369,9 @@ void SkelAnime_DrawLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, Vec3
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, &dList);
         postLimbDraw(play, limbIndex, &dList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -380,6 +405,7 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     OPEN_DISPS(play->state.gfxCtx);
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     Matrix_Push();
     rootLimb = Lib_SegmentedToVirtual(skeleton[0]);
@@ -390,9 +416,11 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
 
     rot = jointTable[LIMB_ROOT_ROT];
     dList = rootLimb->dList;
+    NativeSkel_PreLimb(1, dList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &dList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        dList = NativeSkel_Limb(1, dList);
         if (dList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
 
@@ -405,7 +433,9 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, &dList);
         postLimbDraw(play, 1, &dList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -414,6 +444,7 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
 
     Matrix_Pop();
 
+    NativeSkel_End(play, &POLY_OPA_DISP);
     SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
@@ -441,9 +472,11 @@ void SkelAnime_DrawFlexLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, 
     pos.z = limb->jointPos.z;
 
     newDList = limbDList = limb->dList;
+    NativeSkel_PreLimb(limbIndex, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &newDList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(limbIndex, newDList);
         if (newDList != NULL) {
             Matrix_ToMtx(*limbMatricies);
             gSPMatrix(POLY_OPA_DISP++, *limbMatricies, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
@@ -458,7 +491,9 @@ void SkelAnime_DrawFlexLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, 
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, NULL);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -498,6 +533,7 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
     OPEN_DISPS(play->state.gfxCtx);
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     gSPSegment(POLY_OPA_DISP++, 0x0D, mtx);
 
@@ -511,9 +547,11 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
     rot = jointTable[LIMB_ROOT_ROT];
 
     newDList = limbDList = rootLimb->dList;
+    NativeSkel_PreLimb(1, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &newDList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(1, newDList);
         if (newDList != NULL) {
             Gfx* polyTemp = POLY_OPA_DISP;
 
@@ -532,7 +570,9 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, NULL);
         postLimbDraw(play, 1, &limbDList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -542,6 +582,7 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
 
     Matrix_Pop();
 
+    NativeSkel_End(play, &POLY_OPA_DISP);
     SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
@@ -569,12 +610,15 @@ void SkelAnime_DrawTransformFlexLimbOpa(PlayState* play, s32 limbIndex, void** s
     pos.z = limb->jointPos.z;
 
     newDList = limbDList = limb->dList;
+    NativeSkel_PreLimb(limbIndex, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &newDList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(limbIndex, newDList);
         Matrix_Push();
 
         transformLimbDraw(play, limbIndex, actor);
+        NativeSkel_Transform(limbIndex);
         SkinMtx_Put(limbIndex);
 
         if (newDList != NULL) {
@@ -596,7 +640,9 @@ void SkelAnime_DrawTransformFlexLimbOpa(PlayState* play, s32 limbIndex, void** s
     }
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, NULL);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -641,6 +687,7 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
     OPEN_DISPS(play->state.gfxCtx);
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &POLY_OPA_DISP, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     mtx = GRAPH_ALLOC(play->state.gfxCtx, dListCount * sizeof(Mtx));
 
@@ -656,12 +703,15 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
     rot = jointTable[LIMB_ROOT_ROT];
 
     newDList = limbDList = rootLimb->dList;
+    NativeSkel_PreLimb(1, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &newDList, &pos, &rot, actor)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(1, newDList);
         Matrix_Push();
 
         transformLimbDraw(play, 1, actor);
+        NativeSkel_Transform(1);
         SkinMtx_Put(1);
 
         if (newDList != NULL) {
@@ -682,7 +732,9 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
     }
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, NULL);
         postLimbDraw(play, 1, &limbDList, &rot, actor);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -692,6 +744,7 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
 
     Matrix_Pop();
 
+    NativeSkel_End(play, &POLY_OPA_DISP);
     SkinMtx_Pop(&POLY_OPA_DISP, prevSkinMtx);
 
     CLOSE_DISPS(play->state.gfxCtx);
@@ -764,9 +817,11 @@ Gfx* SkelAnime_DrawLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec3s* 
     pos.z = limb->jointPos.z;
 
     dList = limb->dList;
+    NativeSkel_PreLimb(limbIndex, dList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &dList, &pos, &rot, actor, &gfx)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        dList = NativeSkel_Limb(limbIndex, dList);
         if (dList != NULL) {
             MATRIX_FINALIZE_AND_LOAD(&gfx[0], play->state.gfxCtx);
             gSPDisplayList(&gfx[1], dList);
@@ -777,7 +832,9 @@ Gfx* SkelAnime_DrawLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec3s* 
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, &dList);
         postLimbDraw(play, limbIndex, &dList, &rot, actor, &gfx);
+        NativeSkel_PopLimb();
     }
 
     if (limb->child != LIMB_DONE) {
@@ -810,6 +867,7 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
     }
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     Matrix_Push();
 
@@ -822,9 +880,11 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
     rot = jointTable[LIMB_ROOT_ROT];
 
     dList = rootLimb->dList;
+    NativeSkel_PreLimb(1, dList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &dList, &pos, &rot, actor, &gfx)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        dList = NativeSkel_Limb(1, dList);
         if (dList != NULL) {
             MATRIX_FINALIZE_AND_LOAD(&gfx[0], play->state.gfxCtx);
             gSPDisplayList(&gfx[1], dList);
@@ -835,7 +895,9 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, &dList);
         postLimbDraw(play, 1, &dList, &rot, actor, &gfx);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -845,6 +907,7 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
 
     Matrix_Pop();
 
+    NativeSkel_End(play, &gfx);
     SkinMtx_Pop(&gfx, prevSkinMtx);
 
     return gfx;
@@ -894,7 +957,7 @@ Gfx* SkelAnime_DrawFlexLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex);
+        NativeSkel_PushLimb(limbIndex, NULL);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }
@@ -934,7 +997,7 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     }
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
-    NativeSkel_Begin(play, &gfx, skeleton, jointTable);
+    NativeSkel_Begin(play, skeleton, jointTable);
 
     mtx = GRAPH_ALLOC(play->state.gfxCtx, dListCount * sizeof(Mtx));
 
@@ -972,7 +1035,7 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1);
+        NativeSkel_PushLimb(1, NULL);
         postLimbDraw(play, 1, &limbDList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }
@@ -984,7 +1047,7 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
 
     Matrix_Pop();
 
-    NativeSkel_End(&gfx);
+    NativeSkel_End(play, &gfx);
     SkinMtx_Pop(&gfx, prevSkinMtx);
 
     return gfx;
@@ -1735,6 +1798,7 @@ s32 PlayerAnimation_OnFrame(SkelAnime* skelAnime, f32 frame) {
 void SkelAnime_Init(PlayState* play, SkelAnime* skelAnime, SkeletonHeader* skeletonHeaderSeg,
                     AnimationHeader* animation, Vec3s* jointTable, Vec3s* morphTable, s32 limbCount) {
     SkeletonHeader* skeletonHeader;
+    const char* skeletonPath = (const char*)skeletonHeaderSeg;
 
     if (ResourceMgr_OTRSigCheck(skeletonHeaderSeg))
         skeletonHeaderSeg = ResourceMgr_LoadSkeletonByName(skeletonHeaderSeg, NULL);
@@ -1749,6 +1813,7 @@ void SkelAnime_Init(PlayState* play, SkelAnime* skelAnime, SkeletonHeader* skele
         skelAnime->jointTable = jointTable;
         skelAnime->morphTable = morphTable;
     }
+    NativeSkel_Register(skelAnime, skeletonPath);
 
     if (animation != NULL) {
         Animation_PlayLoop(skelAnime, animation);

@@ -6,6 +6,7 @@
 #include "global.h"
 #include "overlays/actors/ovl_En_Door/z_en_door.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 s16 sPathDayFlags[] = { 0x40, 0x20, 0x10, 8, 4, 2, 1, 0 };
 
@@ -68,12 +69,15 @@ Gfx* SubS_DrawTransformFlexLimb(PlayState* play, s32 limbIndex, void** skeleton,
     pos.y = limb->jointPos.y;
     pos.z = limb->jointPos.z;
     newDList = limbDList = limb->dList;
+    NativeSkel_PreLimb(limbIndex, newDList, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, limbIndex, &newDList, &pos, &rot, actor, &gfx)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDList = NativeSkel_Limb(limbIndex, newDList);
         Matrix_Push();
 
         transformLimbDraw(play, limbIndex, actor, &gfx);
+        NativeSkel_Transform(limbIndex);
         SkinMtx_Put(limbIndex);
 
         if (newDList != NULL) {
@@ -90,7 +94,9 @@ Gfx* SubS_DrawTransformFlexLimb(PlayState* play, s32 limbIndex, void** skeleton,
         SkinMtx_Put(limbIndex);
     }
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(limbIndex, NULL);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
+        NativeSkel_PopLimb();
     }
     if (limb->child != LIMB_DONE) {
         gfx = SubS_DrawTransformFlexLimb(play, limb->child, skeleton, jointTable, overrideLimbDraw, postLimbDraw,
@@ -129,6 +135,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
     }
 
     Mtx* prevSkinMtx = SkinMtx_Push(play, &gfx, skeleton);
+    NativeSkel_Begin(play, skeleton, jointTable);
     gSPSegment(gfx++, 0x0D, mtx);
     Matrix_Push();
     rootLimb = Lib_SegmentedToVirtual(skeleton[0]);
@@ -138,12 +145,15 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
     rot = jointTable[LIMB_ROOT_ROT];
     newDlist = rootLimb->dList;
     limbDList = rootLimb->dList;
+    NativeSkel_PreLimb(1, newDlist, &pos, &rot);
 
     if ((overrideLimbDraw == NULL) || !overrideLimbDraw(play, 1, &newDlist, &pos, &rot, actor, &gfx)) {
         Matrix_TranslateRotateZYX(&pos, &rot);
+        newDlist = NativeSkel_Limb(1, newDlist);
         Matrix_Push();
 
         transformLimbDraw(play, 1, actor, &gfx);
+        NativeSkel_Transform(1);
         SkinMtx_Put(1);
 
         if (newDlist != NULL) {
@@ -161,7 +171,9 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
     }
 
     if (postLimbDraw != NULL) {
+        NativeSkel_PushLimb(1, NULL);
         postLimbDraw(play, 1, &limbDList, &rot, actor, &gfx);
+        NativeSkel_PopLimb();
     }
 
     if (rootLimb->child != LIMB_DONE) {
@@ -169,6 +181,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
                                          transformLimbDraw, actor, &mtx, gfx);
     }
     Matrix_Pop();
+    NativeSkel_End(play, &gfx);
     SkinMtx_Pop(&gfx, prevSkinMtx);
     return gfx;
 }
