@@ -12,7 +12,7 @@ void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable);
 void NativeSkel_PreLimb(s32 limbIndex, Gfx* dList, Vec3f* pos, Vec3s* rot);
 Gfx* NativeSkel_Limb(s32 limbIndex, Gfx* dList);
 void NativeSkel_Transform(s32 limbIndex);
-void NativeSkel_PushLimb(s32 limbIndex, Gfx** dList);
+void NativeSkel_PushLimb(PlayState* play, s32 limbIndex, Gfx** dList, Gfx** gfx);
 void NativeSkel_PopLimb(void);
 void NativeSkel_End(PlayState* play, Gfx** gfx);
 

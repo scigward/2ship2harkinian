@@ -94,7 +94,7 @@ Gfx* SubS_DrawTransformFlexLimb(PlayState* play, s32 limbIndex, void** skeleton,
         SkinMtx_Put(limbIndex);
     }
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, NULL);
+        NativeSkel_PushLimb(play, limbIndex, NULL, &gfx);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }
@@ -171,7 +171,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
     }
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, NULL);
+        NativeSkel_PushLimb(play, 1, NULL, &gfx);
         postLimbDraw(play, 1, &limbDList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }

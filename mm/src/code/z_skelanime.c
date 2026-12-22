@@ -106,7 +106,7 @@ void SkelAnime_DrawLimbLod(PlayState* play, s32 limbIndex, void** skeleton, Vec3
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, &dList);
+        NativeSkel_PushLimb(play, limbIndex, &dList, &POLY_OPA_DISP);
         postLimbDraw(play, limbIndex, &dList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -173,7 +173,7 @@ void SkelAnime_DrawLod(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, &dList);
+        NativeSkel_PushLimb(play, 1, &dList, &POLY_OPA_DISP);
         postLimbDraw(play, 1, &dList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -236,7 +236,7 @@ void SkelAnime_DrawFlexLimbLod(PlayState* play, s32 limbIndex, void** skeleton, 
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, &newDList);
+        NativeSkel_PushLimb(play, limbIndex, &newDList, &POLY_OPA_DISP);
         postLimbDraw(play, limbIndex, &newDList, &limbDList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -313,7 +313,7 @@ void SkelAnime_DrawFlexLod(PlayState* play, void** skeleton, Vec3s* jointTable, 
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, &newDList);
+        NativeSkel_PushLimb(play, 1, &newDList, &POLY_OPA_DISP);
         postLimbDraw(play, 1, &newDList, &limbDList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -369,7 +369,7 @@ void SkelAnime_DrawLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, Vec3
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, &dList);
+        NativeSkel_PushLimb(play, limbIndex, &dList, &POLY_OPA_DISP);
         postLimbDraw(play, limbIndex, &dList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -433,7 +433,7 @@ void SkelAnime_DrawOpa(PlayState* play, void** skeleton, Vec3s* jointTable, Over
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, &dList);
+        NativeSkel_PushLimb(play, 1, &dList, &POLY_OPA_DISP);
         postLimbDraw(play, 1, &dList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -491,7 +491,7 @@ void SkelAnime_DrawFlexLimbOpa(PlayState* play, s32 limbIndex, void** skeleton, 
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, NULL);
+        NativeSkel_PushLimb(play, limbIndex, NULL, &POLY_OPA_DISP);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -570,7 +570,7 @@ void SkelAnime_DrawFlexOpa(PlayState* play, void** skeleton, Vec3s* jointTable, 
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, NULL);
+        NativeSkel_PushLimb(play, 1, NULL, &POLY_OPA_DISP);
         postLimbDraw(play, 1, &limbDList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -640,7 +640,7 @@ void SkelAnime_DrawTransformFlexLimbOpa(PlayState* play, s32 limbIndex, void** s
     }
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, NULL);
+        NativeSkel_PushLimb(play, limbIndex, NULL, &POLY_OPA_DISP);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -732,7 +732,7 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
     }
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, NULL);
+        NativeSkel_PushLimb(play, 1, NULL, &POLY_OPA_DISP);
         postLimbDraw(play, 1, &limbDList, &rot, actor);
         NativeSkel_PopLimb();
     }
@@ -832,7 +832,7 @@ Gfx* SkelAnime_DrawLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec3s* 
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, &dList);
+        NativeSkel_PushLimb(play, limbIndex, &dList, &gfx);
         postLimbDraw(play, limbIndex, &dList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }
@@ -895,7 +895,7 @@ Gfx* SkelAnime_Draw(PlayState* play, void** skeleton, Vec3s* jointTable, Overrid
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, &dList);
+        NativeSkel_PushLimb(play, 1, &dList, &gfx);
         postLimbDraw(play, 1, &dList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }
@@ -957,7 +957,7 @@ Gfx* SkelAnime_DrawFlexLimb(PlayState* play, s32 limbIndex, void** skeleton, Vec
     SkinMtx_Put(limbIndex);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(limbIndex, NULL);
+        NativeSkel_PushLimb(play, limbIndex, NULL, &gfx);
         postLimbDraw(play, limbIndex, &limbDList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }
@@ -1035,7 +1035,7 @@ Gfx* SkelAnime_DrawFlex(PlayState* play, void** skeleton, Vec3s* jointTable, s32
     SkinMtx_Put(1);
 
     if (postLimbDraw != NULL) {
-        NativeSkel_PushLimb(1, NULL);
+        NativeSkel_PushLimb(play, 1, NULL, &gfx);
         postLimbDraw(play, 1, &limbDList, &rot, actor, &gfx);
         NativeSkel_PopLimb();
     }

@@ -234,8 +234,9 @@ static MtxF& BoneWorld(NativeDraw& draw, s32 bone) {
     return draw.world[bone];
 }
 
-// The matrix the N64 limb would have if it followed its 3DS bone
-static MtxF LimbWorld(NativeDraw& draw, s32 limb) {
+// The matrix the N64 limb would have if it followed its 3DS bone, or that bone as drawn
+static MtxF LimbWorld(NativeDraw& draw, s32 limb, bool drawn = false) {
+    const s32 bone = draw.model->limb[limb].bone;
     MtxF turn = {};
     turn.ww = 1.0f;
     for (s32 i = 0; i < 3; i++) {
@@ -243,7 +244,7 @@ static MtxF LimbWorld(NativeDraw& draw, s32 limb) {
             turn.mf[j][i] = draw.model->limb[limb].turn[i][j];
         }
     }
-    return Mult(BoneWorld(draw, draw.model->limb[limb].bone), turn);
+    return Mult(drawn && draw.turned[bone] ? draw.drawn[bone] : BoneWorld(draw, bone), turn);
 }
 
 static NativeDraw* CurrentDraw() {
@@ -394,7 +395,7 @@ void NativeSkel_Transform(s32 limbIndex) {
 }
 
 // Held items and the look-at point of the actor's post callback follow the 3DS bone
-void NativeSkel_PushLimb(s32 limbIndex, Gfx** dList) {
+void NativeSkel_PushLimb(PlayState* play, s32 limbIndex, Gfx** dList, Gfx** gfx) {
     if (NativeDraw* draw = CurrentDraw()) {
         if (dList != NULL && !draw->skipped[limbIndex - 1]) {
             *dList = draw->list[limbIndex - 1];
@@ -402,6 +403,12 @@ void NativeSkel_PushLimb(s32 limbIndex, Gfx** dList) {
         Matrix_Push();
         if (draw->model->limb[limbIndex - 1].bone >= 0) {
             MtxF limb = LimbWorld(*draw, limbIndex - 1);
+            // some callbacks draw with the matrix that is still loaded from the limb's own list
+            if (!draw->skipped[limbIndex - 1] && draw->list[limbIndex - 1] != NULL) {
+                MtxF drawn = LimbWorld(*draw, limbIndex - 1, true);
+                Matrix_Put(&drawn);
+                MATRIX_FINALIZE_AND_LOAD((*gfx)++, play->state.gfxCtx);
+            }
             Matrix_Put(&limb);
         }
     }
