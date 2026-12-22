@@ -1478,6 +1478,7 @@ void Play_DrawMain(PlayState* this) {
                 DebugDisplay_DrawObjects(this);
             }
 
+            DepthOfField_Draw(this);
             Play_DrawMotionBlur(this);
 
             if ((R_PAUSE_BG_PRERENDER_STATE == PAUSE_BG_PRERENDER_SETUP) ||

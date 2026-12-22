@@ -1,3 +1,43 @@
+diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
+index d5215c2..7b8bec5 100644
+--- a/include/fast/backends/gfx_direct3d_common.h
++++ b/include/fast/backends/gfx_direct3d_common.h
+@@ -107,6 +107,7 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+     void CopyFramebuffer(int fbDstId, int fbSrcId, int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0,
+                          int dstX1, int dstY1) override;
+     void ClearFramebuffer(bool color, bool depth) override;
++    void DepthOfField(const float params[4]) override;
+     void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
+     void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
+     std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
+@@ -152,6 +153,13 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+     Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
+     size_t mCoordBufferSize;
+ 
++    // Depth of field: [1] reads multisampled depth
++    Microsoft::WRL::ComPtr<ID3D11VertexShader> mDofVertexShader;
++    Microsoft::WRL::ComPtr<ID3D11PixelShader> mDofPixelShader[2];
++    Microsoft::WRL::ComPtr<ID3D11Buffer> mDofCb;
++    Microsoft::WRL::ComPtr<ID3D11Texture2D> mDofColor;
++    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> mDofColorSrv;
++
+ #if DEBUG_D3D
+     Microsoft::WRL::ComPtr<ID3D11Debug> debug;
+ #endif
+diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
+index 3eb0996..9cb1e4f 100644
+--- a/include/fast/backends/gfx_rendering_api.h
++++ b/include/fast/backends/gfx_rendering_api.h
+@@ -67,6 +67,9 @@ class GfxRenderingAPI {
+         // (e.g. OpenGL) should override for a more precise partial clear.
+         ClearFramebuffer(false, true);
+     }
++    // Blurs the current framebuffer by its depth. Only D3D11 has it.
++    virtual void DepthOfField(const float params[4]) {
++    }
+     virtual void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) = 0;
+     virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
+     virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
 index 4c6a705..857bd67 100644
 --- a/include/fast/interpreter.h
@@ -13,43 +53,197 @@ index 4c6a705..857bd67 100644
      void GfxSpTri1(uint8_t vtx1Idx, uint8_t vtx2Idx, uint8_t vtx3Idx, bool isRect);
      void GfxSpGeometryMode(uint32_t clear, uint32_t set);
 diff --git a/include/fast/lus_gbi.h b/include/fast/lus_gbi.h
-index 77bdf8b..105858e 100644
+index 77bdf8b..8e657de 100644
 --- a/include/fast/lus_gbi.h
 +++ b/include/fast/lus_gbi.h
-@@ -75,6 +75,8 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
+@@ -75,6 +75,9 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
  constexpr int8_t RDP_G_VTX_WIDE = OPCODE(0x48);
  constexpr int8_t RDP_G_TRI1_WIDE = OPCODE(0x49);
  constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
 +constexpr int8_t OTR_G_SKINMTX = OPCODE(0x4d);
 +constexpr int8_t OTR_G_SKINVTX_OTR_FILEPATH = OPCODE(0x4e);
++constexpr int8_t OTR_G_DEPTHOFFIELD = OPCODE(0x4f);
  
  /*
   * The following commands are the "generated" RDP commands; the user
 diff --git a/include/libultraship/libultra/gbi.h b/include/libultraship/libultra/gbi.h
-index 6beda75..823bec5 100644
+index 6beda75..348091c 100644
 --- a/include/libultraship/libultra/gbi.h
 +++ b/include/libultraship/libultra/gbi.h
-@@ -181,6 +181,8 @@
+@@ -181,6 +181,9 @@
  #define G_LOADBLOCK_WIDE 0x47
  #define G_VTX_WIDE 0x48
  #define G_TRI1_WIDE 0x49
 +#define G_SKINMTX 0x4d
 +#define G_SKINVTX_OTR_FILEPATH 0x4e
++#define G_DEPTHOFFIELD 0x4f
  
  /* GFX Effects */
  
-@@ -2863,6 +2865,9 @@ typedef union Gfx {
+@@ -2863,6 +2866,11 @@ typedef union Gfx {
          _g->words.w1 = (u32)(s);                                                        \
      })
  
 +/* limb matrices for skinned vertices: push an array of count matrices, or pop with NULL */
 +#define gSPSkinMatrices(pkt, mtx, count) gDma0p(pkt, G_SKINMTX, mtx, count)
++/* blurs what is far from the camera: f32 zNear, zFar, distance where the blur starts, largest radius in screen heights */
++#define gSPDepthOfField(pkt, params) gDma0p(pkt, G_DEPTHOFFIELD, params, 0)
 +
  #define gSPSetExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), 0, word)
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
+diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
+index bf29f83..6219ac3 100644
+--- a/src/fast/backends/gfx_direct3d11.cpp
++++ b/src/fast/backends/gfx_direct3d11.cpp
+@@ -961,6 +961,145 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+     }
+ }
+ 
++static const char* sDofShader = R"(
++cbuffer Params : register(b3) {
++    float z_near, z_far, start, radius;
++};
++Texture2D<float4> color : register(t0);
++#if MSAA
++Texture2DMS<float> depth : register(t1);
++#else
++Texture2D<float> depth : register(t1);
++#endif
++
++float4 VSMain(uint id : SV_VertexID) : SV_Position {
++    return float4(id == 1 ? 3.0 : -1.0, id == 2 ? -3.0 : 1.0, 0.0, 1.0);
++}
++
++// blur radius in pixels
++float Blur(int2 p, float limit) {
++#if MSAA
++    float d = depth.Load(p, 0);
++#else
++    float d = depth.Load(int3(p, 0));
++#endif
++    float z = z_near * z_far / (z_far - d * (z_far - z_near));
++    return limit * saturate(1.0 - start / z);
++}
++
++float4 PSMain(float4 pos : SV_Position) : SV_Target {
++    const int count = 48;
++    uint width, height;
++    color.GetDimensions(width, height);
++    int2 p = int2(pos.xy);
++    float4 mid = color.Load(int3(p, 0));
++    float size = Blur(p, radius * height);
++    if (size < 0.5) {
++        return mid;
++    }
++    float3 sum = mid.rgb;
++    float total = 1.0;
++    [loop] for (int i = 0; i < count; i++) {
++        float r = size * sqrt((i + 0.5) / count);
++        float2 dir;
++        sincos(i * 2.39996323, dir.y, dir.x);
++        int2 q = clamp(p + int2(round(dir * r)), int2(0, 0), int2(width, height) - 1);
++        // a sharp neighbor keeps its color to itself, so the background does not get a glow around it
++        float w = saturate(min(Blur(q, radius * height), size) - r + 1.0);
++        sum += color.Load(int3(q, 0)).rgb * w;
++        total += w;
++    }
++    return float4(sum / total, mid.a);
++}
++)";
++
++void GfxRenderingAPIDX11::DepthOfField(const float params[4]) {
++    FramebufferDX11& fb = mFrameBuffers[mCurrentFramebuffer];
++    ID3D11Texture2D* target = mTextures[fb.texture_id].texture.Get();
++    if (fb.depth_stencil_srv.Get() == nullptr || mFeatureLevel < D3D_FEATURE_LEVEL_10_1) {
++        return;
++    }
++
++    const int msaa = fb.msaa_level > 1;
++    auto compile = [&](const char* entry, const char* profile) {
++        const D3D_SHADER_MACRO defines[] = { { "MSAA", msaa ? "1" : "0" }, { nullptr, nullptr } };
++        ComPtr<ID3DBlob> blob, error;
++        HRESULT hr = mD3dCompile(sDofShader, strlen(sDofShader), nullptr, defines, nullptr, entry, profile,
++                                 D3DCOMPILE_OPTIMIZATION_LEVEL2, 0, blob.GetAddressOf(), error.GetAddressOf());
++        if (FAILED(hr)) {
++            SPDLOG_ERROR("Depth of field shader: {}", error ? (char*)error->GetBufferPointer() : "");
++            throw Ship::HResultException(hr, "Depth of field shader compilation failed");
++        }
++        return blob;
++    };
++    if (mDofVertexShader.Get() == nullptr) {
++        ComPtr<ID3DBlob> blob = compile("VSMain", "vs_4_0");
++        ThrowIfFailed(mDevice->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
++                                                  mDofVertexShader.GetAddressOf()));
++        CD3D11_BUFFER_DESC desc(4 * sizeof(float), D3D11_BIND_CONSTANT_BUFFER);
++        ThrowIfFailed(mDevice->CreateBuffer(&desc, nullptr, mDofCb.GetAddressOf()));
++    }
++    if (mDofPixelShader[msaa].Get() == nullptr) {
++        ComPtr<ID3DBlob> blob = compile("PSMain", "ps_4_1");
++        ThrowIfFailed(mDevice->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
++                                                 mDofPixelShader[msaa].GetAddressOf()));
++    }
++
++    // the pass reads a copy of the picture
++    D3D11_TEXTURE2D_DESC desc, old = {};
++    target->GetDesc(&desc);
++    if (mDofColor.Get() != nullptr) {
++        mDofColor->GetDesc(&old);
++    }
++    if (old.Width != desc.Width || old.Height != desc.Height || old.Format != desc.Format) {
++        CD3D11_TEXTURE2D_DESC copy(desc.Format, desc.Width, desc.Height, 1, 1, D3D11_BIND_SHADER_RESOURCE);
++        ThrowIfFailed(mDevice->CreateTexture2D(&copy, nullptr, mDofColor.ReleaseAndGetAddressOf()));
++        ThrowIfFailed(
++            mDevice->CreateShaderResourceView(mDofColor.Get(), nullptr, mDofColorSrv.ReleaseAndGetAddressOf()));
++    }
++    if (msaa) {
++        mContext->ResolveSubresource(mDofColor.Get(), 0, target, 0, desc.Format);
++    } else {
++        mContext->CopyResource(mDofColor.Get(), target);
++    }
++    mContext->UpdateSubresource(mDofCb.Get(), 0, nullptr, params, 0, 0);
++
++    D3D11_VIEWPORT viewport;
++    UINT viewports = 1;
++    mContext->RSGetViewports(&viewports, &viewport);
++    CD3D11_VIEWPORT full(0.0f, 0.0f, (float)desc.Width, (float)desc.Height);
++    ID3D11ShaderResourceView* views[2] = { mDofColorSrv.Get(), fb.depth_stencil_srv.Get() };
++
++    // depth is read here, so it cannot stay bound as the depth buffer
++    mContext->OMSetRenderTargets(1, fb.render_target_view.GetAddressOf(), nullptr);
++    mContext->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
++    mContext->RSSetState(nullptr);
++    mContext->RSSetViewports(1, &full);
++    mContext->IASetInputLayout(nullptr);
++    mContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
++    mContext->VSSetShader(mDofVertexShader.Get(), nullptr, 0);
++    mContext->PSSetShader(mDofPixelShader[msaa].Get(), nullptr, 0);
++    mContext->PSSetConstantBuffers(3, 1, mDofCb.GetAddressOf());
++    mContext->PSSetShaderResources(0, 2, views);
++    mContext->Draw(3, 0);
++
++    views[0] = views[1] = nullptr;
++    mContext->PSSetShaderResources(0, 2, views);
++    mContext->OMSetRenderTargets(1, fb.render_target_view.GetAddressOf(), fb.depth_stencil_view.Get());
++    if (viewports > 0) {
++        mContext->RSSetViewports(1, &viewport);
++    }
++
++    // DrawTriangles sets the rest again
++    mLastShaderProgram = nullptr;
++    mLastBlendState.Reset();
++    mLastZmodeDecal = -1;
++    mLastPrimitaveTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
++    for (int i = 0; i < SHADER_MAX_TEXTURES; i++) {
++        mLastResourceViews[i].Reset();
++    }
++}
++
+ void GfxRenderingAPIDX11::ResolveMSAAColorBuffer(int fb_id_target, int fb_id_source) {
+     FramebufferDX11& fb_dst = mFrameBuffers[fb_id_target];
+     FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..df15cc2 100644
+index 01883c8..ff80f2e 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -1491,31 +1491,7 @@ void Interpreter::CalculateNormalDir(const F3DLight_t* light, float coeffs[3]) {
@@ -234,7 +428,7 @@ index 01883c8..df15cc2 100644
  void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx* vertices) {
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
-@@ -3681,6 +3792,29 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +3792,38 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -245,6 +439,15 @@ index 01883c8..df15cc2 100644
 +        gfx->mSkinMtxStack.emplace_back((const uint8_t*)cmd->words.w1, (uint32_t)(cmd->words.w0 & 0xFFFFFF));
 +    } else if (!gfx->mSkinMtxStack.empty()) {
 +        gfx->mSkinMtxStack.pop_back();
++    }
++    return false;
++}
++
++bool gfx_depth_of_field_handler_custom(F3DGfx** cmd0) {
++    Interpreter* gfx = mInstance.lock().get();
++    gfx->Flush();
++    if (!gfx->mFbActive) {
++        gfx->mRapi->DepthOfField((const float*)(*cmd0)->words.w1);
 +    }
 +    return false;
 +}
@@ -264,16 +467,17 @@ index 01883c8..df15cc2 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +4866,8 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +4875,9 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
 +    { OTR_G_SKINMTX, { "G_SKINMTX", gfx_skin_mtx_handler_custom } },
 +    { OTR_G_SKINVTX_OTR_FILEPATH, { "G_SKINVTX_OTR_FILEPATH", gfx_skin_vtx_otr_filepath_handler_custom } },
++    { OTR_G_DEPTHOFFIELD, { "G_DEPTHOFFIELD", gfx_depth_of_field_handler_custom } },
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4899,7 +5035,8 @@ static void gfx_step() {
+@@ -4899,7 +5045,8 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -283,7 +487,7 @@ index 01883c8..df15cc2 100644
              opcode == OTR_G_DL_OTR_FILEPATH || opcode == OTR_G_PUSHCD || opcode == OTR_G_MTX_OTR_FILEPATH) {
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
-@@ -4939,6 +5076,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5086,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }

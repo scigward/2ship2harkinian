@@ -1379,6 +1379,16 @@ void BenMenu::AddEnhancements() {
             info.isHidden = mBenMenu->disabledMap.at(DISABLE_FOR_MOTION_BLUR_MODE).value != MOTION_BLUR_DYNAMIC ||
                             mBenMenu->disabledMap.at(DISABLE_FOR_MOTION_BLUR_OFF).active;
         });
+    AddWidget(path, "Depth of Field", WIDGET_SEPARATOR_TEXT);
+    AddWidget(path, "Blur the Distance", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.DepthOfField.Enabled")
+        .Options(CheckboxOptions().Tooltip("Blurs what is far behind the point the camera looks at. DirectX 11 only."));
+    AddWidget(path, "Blur Strength", WIDGET_CVAR_SLIDER_INT)
+        .CVar("gEnhancements.Graphics.DepthOfField.Strength")
+        .Options(IntSliderOptions().Tooltip("Depth of field strength.").Min(1).Max(100).DefaultValue(50))
+        .PreFunc([](WidgetInfo& info) {
+            info.isHidden = !CVarGetInteger("gEnhancements.Graphics.DepthOfField.Enabled", 0);
+        });
 
     path.column = SECTION_COLUMN_2;
     AddWidget(path, "Other", WIDGET_SEPARATOR_TEXT);
