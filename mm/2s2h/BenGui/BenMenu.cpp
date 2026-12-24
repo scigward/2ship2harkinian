@@ -1395,14 +1395,14 @@ void BenMenu::AddEnhancements() {
         .Options(CheckboxOptions().Tooltip("Darkens corners and places the sun cannot reach. DirectX 11 only."));
     AddWidget(path, "Shadow Strength", WIDGET_CVAR_SLIDER_INT)
         .CVar("gEnhancements.Graphics.ContactShadows.Strength")
-        .Options(IntSliderOptions().Tooltip("How dark corners get.").Min(1).Max(100).DefaultValue(50))
+        .Options(IntSliderOptions().Tooltip("How dark the shadows get.").Min(1).Max(100).DefaultValue(50))
         .PreFunc([](WidgetInfo& info) {
             info.isHidden = !CVarGetInteger("gEnhancements.Graphics.ContactShadows.Enabled", 0);
         });
     AddWidget(path, "Glow", WIDGET_SEPARATOR_TEXT);
-    AddWidget(path, "Glow on Bright Parts", WIDGET_CVAR_CHECKBOX)
+    AddWidget(path, "Glow on Fire and Magic", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.Glow.Enabled")
-        .Options(CheckboxOptions().Tooltip("Lets lamps, fire and magic shine over their edges. DirectX 11 only."));
+        .Options(CheckboxOptions().Tooltip("Lets fire, fairies and magic shine over their edges. DirectX 11 only."));
     AddWidget(path, "Glow Strength", WIDGET_CVAR_SLIDER_INT)
         .CVar("gEnhancements.Graphics.Glow.Strength")
         .Options(IntSliderOptions().Tooltip("How strong the glow is.").Min(1).Max(100).DefaultValue(50))

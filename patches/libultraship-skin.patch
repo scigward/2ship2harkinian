@@ -1,5 +1,5 @@
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
-index d5215c2..dc0747f 100644
+index d5215c2..891a6c6 100644
 --- a/include/fast/backends/gfx_direct3d_common.h
 +++ b/include/fast/backends/gfx_direct3d_common.h
 @@ -5,6 +5,7 @@
@@ -18,7 +18,7 @@ index d5215c2..dc0747f 100644
      void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
      void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
      std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
-@@ -152,6 +154,24 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -152,6 +154,25 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
      size_t mCoordBufferSize;
  
@@ -37,6 +37,7 @@ index d5215c2..dc0747f 100644
 +    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxMultiply;
 +    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxScreen;
 +    FxTexture mFxColor;
++    FxTexture mFxSolid;
 +    FxTexture mFxShade;
 +    FxTexture mFxGlow[2];
 +
@@ -44,7 +45,7 @@ index d5215c2..dc0747f 100644
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..f9a6dff 100644
+index 3eb0996..ec2b65a 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
 @@ -27,6 +27,9 @@ struct hash_pair_ff {
@@ -52,7 +53,7 @@ index 3eb0996..f9a6dff 100644
  };
  
 +// the G_FX_* of gbi.h
-+enum FullScreenEffect { FX_DEPTH_OF_FIELD, FX_SHADOWS, FX_GLOW };
++enum FullScreenEffect { FX_DEPTH_OF_FIELD, FX_SHADOWS, FX_GLOW_START, FX_GLOW };
 +
  class GfxRenderingAPI {
    public:
@@ -100,7 +101,7 @@ index 77bdf8b..f967c5e 100644
  /*
   * The following commands are the "generated" RDP commands; the user
 diff --git a/include/libultraship/libultra/gbi.h b/include/libultraship/libultra/gbi.h
-index 6beda75..3ea91d2 100644
+index 6beda75..298dcb2 100644
 --- a/include/libultraship/libultra/gbi.h
 +++ b/include/libultraship/libultra/gbi.h
 @@ -181,6 +181,9 @@
@@ -113,7 +114,7 @@ index 6beda75..3ea91d2 100644
  
  /* GFX Effects */
  
-@@ -2863,6 +2866,19 @@ typedef union Gfx {
+@@ -2863,6 +2866,20 @@ typedef union Gfx {
          _g->words.w1 = (u32)(s);                                                        \
      })
  
@@ -127,17 +128,18 @@ index 6beda75..3ea91d2 100644
 + * 11    shadows, glow: strength */
 +#define G_FX_DEPTH_OF_FIELD 0
 +#define G_FX_SHADOWS 1
-+#define G_FX_GLOW 2
++#define G_FX_GLOW_START 2 /* call it when the solid world is drawn, what gets brighter after that will glow */
++#define G_FX_GLOW 3
 +#define gSPEffect(pkt, effect, params) gDma0p(pkt, G_EFFECT, params, effect)
 +
  #define gSPSetExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), 0, word)
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..61b62ac 100644
+index bf29f83..7b70777 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
-@@ -961,6 +961,324 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -961,6 +961,336 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
@@ -244,7 +246,8 @@ index bf29f83..61b62ac 100644
 +        float f = saturate(1.0 - vv);
 +        closed += f * f * f * max(dot(v, n) - 0.03 - 0.0001 * c.z, 0.0) / (vv + 0.02);
 +    }
-+    float shade = 1.0 - min(closed / count * strength, 0.75) * saturate(r_max * 0.25 - 0.5);
++    float darkest = 0.25 + strength * 0.25;
++    float shade = 1.0 - min(closed / count * strength * 3.0, darkest) * saturate(r_max * 0.25 - 0.5);
 +
 +    float facing = dot(n, sun_dir);
 +    if (sun_light > 0.0 && facing > 0.05) {
@@ -263,31 +266,37 @@ index bf29f83..61b62ac 100644
 +                break;
 +            }
 +        }
-+        float dark = ambient / (ambient + sun_light * facing);
-+        shade *= lerp(1.0, dark, hidden * saturate(ray * per_unit * 0.1 - 0.5) * saturate(facing * 5.0));
++        float lost = min(sun_light * facing / (ambient + sun_light * facing), 0.5) * (0.5 + strength * 0.5);
++        shade *= 1.0 - lost * hidden * saturate(ray * per_unit * 0.1 - 0.5) * saturate(facing * 5.0);
 +    }
 +    return lerp(shade, 1.0, fog);
 +}
 +
 +float4 PSShadeBlur(float4 pos : SV_Position) : SV_Target {
 +    int2 p = int2(pos.xy);
-+    float z = ViewZ(p);
++    // 1 / z changes evenly over a flat surface, so a floor seen from the side is blurred as one piece
++    float z = ViewZ(p), c = 1.0 / z;
++    float l = c - 1.0 / ViewZ(p - int2(1, 0)), r = 1.0 / ViewZ(p + int2(1, 0)) - c;
++    float u = c - 1.0 / ViewZ(p - int2(0, 1)), b = 1.0 / ViewZ(p + int2(0, 1)) - c;
++    float2 slope = float2(abs(l) < abs(r) ? l : r, abs(u) < abs(b) ? u : b);
 +    float sum = 0.0, total = 0.0;
 +    [loop] for (int i = 0; i < 16; i++) {
-+        int2 q = Inside(p + int2(i & 3, i >> 2) - 2);
-+        float w = saturate(1.0 - abs(ViewZ(q) - z) / (1.0 + 0.02 * z)) + 0.0001;
++        int2 step = int2(i & 3, i >> 2) - 2;
++        int2 q = Inside(p + step);
++        float w = saturate(1.0 - abs(1.0 / ViewZ(q) - c - dot(slope, float2(step))) * z * z / (1.0 + 0.01 * z)) + 0.0001;
 +        sum += last.Load(int3(q, 0)).r * w;
 +        total += w;
 +    }
 +    return float4((sum / total).xxx, 1.0);
 +}
 +
-+// Bright parts at a quarter of the size
++// Light that the see-through parts (fire, magic, fairies) added to the solid world, at a quarter of the size
 +float4 PSBright(float4 pos : SV_Position) : SV_Target {
 +    float3 sum = 0.0;
 +    [loop] for (int i = 0; i < 16; i++) {
-+        float3 c = color.Load(int3(Inside(int2(pos.xy) * 4 + int2(i & 3, i >> 2)), 0)).rgb;
-+        sum += c * smoothstep(0.65, 1.0, max(c.r, max(c.g, c.b)) * 0.5 + dot(c, float3(0.15, 0.295, 0.055)));
++        int3 q = int3(Inside(int2(pos.xy) * 4 + int2(i & 3, i >> 2)), 0);
++        float3 c = color.Load(q).rgb;
++        sum += max(c - last.Load(q).rgb, 0.0) * smoothstep(0.3, 0.8, max(c.r, max(c.g, c.b)));
 +    }
 +    return float4(sum / 16.0, 1.0);
 +}
@@ -305,7 +314,7 @@ index bf29f83..61b62ac 100644
 +}
 +
 +float4 PSGlow(float4 pos : SV_Position) : SV_Target {
-+    return float4(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb * strength, 1.0);
++    return float4(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb * strength * 2.0, 1.0);
 +}
 +)";
 +
@@ -416,18 +425,23 @@ index bf29f83..61b62ac 100644
 +    mContext->PSSetSamplers(0, 1, mFxSampler.GetAddressOf());
 +    setParams(0.0f, 0.0f);
 +
++    auto copyPicture = [&](FxTexture& to) {
++        resize(to, desc.Width, desc.Height, desc.Format);
++        if (fb.msaa_level > 1) {
++            mContext->ResolveSubresource(to.texture.Get(), 0, target, 0, desc.Format);
++        } else {
++            mContext->CopyResource(to.texture.Get(), target);
++        }
++    };
++
 +    if (effect == FX_SHADOWS) {
 +        resize(mFxShade, desc.Width, desc.Height, DXGI_FORMAT_R8_UNORM);
 +        FxPass("PSShade", &mFxShade, nullptr, nullptr);
 +        FxPass("PSShadeBlur", nullptr, &mFxShade, mFxMultiply.Get());
++    } else if (effect == FX_GLOW_START) {
++        copyPicture(mFxSolid);
 +    } else {
-+        // these read a copy of the picture
-+        resize(mFxColor, desc.Width, desc.Height, desc.Format);
-+        if (fb.msaa_level > 1) {
-+            mContext->ResolveSubresource(mFxColor.texture.Get(), 0, target, 0, desc.Format);
-+        } else {
-+            mContext->CopyResource(mFxColor.texture.Get(), target);
-+        }
++        copyPicture(mFxColor);
 +        if (effect == FX_DEPTH_OF_FIELD) {
 +            FxPass("PSDepthOfField", nullptr, nullptr, nullptr);
 +        } else {
@@ -435,7 +449,7 @@ index bf29f83..61b62ac 100644
 +                resize(t, (desc.Width + 3) / 4, (desc.Height + 3) / 4, DXGI_FORMAT_R8G8B8A8_UNORM);
 +            }
 +            const float step = 0.005f;
-+            FxPass("PSBright", &mFxGlow[0], nullptr, nullptr);
++            FxPass("PSBright", &mFxGlow[0], &mFxSolid, nullptr);
 +            setParams(step * desc.Height / desc.Width, 0.0f);
 +            FxPass("PSSpread", &mFxGlow[1], &mFxGlow[0], nullptr);
 +            setParams(0.0f, step);

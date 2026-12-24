@@ -1436,6 +1436,7 @@ void Play_DrawMain(PlayState* this) {
             }
 
             ContactShadows_Draw(this);
+            Glow_Start(this);
 
             if (1) {
                 if (!this->envCtx.sunDisabled) {
@@ -1480,8 +1481,8 @@ void Play_DrawMain(PlayState* this) {
                 DebugDisplay_DrawObjects(this);
             }
 
-            DepthOfField_Draw(this);
             Glow_Draw(this);
+            DepthOfField_Draw(this);
             Play_DrawMotionBlur(this);
 
             if ((R_PAUSE_BG_PRERENDER_STATE == PAUSE_BG_PRERENDER_SETUP) ||

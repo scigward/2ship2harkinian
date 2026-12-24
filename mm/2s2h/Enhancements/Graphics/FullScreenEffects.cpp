@@ -39,7 +39,7 @@ extern "C" void ContactShadows_Draw(PlayState* play) {
     const u8* ambient = play->lightCtx.ambientColor;
     params[9] = (ambient[0] + ambient[1] + ambient[2]) / 765.0f + 0.05f;
     params[10] = play->lightCtx.fogNear;
-    params[11] = CVarGetInteger("gEnhancements.Graphics.ContactShadows.Strength", 50) * 0.06f;
+    params[11] = CVarGetInteger("gEnhancements.Graphics.ContactShadows.Strength", 50) * 0.02f;
 
     OPEN_DISPS(play->state.gfxCtx);
     gSPEffect(POLY_OPA_DISP++, G_FX_SHADOWS, params);
@@ -73,12 +73,21 @@ extern "C" void DepthOfField_Draw(PlayState* play) {
     CLOSE_DISPS(play->state.gfxCtx);
 }
 
+extern "C" void Glow_Start(PlayState* play) {
+    if (!CVarGetInteger("gEnhancements.Graphics.Glow.Enabled", 0)) {
+        return;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    gSPEffect(POLY_OPA_DISP++, G_FX_GLOW_START, NewParams(play));
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 extern "C" void Glow_Draw(PlayState* play) {
     if (!CVarGetInteger("gEnhancements.Graphics.Glow.Enabled", 0)) {
         return;
     }
     f32* params = NewParams(play);
-    params[11] = CVarGetInteger("gEnhancements.Graphics.Glow.Strength", 50) * 0.01f;
+    params[11] = CVarGetInteger("gEnhancements.Graphics.Glow.Strength", 50) * 0.02f;
 
     OPEN_DISPS(play->state.gfxCtx);
     gSPEffect(OVERLAY_DISP++, G_FX_GLOW, params);
