@@ -496,9 +496,18 @@ index 01883c8..ff80f2e 100644
      mRsp->current_num_lights = 2;
      mRsp->lights_changed = true;
 diff --git a/src/fast/resource/factory/DisplayListFactory.cpp b/src/fast/resource/factory/DisplayListFactory.cpp
-index 4dc7da6..e6f6812 100644
+index 4dc7da6..ea76742 100644
 --- a/src/fast/resource/factory/DisplayListFactory.cpp
 +++ b/src/fast/resource/factory/DisplayListFactory.cpp
+@@ -141,7 +141,7 @@ uint32_t ResourceFactoryDisplayList::GetCombineLERPValue(const char* valStr) {
+     };
+ 
+     for (size_t i = 0; i < std::size(values); i++) {
+-        if (strncmp(valStr, strings[i], strlen(strings[i])) == 0) {
++        if (strcmp(valStr, strings[i]) == 0) {
+             return values[i];
+         }
+     }
 @@ -498,6 +498,19 @@ ResourceFactoryXMLDisplayListV0::ReadResource(std::shared_ptr<Ship::File> file,
  
              dl->Instructions.push_back(g);
