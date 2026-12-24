@@ -39,13 +39,17 @@ index 3eb0996..9cb1e4f 100644
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
      virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
-index 4c6a705..857bd67 100644
+index 4c6a705..bb7d52b 100644
 --- a/include/fast/interpreter.h
 +++ b/include/fast/interpreter.h
-@@ -445,6 +445,9 @@ class Interpreter {
+@@ -444,7 +444,12 @@ class Interpreter {
+ 
      void GfxSpMatrix(uint8_t params, const int32_t* addr);
      void GfxSpPopMatrix(uint32_t count);
-     void GfxSpVertex(size_t numVertices, size_t destIndex, const F3DVtx* vertices);
+-    void GfxSpVertex(size_t numVertices, size_t destIndex, const F3DVtx* vertices);
++    // world: positions that need no modelview, in place of those in vertices
++    void GfxSpVertex(size_t numVertices, size_t destIndex, const F3DVtx* vertices,
++                     const float (*world)[3] = nullptr);
 +    void GfxSpSkinVertex(size_t numVertices, size_t destIndex, const uint8_t* skin, size_t offset);
 +    void ReadMtx(const int32_t* addr, float matrix[4][4]);
 +    std::vector<std::pair<const uint8_t*, uint32_t>> mSkinMtxStack;
@@ -243,7 +247,7 @@ index bf29f83..6219ac3 100644
      FramebufferDX11& fb_dst = mFrameBuffers[fb_id_target];
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..ff80f2e 100644
+index 01883c8..bbe93fd 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -1491,31 +1491,7 @@ void Interpreter::CalculateNormalDir(const F3DLight_t* light, float coeffs[3]) {
@@ -314,10 +318,11 @@ index 01883c8..ff80f2e 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,6 +1588,113 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1588,111 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
+-void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx* vertices) {
 +// Skin blob: "SKV2", vertex count, 0, 0, then 52 byte vertices: s16 tc[2], u8 cn[4] (color, or alpha when lit),
 +// u8 limb[4], u8 weight[4] summing to 255, s16 pos[4][3] and s8 normal[4][3] in the frame of each limb.
 +// Each vertex blends the limb matrices pushed by G_SKINMTX and goes out in the space of the current modelview.
@@ -339,7 +344,6 @@ index 01883c8..ff80f2e 100644
 +        return;
 +    }
 +
-+    // inverse of the current modelview, as a row-vector affine matrix
 +    float(*mv)[4] = mRsp->modelview_matrix_stack[mRsp->modelview_matrix_stack_size - 1];
 +    float det = mv[0][0] * (mv[1][1] * mv[2][2] - mv[1][2] * mv[2][1]) -
 +                mv[0][1] * (mv[1][0] * mv[2][2] - mv[1][2] * mv[2][0]) +
@@ -348,42 +352,23 @@ index 01883c8..ff80f2e 100644
 +        GfxSpVertex(n_vertices, dest_index, out); // a limb scaled to nothing is hidden
 +        return;
 +    }
-+    float inv[4][3];
-+    inv[0][0] = (mv[1][1] * mv[2][2] - mv[1][2] * mv[2][1]) / det;
-+    inv[0][1] = (mv[0][2] * mv[2][1] - mv[0][1] * mv[2][2]) / det;
-+    inv[0][2] = (mv[0][1] * mv[1][2] - mv[0][2] * mv[1][1]) / det;
-+    inv[1][0] = (mv[1][2] * mv[2][0] - mv[1][0] * mv[2][2]) / det;
-+    inv[1][1] = (mv[0][0] * mv[2][2] - mv[0][2] * mv[2][0]) / det;
-+    inv[1][2] = (mv[0][2] * mv[1][0] - mv[0][0] * mv[1][2]) / det;
-+    inv[2][0] = (mv[1][0] * mv[2][1] - mv[1][1] * mv[2][0]) / det;
-+    inv[2][1] = (mv[0][1] * mv[2][0] - mv[0][0] * mv[2][1]) / det;
-+    inv[2][2] = (mv[0][0] * mv[1][1] - mv[0][1] * mv[1][0]) / det;
-+    for (int j = 0; j < 3; j++) {
-+        inv[3][j] = -(mv[3][0] * inv[0][j] + mv[3][1] * inv[1][j] + mv[3][2] * inv[2][j]);
-+    }
 +
 +    const uint8_t* matrices = mSkinMtxStack.back().first;
 +    const uint32_t limbCount = mSkinMtxStack.back().second;
 +    const uint8_t* record = skin + sizeof(header) + offset * kRecord;
 +
-+    // limb matrix * inverse modelview, built for each limb on first use
-+    float limbMtx[256][4][3];
++    // read on first use
++    float limbMtx[256][4][4];
 +    bool built[256] = {};
-+    auto limb = [&](uint32_t l) -> float(*)[3] {
++    auto limb = [&](uint32_t l) -> float(*)[4] {
 +        if (!built[l]) {
-+            float m[4][4];
-+            ReadMtx((const int32_t*)(matrices + l * sizeof(Mtx)), m);
-+            for (int i = 0; i < 4; i++) {
-+                for (int j = 0; j < 3; j++) {
-+                    limbMtx[l][i][j] = m[i][0] * inv[0][j] + m[i][1] * inv[1][j] + m[i][2] * inv[2][j] +
-+                                       (i == 3 ? inv[3][j] : 0.0f);
-+                }
-+            }
++            ReadMtx((const int32_t*)(matrices + l * sizeof(Mtx)), limbMtx[l]);
 +            built[l] = true;
 +        }
 +        return limbMtx[l];
 +    };
 +
++    float world[MAX_VERTICES][3];
 +    const bool lit = mRsp->geometry_mode & G_LIGHTING;
 +    for (size_t v = 0; v < n_vertices; v++, record += kRecord) {
 +        int16_t tc[2], pos[4][3];
@@ -397,7 +382,7 @@ index 01883c8..ff80f2e 100644
 +            if (w == 0 || l >= limbCount) {
 +                continue;
 +            }
-+            float(*s)[3] = limb(l);
++            float(*s)[4] = limb(l);
 +            for (int j = 0; j < 3; j++) {
 +                p[j] += w * (pos[k][0] * s[0][j] + pos[k][1] * s[1][j] + pos[k][2] * s[2][j] + s[3][j]);
 +                n[j] += w * (nrm[k][0] * s[0][j] + nrm[k][1] * s[1][j] + nrm[k][2] * s[2][j]);
@@ -412,7 +397,7 @@ index 01883c8..ff80f2e 100644
 +        out[v].v.tc[1] = tc[1];
 +        memcpy(out[v].v.cn, record + 4, 4);
 +        for (int j = 0; j < 3; j++) {
-+            out[v].v.ob[j] = (short)std::clamp(lrintf(p[j] / total), -32768L, 32767L);
++            world[v][j] = p[j] / total;
 +        }
 +        if (lit) {
 +            float len = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
@@ -422,13 +407,69 @@ index 01883c8..ff80f2e 100644
 +            }
 +        }
 +    }
-+    GfxSpVertex(n_vertices, dest_index, out);
++
++    // The lists of neighbor limbs share edges, so all of them go through the same frame: any other leaves hair gaps.
++    // Point lights depend on the scale of the modelview, so only that stays.
++    float oldMv[4][4], oldMp[4][4];
++    memcpy(oldMv, mv, sizeof(oldMv));
++    memcpy(oldMp, mRsp->MP_matrix, sizeof(oldMp));
++    const float scale = cbrtf(fabsf(det));
++    for (int i = 0; i < 4; i++) {
++        for (int j = 0; j < 4; j++) {
++            mv[i][j] = i != j ? 0.0f : i < 3 ? scale : 1.0f;
++        }
++    }
++    memcpy(mRsp->MP_matrix, mRsp->P_matrix, sizeof(oldMp));
++    mRsp->lights_changed = true;
++    GfxSpVertex(n_vertices, dest_index, out, world);
++    memcpy(mv, oldMv, sizeof(oldMv));
++    memcpy(mRsp->MP_matrix, oldMp, sizeof(oldMp));
++    mRsp->lights_changed = true;
 +}
 +
- void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx* vertices) {
++void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx* vertices, const float (*world)[3]) {
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
-@@ -3681,6 +3792,38 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+         const F3DVtx_tn* vn = &vertices[i].n;
+@@ -1594,21 +1702,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+             return;
+         }
+ 
+-        float x = v->ob[0] * mRsp->MP_matrix[0][0] + v->ob[1] * mRsp->MP_matrix[1][0] +
+-                  v->ob[2] * mRsp->MP_matrix[2][0] + mRsp->MP_matrix[3][0];
+-        float y = v->ob[0] * mRsp->MP_matrix[0][1] + v->ob[1] * mRsp->MP_matrix[1][1] +
+-                  v->ob[2] * mRsp->MP_matrix[2][1] + mRsp->MP_matrix[3][1];
+-        float z = v->ob[0] * mRsp->MP_matrix[0][2] + v->ob[1] * mRsp->MP_matrix[1][2] +
+-                  v->ob[2] * mRsp->MP_matrix[2][2] + mRsp->MP_matrix[3][2];
+-        float w = v->ob[0] * mRsp->MP_matrix[0][3] + v->ob[1] * mRsp->MP_matrix[1][3] +
+-                  v->ob[2] * mRsp->MP_matrix[2][3] + mRsp->MP_matrix[3][3];
++        const float ob[3] = { world != nullptr ? world[i][0] : v->ob[0], world != nullptr ? world[i][1] : v->ob[1],
++                              world != nullptr ? world[i][2] : v->ob[2] };
++        float x = ob[0] * mRsp->MP_matrix[0][0] + ob[1] * mRsp->MP_matrix[1][0] +
++                  ob[2] * mRsp->MP_matrix[2][0] + mRsp->MP_matrix[3][0];
++        float y = ob[0] * mRsp->MP_matrix[0][1] + ob[1] * mRsp->MP_matrix[1][1] +
++                  ob[2] * mRsp->MP_matrix[2][1] + mRsp->MP_matrix[3][1];
++        float z = ob[0] * mRsp->MP_matrix[0][2] + ob[1] * mRsp->MP_matrix[1][2] +
++                  ob[2] * mRsp->MP_matrix[2][2] + mRsp->MP_matrix[3][2];
++        float w = ob[0] * mRsp->MP_matrix[0][3] + ob[1] * mRsp->MP_matrix[1][3] +
++                  ob[2] * mRsp->MP_matrix[2][3] + mRsp->MP_matrix[3][3];
+ 
+         float world_pos[3] = { 0.0 };
+-        if (mRsp->geometry_mode & G_LIGHTING_POSITIONAL) {
++        if (world != nullptr) {
++            memcpy(world_pos, ob, sizeof(ob));
++        } else if (mRsp->geometry_mode & G_LIGHTING_POSITIONAL) {
+             float(*mtx)[4] = mRsp->modelview_matrix_stack[mRsp->modelview_matrix_stack_size - 1];
+-            world_pos[0] = v->ob[0] * mtx[0][0] + v->ob[1] * mtx[1][0] + v->ob[2] * mtx[2][0] + mtx[3][0];
+-            world_pos[1] = v->ob[0] * mtx[0][1] + v->ob[1] * mtx[1][1] + v->ob[2] * mtx[2][1] + mtx[3][1];
+-            world_pos[2] = v->ob[0] * mtx[0][2] + v->ob[1] * mtx[1][2] + v->ob[2] * mtx[2][2] + mtx[3][2];
++            world_pos[0] = ob[0] * mtx[0][0] + ob[1] * mtx[1][0] + ob[2] * mtx[2][0] + mtx[3][0];
++            world_pos[1] = ob[0] * mtx[0][1] + ob[1] * mtx[1][1] + ob[2] * mtx[2][1] + mtx[3][1];
++            world_pos[2] = ob[0] * mtx[0][2] + ob[1] * mtx[1][2] + ob[2] * mtx[2][2] + mtx[3][2];
+         }
+ 
+         x = AdjXForAspectRatio(x);
+@@ -3681,6 +3793,38 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -467,7 +508,7 @@ index 01883c8..ff80f2e 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +4875,9 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +4876,9 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -477,7 +518,7 @@ index 01883c8..ff80f2e 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4899,7 +5045,8 @@ static void gfx_step() {
+@@ -4899,7 +5046,8 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -487,7 +528,7 @@ index 01883c8..ff80f2e 100644
              opcode == OTR_G_DL_OTR_FILEPATH || opcode == OTR_G_PUSHCD || opcode == OTR_G_MTX_OTR_FILEPATH) {
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
-@@ -4939,6 +5086,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5087,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
