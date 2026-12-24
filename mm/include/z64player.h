@@ -545,8 +545,15 @@ typedef enum PlayerLimb {
     /* 0x13 */ PLAYER_LIMB_RIGHT_HAND,
     /* 0x14 */ PLAYER_LIMB_SHEATH,
     /* 0x15 */ PLAYER_LIMB_TORSO,
-    /* 0x16 */ PLAYER_LIMB_MAX
+    // mm3d: bones that only the 3DS body has. The N64 skeleton never visits them
+    PLAYER_LIMB_3DS_SPINE,
+    PLAYER_LIMB_3DS_HAT_TIP,
+    PLAYER_LIMB_3DS_LEFT_COLLARBONE,
+    PLAYER_LIMB_3DS_RIGHT_COLLARBONE,
+    PLAYER_LIMB_MAX
 } PlayerLimb;
+
+#define PLAYER_ANIM_LIMB_MAX PLAYER_LIMB_3DS_SPINE // entries in a frame of the game's own player animations
 
 typedef enum PlayerBodyPart {
     /* 0x00 */ PLAYER_BODYPART_WAIST,          // PLAYER_LIMB_WAIST

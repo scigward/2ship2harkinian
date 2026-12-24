@@ -277,6 +277,7 @@ void SkelAnime_InitPlayer(struct PlayState* play, SkelAnime* skelAnime, FlexSkel
 void PlayerAnimation_SetUpdateFunction(SkelAnime* skelAnime);
 s32 PlayerAnimation_Update(struct PlayState* play, SkelAnime* skelAnime);
 void PlayerAnimation_AnimateFrame(struct PlayState* play, SkelAnime* skelAnime);
+void PlayerAnimation_PadFrame(Vec3s* frameTable);
 void Animation_SetMorph(struct PlayState* play, SkelAnime* skelAnime, f32 morphFrames);
 void PlayerAnimation_Change(struct PlayState* play, SkelAnime* skelAnime, PlayerAnimationHeader* animation, f32 playSpeed, f32 startFrame, f32 endFrame, u8 mode, f32 morphFrames);
 void PlayerAnimation_PlayOnce(struct PlayState* play, SkelAnime* skelAnime, PlayerAnimationHeader* animation);

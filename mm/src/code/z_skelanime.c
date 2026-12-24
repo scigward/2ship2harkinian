@@ -1198,6 +1198,12 @@ AnimTask* AnimTaskQueue_NewTask(AnimTaskQueue* animTaskQueue, AnimTaskType type)
 #define LINK_ANIMETION_OFFSET(addr, offset) \
     (SEGMENT_ROM_START(link_animetion) + ((uintptr_t)addr & 0xFFFFFF) + ((u32)offset))
 
+// Moves the face info behind the 3DS bones, which stay at rest
+void PlayerAnimation_PadFrame(Vec3s* frameTable) {
+    frameTable[PLAYER_LIMB_MAX].x = frameTable[PLAYER_ANIM_LIMB_MAX].x;
+    memset(&frameTable[PLAYER_ANIM_LIMB_MAX], 0, (PLAYER_LIMB_MAX - PLAYER_ANIM_LIMB_MAX) * sizeof(Vec3s));
+}
+
 /**
  * Creates a task which will load a single frame of animation data from the link_animetion file.
  * The asynchronous DMA request to load the data is made as soon as the task is created.
@@ -1237,7 +1243,11 @@ void AnimTaskQueue_AddLoadPlayerFrame(PlayState* play, PlayerAnimationHeader* an
         if (animData == NULL) {
             return;
         }
-        memcpy(ram, (uintptr_t)animData + (((sizeof(Vec3s) * limbCount + 2) * frame)), sizeof(Vec3s) * limbCount + 2);
+        s32 animLimbs = MIN(limbCount, PLAYER_ANIM_LIMB_MAX);
+        memcpy(ram, (uintptr_t)animData + (((sizeof(Vec3s) * animLimbs + 2) * frame)), sizeof(Vec3s) * animLimbs + 2);
+        if (limbCount == PLAYER_LIMB_MAX) {
+            PlayerAnimation_PadFrame(frameTable);
+        }
         if (ogAnim != animation) {
             PlayerClips_LoadFrame(play, (const char*)ogAnim, (const Vec3s*)animData, frame, frameTable);
         }
@@ -1477,6 +1487,10 @@ void SkelAnime_InitPlayer(PlayState* play, SkelAnime* skelAnime, FlexSkeletonHea
 
     if (flags & 4) {
         limbCount += headerJointCount;
+    }
+
+    if (limbBufCount == PLAYER_LIMB_MAX) {
+        limbCount = PLAYER_LIMB_MAX;
     }
 
     skelAnime->limbCount = limbCount;

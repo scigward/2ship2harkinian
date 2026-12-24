@@ -1401,7 +1401,8 @@ void EnTest3_Draw(Actor* thisx, PlayState* play2) {
 
     POLY_OPA_DISP = &gfx[2];
 
-    SkelAnime_DrawFlexLod(play, this->player.skelAnime.skeleton, this->player.skelAnime.jointTable,
+    SkelAnime_DrawFlexLod(play, PlayerClips_GetSkeleton(&this->player.actor, this->player.skelAnime.skeleton),
+                          this->player.skelAnime.jointTable,
                           this->player.skelAnime.dListCount, EnTest3_OverrideLimbDraw, EnTest3_PostLimbDraw,
                           &this->player.actor, 0);
 

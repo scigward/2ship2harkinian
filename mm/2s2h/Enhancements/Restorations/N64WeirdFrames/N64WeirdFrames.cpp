@@ -28,7 +28,7 @@ AnimationHeaderCommon* ResourceMgr_LoadAnimByName(const char* path);
 static std::vector<WeirdAnimation> weirdAnimations{
     // For weirdshots.
     { gPlayerAnim_link_bow_side_walk,
-      PLAYER_LIMB_MAX,
+      PLAYER_ANIM_LIMB_MAX,
       IndexDirection::FORWARD,
       {
           "__OTR__misc/link_animetion/gPlayerAnim_alink_ozigi_Data",
@@ -76,7 +76,10 @@ void RegisterN64WeirdFrames() {
 
                             SPDLOG_DEBUG("Weird animation for \"{}\": frame {}", weirdAnimation.GetTargetAnimation(),
                                          frame);
-                            std::memcpy(frameTable, frameData, sizeof(Vec3s) * limbCount + sizeof(s16));
+                            std::memcpy(frameTable, frameData, sizeof(Vec3s) * PLAYER_ANIM_LIMB_MAX + sizeof(s16));
+                            if (limbCount == PLAYER_LIMB_MAX) {
+                                PlayerAnimation_PadFrame(frameTable);
+                            }
                         } else {
                             SPDLOG_WARN("Weird Frame {} not included in weird animation for \"{}\"", frame,
                                         weirdAnimation.GetTargetAnimation());

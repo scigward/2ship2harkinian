@@ -21,9 +21,14 @@ void NativeSkel_End(PlayState* play, Gfx** gfx);
 s32 NativeSkel_BeginSkin(PlayState* play, Skin* skin, s32 setTranslation);
 void NativeSkel_EndSkin(PlayState* play, Gfx** gfx);
 
-// mm3d: the 3DS animations of Link, his forms and Kafei, on the N64 skeleton
+// mm3d: the 3DS animations of Link, his forms and Kafei
+typedef struct {
+    f32 thigh, shin, floorOffset;
+} PlayerLegs;
 void PlayerClips_LoadFrame(PlayState* play, const char* animation, const Vec3s* n64Data, s32 frame, Vec3s* frameTable);
 f32 PlayerClips_GetLift(Actor* actor); // how much higher the 3DS body stands
+const PlayerLegs* PlayerClips_GetLegs(Actor* actor);
+void** PlayerClips_GetSkeleton(Actor* actor, void** skeleton); // the same limbs on the joints of the 3DS body
 Gfx* PlayerParts_Hand(Player* player, Gfx** lists, Gfx* dList, s32 fromAnimation);
 Gfx* PlayerParts_FirstPersonArm(Player* player, s32 limbIndex, Gfx* dList);
 const MtxF* PlayerParts_GetBowString(Player* player); // from the right hand to the string

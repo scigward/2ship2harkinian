@@ -2113,7 +2113,8 @@ void Player_DrawImpl(PlayState* play, void** skeleton, Vec3s* jointTable, s32 dL
         lod = 0;
     }
     sPlayerLod = lod;
-    SkelAnime_DrawFlexLod(play, skeleton, jointTable, dListCount, overrideLimbDraw, postLimbDraw, actor, lod);
+    SkelAnime_DrawFlexLod(play, PlayerClips_GetSkeleton(actor, skeleton), jointTable, dListCount, overrideLimbDraw,
+                          postLimbDraw, actor, lod);
 
     CLOSE_DISPS(play->state.gfxCtx);
 }
@@ -2178,11 +2179,21 @@ void Player_AdjustSingleLeg(PlayState* play, Player* player, SkelAnime* skelAnim
     sp74 = D_801C0910[player->transformation];
     sp70 = D_801C0924[player->transformation];
     sp7C = D_801C0938[player->transformation] - player->unk_AB8;
+    Vec3f shinPos = D_801C08C0[player->transformation];
+    f32 shinLength = D_801C08FC[player->transformation];
+    const PlayerLegs* legs = PlayerClips_GetLegs(&player->actor);
+    if (legs != NULL) {
+        shinPos.x = legs->thigh;
+        shinLength = legs->shin;
+        sp74 = SQ(legs->thigh * 0.01f);
+        sp70 = sp74 - SQ(legs->shin * 0.01f);
+        sp7C = legs->floorOffset - player->unk_AB8;
+    }
     Matrix_Push();
     Matrix_TranslateRotateZYX(pos, rot);
     Matrix_MultZero(&sp90);
-    Matrix_TranslateRotateZYX(&D_801C08C0[player->transformation], &skelAnime->jointTable[shinLimbIndex]);
-    Matrix_Translate(D_801C08FC[player->transformation], 0.0f, 0.0f, MTXMODE_APPLY);
+    Matrix_TranslateRotateZYX(&shinPos, &skelAnime->jointTable[shinLimbIndex]);
+    Matrix_Translate(shinLength, 0.0f, 0.0f, MTXMODE_APPLY);
     Matrix_MultZero(&sp84);
     Matrix_MultVecY(-300.0f, &footprintPos);
     Matrix_Pop();
@@ -2533,10 +2544,12 @@ s32 Player_OverrideLimbDrawGameplayCommon(PlayState* play, s32 limbIndex, Gfx** 
                 }
             }
         } else if (limbIndex == PLAYER_LIMB_TORSO) {
-            if ((BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_gakkistart)) ||
-                (BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_wait)) ||
-                (BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_punchC)) ||
-                (player->transformation == PLAYER_FORM_ZORA)) {
+            // mm3d: the 3DS game does not stretch the chest
+            if ((PlayerClips_GetLegs(thisx) == NULL) &&
+                ((BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_gakkistart)) ||
+                 (BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_wait)) ||
+                 (BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_punchC)) ||
+                 (player->transformation == PLAYER_FORM_ZORA))) {
                 Matrix_TranslateRotateZYX(pos, rot);
                 if (player->transformation == PLAYER_FORM_GORON) {
                     func_80125340();

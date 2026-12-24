@@ -683,6 +683,10 @@ u8 sPlayerUpperBodyLimbCopyMap[PLAYER_LIMB_MAX] = {
     true,  // PLAYER_LIMB_R_HAND
     true,  // PLAYER_LIMB_SHEATH
     true,  // PLAYER_LIMB_TORSO
+    true,  // PLAYER_LIMB_3DS_SPINE
+    true,  // PLAYER_LIMB_3DS_HAT_TIP
+    true,  // PLAYER_LIMB_3DS_LEFT_COLLARBONE
+    true,  // PLAYER_LIMB_3DS_RIGHT_COLLARBONE
 };
 u8 D_8085BA08[PLAYER_LIMB_MAX] = {
     false, // PLAYER_LIMB_NONE
@@ -707,6 +711,10 @@ u8 D_8085BA08[PLAYER_LIMB_MAX] = {
     false, // PLAYER_LIMB_R_HAND
     false, // PLAYER_LIMB_SHEATH
     false, // PLAYER_LIMB_TORSO
+    false, // PLAYER_LIMB_3DS_SPINE
+    false, // PLAYER_LIMB_3DS_HAT_TIP
+    true,  // PLAYER_LIMB_3DS_LEFT_COLLARBONE
+    false, // PLAYER_LIMB_3DS_RIGHT_COLLARBONE
 };
 u8 D_8085BA20[PLAYER_LIMB_MAX] = {
     false, // PLAYER_LIMB_NONE
@@ -731,6 +739,10 @@ u8 D_8085BA20[PLAYER_LIMB_MAX] = {
     true,  // PLAYER_LIMB_R_HAND
     false, // PLAYER_LIMB_SHEATH
     false, // PLAYER_LIMB_TORSO
+    false, // PLAYER_LIMB_3DS_SPINE
+    false, // PLAYER_LIMB_3DS_HAT_TIP
+    false, // PLAYER_LIMB_3DS_LEFT_COLLARBONE
+    true,  // PLAYER_LIMB_3DS_RIGHT_COLLARBONE
 };
 
 void Player_RequestRumble(PlayState* play, Player* this, s32 sourceIntensity, s32 decayTimer, s32 decayStep,
