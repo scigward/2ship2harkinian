@@ -1,6 +1,7 @@
 #include "global.h"
 #include "PR/gs2dex.h"
 #include "debug.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #include <libultraship/bridge/gfxbridge.h>
 
@@ -653,6 +654,9 @@ RoomDrawHandler sRoomDrawHandlers[] = {
 void Room_Draw(PlayState* play, Room* room, u32 flags) {
     if (room->segment != NULL) {
         gSegments[3] = OS_K0_TO_PHYSICAL(room->segment);
+        if (RoomMesh_Draw(play, room, flags)) {
+            return;
+        }
         sRoomDrawHandlers[room->roomShape->base.type](play, room, flags);
     }
     return;

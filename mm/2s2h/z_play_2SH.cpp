@@ -6,6 +6,7 @@
 
 extern "C" {
 #include "global.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 extern uintptr_t gSegments[NUM_SEGMENTS];
 }
 
@@ -43,6 +44,7 @@ extern "C" void OTRPlay_SpawnScene(PlayState* play, s32 sceneId, s32 spawn) {
     scene->unk_D = 0;
     play->loadedScene = scene;
     play->sceneId = sceneId;
+    RoomMesh_SceneStart(play);
     play->sceneConfig = scene->drawConfig;
     std::string scenePath =
         StringHelper::Sprintf("scenes/nonmq/%s/%s", scene->segment.fileName, scene->segment.fileName);
