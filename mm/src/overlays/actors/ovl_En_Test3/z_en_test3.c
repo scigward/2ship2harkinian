@@ -10,6 +10,7 @@
 #include "z64malloc.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #include "objects/object_test3/object_test3.h"
 #include "overlays/actors/ovl_En_Door/z_en_door.h"
@@ -1180,7 +1181,7 @@ s32 EnTest3_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f*
             (this->player.skelAnime.movementFlags & ANIM_FLAG_UPDATE_Y)) {
             pos->y *= this->player.ageProperties->unk_08;
         }
-        pos->y -= this->player.unk_AB8;
+        pos->y += PlayerClips_GetLift(thisx) - this->player.unk_AB8;
         if (this->player.unk_AAA != 0) {
 
             Matrix_Translate(pos->x, ((Math_CosS(this->player.unk_AAA) - 1.0f) * 200.0f) + pos->y, pos->z,

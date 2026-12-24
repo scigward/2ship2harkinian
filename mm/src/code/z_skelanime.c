@@ -1209,6 +1209,8 @@ void AnimTaskQueue_AddLoadPlayerFrame(PlayState* play, PlayerAnimationHeader* an
 
     if (GameInteractor_Should(VB_LOAD_PLAYER_ANIMATION_FRAME, task != NULL, task, animation, frame, limbCount,
                               frameTable)) {
+        PlayerAnimationHeader* ogAnim = animation;
+
         if (ResourceMgr_OTRSigCheck(animation) != 0)
             animation = ResourceMgr_LoadAnimByName(animation);
 
@@ -1236,6 +1238,9 @@ void AnimTaskQueue_AddLoadPlayerFrame(PlayState* play, PlayerAnimationHeader* an
             return;
         }
         memcpy(ram, (uintptr_t)animData + (((sizeof(Vec3s) * limbCount + 2) * frame)), sizeof(Vec3s) * limbCount + 2);
+        if (ogAnim != animation) {
+            PlayerClips_LoadFrame(play, (const char*)ogAnim, (const Vec3s*)animData, frame, frameTable);
+        }
     }
 }
 
@@ -1626,14 +1631,14 @@ void PlayerAnimation_Change(PlayState* play, SkelAnime* skelAnime, PlayerAnimati
             morphFrames = -morphFrames;
         } else {
             skelAnime->update.player = PlayerAnimation_Morph;
-            AnimTaskQueue_AddLoadPlayerFrame(play, animation, (s32)startFrame, skelAnime->limbCount,
+            AnimTaskQueue_AddLoadPlayerFrame(play, ogAnim, (s32)startFrame, skelAnime->limbCount,
                                              skelAnime->morphTable);
         }
         skelAnime->morphWeight = 1.0f;
         skelAnime->morphRate = 1.0f / morphFrames;
     } else {
         PlayerAnimation_SetUpdateFunction(skelAnime);
-        AnimTaskQueue_AddLoadPlayerFrame(play, animation, (s32)startFrame, skelAnime->limbCount, skelAnime->jointTable);
+        AnimTaskQueue_AddLoadPlayerFrame(play, ogAnim, (s32)startFrame, skelAnime->limbCount, skelAnime->jointTable);
         skelAnime->morphWeight = 0.0f;
     }
 
