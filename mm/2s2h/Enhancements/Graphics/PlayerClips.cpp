@@ -14,6 +14,10 @@ extern "C" {
 #include "functions.h"
 #include "macros.h"
 #include "variables.h"
+extern Gfx* gPlayerLeftHandClosedDLs[2 * PLAYER_FORM_MAX];
+extern Gfx* gPlayerLeftHandBottleDLs[2 * PLAYER_FORM_MAX];
+extern Gfx* gPlayerRightHandClosedDLs[2 * PLAYER_FORM_MAX];
+extern Gfx* gPlayerRightHandOpenDLs[2 * PLAYER_FORM_MAX];
 bool ResourceMgr_IsAltAssetsEnabled();
 }
 
@@ -116,4 +120,61 @@ void PlayerClips_LoadFrame(PlayState* play, const char* animation, const Vec3s* 
 f32 PlayerClips_GetLift(Actor* actor) {
     const PlayerClips* clips = LoadClips((Player*)actor);
     return clips != nullptr ? clips->lift : 0.0f;
+}
+
+// The 3DS body has shapes that the N64 game has no list for, like the fist of the Fierce Deity
+static Gfx* FindPart(const Player* player, const char* name) {
+    static const char* const sObjects[] = { "boy", "goron", "zora", "nuts", "child" };
+    static std::unordered_map<std::string, std::string> sParts;
+
+    if (!ResourceMgr_IsAltAssetsEnabled() || player->actor.id != ACTOR_PLAYER) {
+        return nullptr;
+    }
+    std::string path = std::string("objects/object_link_") + sObjects[player->transformation] + "/mm3d_" + name;
+    auto [part, isNew] = sParts.try_emplace(path);
+    if (isNew && Ship::Context::GetRawInstance()->GetResourceManager()->GetArchiveManager()->HasFile(path)) {
+        part->second = "__OTR__" + path;
+    }
+    return part->second.empty() ? nullptr : (Gfx*)part->second.c_str();
+}
+
+Gfx* PlayerParts_Hand(Player* player, Gfx** lists, Gfx* dList, s32 fromAnimation) {
+    const char* name = nullptr;
+    auto isIn = [lists](Gfx** table) { return lists >= table && lists < table + 2 * PLAYER_FORM_MAX; };
+
+    if (isIn(gPlayerLeftHandClosedDLs)) {
+        name = "left_closed";
+    } else if (isIn(gPlayerLeftHandBottleDLs)) {
+        name = "left_bottle";
+    } else if (isIn(gPlayerRightHandClosedDLs)) {
+        name = "right_closed";
+    } else if (fromAnimation && isIn(gPlayerRightHandOpenDLs)) {
+        name = "right_open";
+    }
+    Gfx* part = name != nullptr ? FindPart(player, name) : nullptr;
+    return part != nullptr ? part : dList;
+}
+
+// The whole arm is one shape and hangs on the hand
+Gfx* PlayerParts_FirstPersonArm(Player* player, s32 limbIndex, Gfx* dList) {
+    bool isLeft = limbIndex == PLAYER_LIMB_LEFT_FOREARM || limbIndex == PLAYER_LIMB_LEFT_HAND;
+    Gfx* part = FindPart(player, isLeft                             ? "first_left"
+                                 : Player_IsHoldingHookshot(player) ? "first_hookshot"
+                                                                    : "first_right");
+    if (part == nullptr) {
+        return dList;
+    }
+    return limbIndex == PLAYER_LIMB_LEFT_HAND || limbIndex == PLAYER_LIMB_RIGHT_HAND ? part : nullptr;
+}
+
+const MtxF* PlayerParts_GetBowString(Player* player) {
+    static std::shared_ptr<Ship::IResource> sFile;
+
+    if (FindPart(player, "first_right") == nullptr) {
+        return nullptr;
+    }
+    if (sFile == nullptr) {
+        sFile = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource("mm3d/player/bowstring");
+    }
+    return sFile != nullptr ? (const MtxF*)sFile->GetRawPointer() : nullptr;
 }

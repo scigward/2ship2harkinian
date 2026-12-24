@@ -2642,7 +2642,7 @@ s32 Player_OverrideLimbDrawGameplayDefault(PlayState* play, s32 limbIndex, Gfx**
                 }
             }
 
-            *dList = leftHandDLists[sPlayerLod];
+            *dList = PlayerParts_Hand(player, leftHandDLists, leftHandDLists[sPlayerLod], false);
 
             if (player->transformation == PLAYER_FORM_GORON) {
                 if (BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_punchA)) {
@@ -2699,7 +2699,8 @@ s32 Player_OverrideLimbDrawGameplayDefault(PlayState* play, s32 limbIndex, Gfx**
                     }
                 }
 
-                *dList = rightHandDLists[sPlayerLod];
+                *dList = PlayerParts_Hand(player, rightHandDLists, rightHandDLists[sPlayerLod],
+                                          GET_RIGHT_HAND_INDEX_FROM_JOINT_TABLE(player->skelAnime.jointTable) != 0);
                 if (BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_pg_punchB)) {
                     func_80125CE0(player, D_801C0784, pos, rot);
                 }
@@ -2756,6 +2757,9 @@ s32 Player_OverrideLimbDrawGameplayFirstPerson(PlayState* play, s32 limbIndex, G
             }
         } else {
             *dList = NULL;
+        }
+        if (*dList != NULL) {
+            *dList = PlayerParts_FirstPersonArm(player, limbIndex, *dList);
         }
     }
 
@@ -3883,7 +3887,12 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
                 OPEN_DISPS(play->state.gfxCtx);
 
                 Matrix_Push();
-                Matrix_Translate(D_801C0D98.x, D_801C0D98.y, D_801C0D98.z, MTXMODE_APPLY);
+                const MtxF* string3DS = PlayerParts_GetBowString(player);
+                if (string3DS != NULL) {
+                    Matrix_Mult((MtxF*)string3DS, MTXMODE_APPLY);
+                } else {
+                    Matrix_Translate(D_801C0D98.x, D_801C0D98.y, D_801C0D98.z, MTXMODE_APPLY);
+                }
                 if ((player->stateFlags3 & PLAYER_STATE3_40) && (player->unk_B28 >= 0) && (player->unk_ACC < 0xB)) {
                     Vec3f sp20C;
                     f32 temp_fv0;
@@ -3892,7 +3901,9 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
                     Matrix_MultZero(&sp20C);
                     temp_fv0 = Math_Vec3f_DistXYZ(sPlayerCurBodyPartPos, &sp20C);
                     player->unk_B08 = temp_fv0 - 3.0f;
-                    if (temp_fv0 < 3.0f) {
+                    if (string3DS != NULL) {
+                        player->unk_B08 = CLAMP((temp_fv0 - 2.0f) / 6.0f, 0.0f, 1.0f);
+                    } else if (temp_fv0 < 3.0f) {
                         player->unk_B08 = 0.0f;
                     } else {
                         player->unk_B08 *= 1.6f;

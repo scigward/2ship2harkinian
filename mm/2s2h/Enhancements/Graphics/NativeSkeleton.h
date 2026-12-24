@@ -24,6 +24,9 @@ void NativeSkel_EndSkin(PlayState* play, Gfx** gfx);
 // mm3d: the 3DS animations of Link, his forms and Kafei, on the N64 skeleton
 void PlayerClips_LoadFrame(PlayState* play, const char* animation, const Vec3s* n64Data, s32 frame, Vec3s* frameTable);
 f32 PlayerClips_GetLift(Actor* actor); // how much higher the 3DS body stands
+Gfx* PlayerParts_Hand(Player* player, Gfx** lists, Gfx* dList, s32 fromAnimation);
+Gfx* PlayerParts_FirstPersonArm(Player* player, s32 limbIndex, Gfx* dList);
+const MtxF* PlayerParts_GetBowString(Player* player); // from the right hand to the string
 
 #ifdef __cplusplus
 }
