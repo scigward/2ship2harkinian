@@ -17,6 +17,15 @@ static f32* NewParams(PlayState* play) {
     return params;
 }
 
+extern "C" void ContactShadows_Start(PlayState* play) {
+    if (!CVarGetInteger("gEnhancements.Graphics.ContactShadows.Enabled", 0)) {
+        return;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    gSPEffect(POLY_OPA_DISP++, G_FX_SHADOWS_START, NewParams(play));
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 // Drawn after the solid world and before the see-through parts, so water and smoke stay clean
 extern "C" void ContactShadows_Draw(PlayState* play) {
     if (!CVarGetInteger("gEnhancements.Graphics.ContactShadows.Enabled", 0)) {

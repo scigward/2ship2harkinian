@@ -1431,6 +1431,8 @@ void Play_DrawMain(PlayState* this) {
                 Environment_FillScreen(gfxCtx, 0, 0, 0, this->bgCoverAlpha, FILL_SCREEN_OPA);
             }
 
+            ContactShadows_Start(this);
+
             if (1) {
                 Actor_DrawAll(this, &this->actorCtx);
             }
