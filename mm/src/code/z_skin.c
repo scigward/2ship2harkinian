@@ -212,6 +212,14 @@ void Skin_DrawImpl(Actor* actor, PlayState* play, Skin* skin, SkinPostDraw postD
 
     isNative = NativeSkel_BeginSkin(play, skin, setTranslation);
 
+    // The rider sits on one of the N64 vertices, so keep them moving. Not in the loop below: it sets the eyes in the
+    // same segment.
+    for (i = 0; isNative && (i < skin->skeletonHeader->limbCount); i++) {
+        if (((SkinLimb*)Lib_SegmentedToVirtual(skeleton[i]))->segmentType == SKIN_LIMB_TYPE_ANIMATED) {
+            Skin_ApplyLimbModifications(gfxCtx, skin, i, arg6);
+        }
+    }
+
     for (i = 0; i < skin->skeletonHeader->limbCount; i++) {
         s32 shouldDraw = true;
         s32 segmentType;
