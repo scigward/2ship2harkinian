@@ -9,7 +9,9 @@ extern "C" {
 #endif
 
 void MotionBlur_Override(u8* status, s32* alpha);
+void ContactShadows_Draw(PlayState* play);
 void DepthOfField_Draw(PlayState* play);
+void Glow_Draw(PlayState* play);
 
 #ifdef __cplusplus
 };

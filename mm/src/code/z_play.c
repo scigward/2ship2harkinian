@@ -1435,6 +1435,8 @@ void Play_DrawMain(PlayState* this) {
                 Actor_DrawAll(this, &this->actorCtx);
             }
 
+            ContactShadows_Draw(this);
+
             if (1) {
                 if (!this->envCtx.sunDisabled) {
                     temp.x = this->view.eye.x + this->envCtx.sunPos.x;
@@ -1479,6 +1481,7 @@ void Play_DrawMain(PlayState* this) {
             }
 
             DepthOfField_Draw(this);
+            Glow_Draw(this);
             Play_DrawMotionBlur(this);
 
             if ((R_PAUSE_BG_PRERENDER_STATE == PAUSE_BG_PRERENDER_SETUP) ||

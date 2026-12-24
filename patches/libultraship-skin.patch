@@ -1,39 +1,68 @@
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
-index d5215c2..7b8bec5 100644
+index d5215c2..dc0747f 100644
 --- a/include/fast/backends/gfx_direct3d_common.h
 +++ b/include/fast/backends/gfx_direct3d_common.h
-@@ -107,6 +107,7 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -5,6 +5,7 @@
+ #ifdef __cplusplus
+ #include "../interpreter.h"
+ #include <cstdint>
++#include <map>
+ #include <string>
+ #include "gfx_rendering_api.h"
+ #include "d3d11.h"
+@@ -107,6 +108,7 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      void CopyFramebuffer(int fbDstId, int fbSrcId, int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0,
                           int dstX1, int dstY1) override;
      void ClearFramebuffer(bool color, bool depth) override;
-+    void DepthOfField(const float params[4]) override;
++    void DrawEffect(int effect, const float params[12]) override;
      void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
      void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
      std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
-@@ -152,6 +153,13 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -152,6 +154,24 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
      size_t mCoordBufferSize;
  
-+    // Depth of field: [1] reads multisampled depth
-+    Microsoft::WRL::ComPtr<ID3D11VertexShader> mDofVertexShader;
-+    Microsoft::WRL::ComPtr<ID3D11PixelShader> mDofPixelShader[2];
-+    Microsoft::WRL::ComPtr<ID3D11Buffer> mDofCb;
-+    Microsoft::WRL::ComPtr<ID3D11Texture2D> mDofColor;
-+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> mDofColorSrv;
++    // Full screen effects
++    struct FxTexture {
++        Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
++        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view;
++        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> target;
++    };
++    // without a texture the pass draws to the current framebuffer
++    void FxPass(const char* entry, FxTexture* to, FxTexture* last, ID3D11BlendState* blend);
++    Microsoft::WRL::ComPtr<ID3D11VertexShader> mFxVertexShader;
++    std::map<std::string, Microsoft::WRL::ComPtr<ID3D11PixelShader>> mFxPixelShaders;
++    Microsoft::WRL::ComPtr<ID3D11Buffer> mFxCb;
++    Microsoft::WRL::ComPtr<ID3D11SamplerState> mFxSampler;
++    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxMultiply;
++    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxScreen;
++    FxTexture mFxColor;
++    FxTexture mFxShade;
++    FxTexture mFxGlow[2];
 +
  #if DEBUG_D3D
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..9cb1e4f 100644
+index 3eb0996..f9a6dff 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
-@@ -67,6 +67,9 @@ class GfxRenderingAPI {
+@@ -27,6 +27,9 @@ struct hash_pair_ff {
+     }
+ };
+ 
++// the G_FX_* of gbi.h
++enum FullScreenEffect { FX_DEPTH_OF_FIELD, FX_SHADOWS, FX_GLOW };
++
+ class GfxRenderingAPI {
+   public:
+     virtual ~GfxRenderingAPI() = default;
+@@ -67,6 +70,9 @@ class GfxRenderingAPI {
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
-+    // Blurs the current framebuffer by its depth. Only D3D11 has it.
-+    virtual void DepthOfField(const float params[4]) {
++    // Draws an effect on the current framebuffer. Only D3D11 has them.
++    virtual void DrawEffect(int effect, const float params[12]) {
 +    }
      virtual void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) = 0;
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
@@ -57,7 +86,7 @@ index 4c6a705..bb7d52b 100644
      void GfxSpTri1(uint8_t vtx1Idx, uint8_t vtx2Idx, uint8_t vtx3Idx, bool isRect);
      void GfxSpGeometryMode(uint32_t clear, uint32_t set);
 diff --git a/include/fast/lus_gbi.h b/include/fast/lus_gbi.h
-index 77bdf8b..8e657de 100644
+index 77bdf8b..f967c5e 100644
 --- a/include/fast/lus_gbi.h
 +++ b/include/fast/lus_gbi.h
 @@ -75,6 +75,9 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
@@ -66,12 +95,12 @@ index 77bdf8b..8e657de 100644
  constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
 +constexpr int8_t OTR_G_SKINMTX = OPCODE(0x4d);
 +constexpr int8_t OTR_G_SKINVTX_OTR_FILEPATH = OPCODE(0x4e);
-+constexpr int8_t OTR_G_DEPTHOFFIELD = OPCODE(0x4f);
++constexpr int8_t OTR_G_EFFECT = OPCODE(0x4f);
  
  /*
   * The following commands are the "generated" RDP commands; the user
 diff --git a/include/libultraship/libultra/gbi.h b/include/libultraship/libultra/gbi.h
-index 6beda75..348091c 100644
+index 6beda75..3ea91d2 100644
 --- a/include/libultraship/libultra/gbi.h
 +++ b/include/libultraship/libultra/gbi.h
 @@ -181,6 +181,9 @@
@@ -80,33 +109,45 @@ index 6beda75..348091c 100644
  #define G_TRI1_WIDE 0x49
 +#define G_SKINMTX 0x4d
 +#define G_SKINVTX_OTR_FILEPATH 0x4e
-+#define G_DEPTHOFFIELD 0x4f
++#define G_EFFECT 0x4f
  
  /* GFX Effects */
  
-@@ -2863,6 +2866,11 @@ typedef union Gfx {
+@@ -2863,6 +2866,19 @@ typedef union Gfx {
          _g->words.w1 = (u32)(s);                                                        \
      })
  
 +/* limb matrices for skinned vertices: push an array of count matrices, or pop with NULL */
 +#define gSPSkinMatrices(pkt, mtx, count) gDma0p(pkt, G_SKINMTX, mtx, count)
-+/* blurs what is far from the camera: f32 zNear, zFar, distance where the blur starts, largest radius in screen heights */
-+#define gSPDepthOfField(pkt, params) gDma0p(pkt, G_DEPTHOFFIELD, params, 0)
++/* full screen effects, params is f32[12]:
++ * 0, 1  zNear, zFar
++ * 2, 3  depth of field: distance where the blur starts, largest radius in screen heights
++ * 4..6  shadows: direction to the sun in the world (7 is filled in by the interpreter)
++ * 8..10 shadows: brightness of the sun, brightness of the ambient light, fogNear
++ * 11    shadows, glow: strength */
++#define G_FX_DEPTH_OF_FIELD 0
++#define G_FX_SHADOWS 1
++#define G_FX_GLOW 2
++#define gSPEffect(pkt, effect, params) gDma0p(pkt, G_EFFECT, params, effect)
 +
  #define gSPSetExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), 0, word)
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..6219ac3 100644
+index bf29f83..61b62ac 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
-@@ -961,6 +961,145 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -961,6 +961,324 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
-+static const char* sDofShader = R"(
++// Full screen passes. t0 = the picture, t1 = its depth, t2 = result of the pass before
++static const char* sFxShader = R"(
 +cbuffer Params : register(b3) {
-+    float z_near, z_far, start, radius;
++    float z_near, z_far, start, radius; // depth of field uses start and radius
++    float3 sun_dir; float tan_fov;      // view space: x right, y up, z away from the camera
++    float sun_light, ambient, fog_near, strength;
++    float2 size, step_dir;
 +};
 +Texture2D<float4> color : register(t0);
 +#if MSAA
@@ -114,125 +155,299 @@ index bf29f83..6219ac3 100644
 +#else
 +Texture2D<float> depth : register(t1);
 +#endif
++Texture2D<float4> last : register(t2);
++SamplerState linear_clamp : register(s0);
 +
 +float4 VSMain(uint id : SV_VertexID) : SV_Position {
 +    return float4(id == 1 ? 3.0 : -1.0, id == 2 ? -3.0 : 1.0, 0.0, 1.0);
 +}
 +
-+// blur radius in pixels
-+float Blur(int2 p, float limit) {
-+#if MSAA
-+    float d = depth.Load(p, 0);
-+#else
-+    float d = depth.Load(int3(p, 0));
-+#endif
-+    float z = z_near * z_far / (z_far - d * (z_far - z_near));
-+    return limit * saturate(1.0 - start / z);
++int2 Inside(int2 p) {
++    return clamp(p, int2(0, 0), int2(size) - 1);
 +}
 +
-+float4 PSMain(float4 pos : SV_Position) : SV_Target {
++float Depth(int2 p) {
++#if MSAA
++    return depth.Load(p, 0);
++#else
++    return depth.Load(int3(p, 0));
++#endif
++}
++
++float ViewZ(int2 p) {
++    return z_near * z_far / (z_far - Depth(p) * (z_far - z_near));
++}
++
++float3 ViewPos(int2 p) {
++    float2 ndc = (float2(p) + 0.5) / size * 2.0 - 1.0;
++    return float3(ndc.x * size.x / size.y * tan_fov, -ndc.y * tan_fov, 1.0) * ViewZ(p);
++}
++
++// blur radius in pixels
++float Blur(int2 p, float limit) {
++    return limit * saturate(1.0 - start / ViewZ(p));
++}
++
++float4 PSDepthOfField(float4 pos : SV_Position) : SV_Target {
 +    const int count = 48;
-+    uint width, height;
-+    color.GetDimensions(width, height);
 +    int2 p = int2(pos.xy);
 +    float4 mid = color.Load(int3(p, 0));
-+    float size = Blur(p, radius * height);
-+    if (size < 0.5) {
++    float limit = radius * size.y;
++    float r_max = Blur(p, limit);
++    if (r_max < 0.5) {
 +        return mid;
 +    }
 +    float3 sum = mid.rgb;
 +    float total = 1.0;
 +    [loop] for (int i = 0; i < count; i++) {
-+        float r = size * sqrt((i + 0.5) / count);
++        float r = r_max * sqrt((i + 0.5) / count);
 +        float2 dir;
 +        sincos(i * 2.39996323, dir.y, dir.x);
-+        int2 q = clamp(p + int2(round(dir * r)), int2(0, 0), int2(width, height) - 1);
++        int2 q = Inside(p + int2(round(dir * r)));
 +        // a sharp neighbor keeps its color to itself, so the background does not get a glow around it
-+        float w = saturate(min(Blur(q, radius * height), size) - r + 1.0);
++        float w = saturate(min(Blur(q, limit), r_max) - r + 1.0);
 +        sum += color.Load(int3(q, 0)).rgb * w;
 +        total += w;
 +    }
 +    return float4(sum / total, mid.a);
 +}
-+)";
 +
-+void GfxRenderingAPIDX11::DepthOfField(const float params[4]) {
-+    FramebufferDX11& fb = mFrameBuffers[mCurrentFramebuffer];
-+    ID3D11Texture2D* target = mTextures[fb.texture_id].texture.Get();
-+    if (fb.depth_stencil_srv.Get() == nullptr || mFeatureLevel < D3D_FEATURE_LEVEL_10_1) {
-+        return;
++// How much light reaches a pixel: corners get less, and so does what the sun cannot see
++float4 PSShade(float4 pos : SV_Position) : SV_Target {
++    const int count = 12, steps = 16;
++    const float reach = 24.0, ray = 45.0, thick = 14.0; // world units, Link is 44 tall
++    int2 p = int2(pos.xy);
++    float d = Depth(p);
++    float fog = saturate((d * 1000.0 - fog_near) / (1000.0 - fog_near));
++    if (d >= 1.0 || fog >= 1.0) {
++        return 1.0;
 +    }
 +
-+    const int msaa = fb.msaa_level > 1;
-+    auto compile = [&](const char* entry, const char* profile) {
-+        const D3D_SHADER_MACRO defines[] = { { "MSAA", msaa ? "1" : "0" }, { nullptr, nullptr } };
++    float3 c = ViewPos(p);
++    float3 l = c - ViewPos(p - int2(1, 0)), r = ViewPos(p + int2(1, 0)) - c;
++    float3 u = ViewPos(p - int2(0, 1)) - c, b = c - ViewPos(p + int2(0, 1));
++    float3 n = normalize(cross(abs(u.z) < abs(b.z) ? u : b, abs(l.z) < abs(r.z) ? l : r));
++
++    // the pattern repeats every 4x4 pixels and PSShadeBlur averages exactly that
++    static const float order[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
++    float noise = (order[(p.x & 3) + 4 * (p.y & 3)] + 0.5) / 16.0;
++    float per_unit = size.y * 0.5 / (tan_fov * c.z);
++
++    float closed = 0.0;
++    float r_max = min(reach * per_unit, size.y * 0.2);
++    [loop] for (int i = 0; i < count; i++) {
++        float2 dir;
++        sincos((i + noise) * 2.39996323, dir.y, dir.x);
++        int2 q = p + int2(round(dir * r_max * (i + noise) / count));
++        float3 v = (ViewPos(Inside(q)) - c) / reach;
++        float vv = dot(v, v);
++        float f = saturate(1.0 - vv);
++        closed += f * f * f * max(dot(v, n) - 0.03 - 0.0001 * c.z, 0.0) / (vv + 0.02);
++    }
++    float shade = 1.0 - min(closed / count * strength, 0.75) * saturate(r_max * 0.25 - 0.5);
++
++    float facing = dot(n, sun_dir);
++    if (sun_light > 0.0 && facing > 0.05) {
++        float3 from = c + n * (0.5 + 0.002 * c.z);
++        float hidden = 0.0;
++        [loop] for (int k = 0; k < steps; k++) {
++            float t = (k + noise) / steps;
++            float3 s = from + sun_dir * ray * t * t;
++            float2 at = float2(s.x * size.y, -s.y * size.y) / (tan_fov * s.z) * 0.5 + size * 0.5;
++            if (s.z < z_near || any(at < 0.0) || any(at >= size)) {
++                break;
++            }
++            float behind = s.z - ViewZ(int2(at));
++            if (behind > 0.3 + 0.002 * s.z && behind < thick) {
++                hidden = saturate(2.0 - 2.0 * t);
++                break;
++            }
++        }
++        float dark = ambient / (ambient + sun_light * facing);
++        shade *= lerp(1.0, dark, hidden * saturate(ray * per_unit * 0.1 - 0.5) * saturate(facing * 5.0));
++    }
++    return lerp(shade, 1.0, fog);
++}
++
++float4 PSShadeBlur(float4 pos : SV_Position) : SV_Target {
++    int2 p = int2(pos.xy);
++    float z = ViewZ(p);
++    float sum = 0.0, total = 0.0;
++    [loop] for (int i = 0; i < 16; i++) {
++        int2 q = Inside(p + int2(i & 3, i >> 2) - 2);
++        float w = saturate(1.0 - abs(ViewZ(q) - z) / (1.0 + 0.02 * z)) + 0.0001;
++        sum += last.Load(int3(q, 0)).r * w;
++        total += w;
++    }
++    return float4((sum / total).xxx, 1.0);
++}
++
++// Bright parts at a quarter of the size
++float4 PSBright(float4 pos : SV_Position) : SV_Target {
++    float3 sum = 0.0;
++    [loop] for (int i = 0; i < 16; i++) {
++        float3 c = color.Load(int3(Inside(int2(pos.xy) * 4 + int2(i & 3, i >> 2)), 0)).rgb;
++        sum += c * smoothstep(0.65, 1.0, max(c.r, max(c.g, c.b)) * 0.5 + dot(c, float3(0.15, 0.295, 0.055)));
++    }
++    return float4(sum / 16.0, 1.0);
++}
++
++float4 PSSpread(float4 pos : SV_Position) : SV_Target {
++    float2 quarter = ceil(size / 4.0);
++    float3 sum = 0.0;
++    float total = 0.0;
++    [loop] for (int i = -8; i <= 8; i++) {
++        float w = exp(-i * i / 24.0);
++        sum += last.SampleLevel(linear_clamp, pos.xy / quarter + step_dir * i, 0).rgb * w;
++        total += w;
++    }
++    return float4(sum / total, 1.0);
++}
++
++float4 PSGlow(float4 pos : SV_Position) : SV_Target {
++    return float4(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb * strength, 1.0);
++}
++)";
++
++void GfxRenderingAPIDX11::FxPass(const char* entry, FxTexture* to, FxTexture* last, ID3D11BlendState* blend) {
++    FramebufferDX11& fb = mFrameBuffers[mCurrentFramebuffer];
++    const char* msaa = fb.msaa_level > 1 ? "1" : "0";
++    auto compile = [&](const char* name, const char* profile) {
++        const D3D_SHADER_MACRO defines[] = { { "MSAA", msaa }, { nullptr, nullptr } };
 +        ComPtr<ID3DBlob> blob, error;
-+        HRESULT hr = mD3dCompile(sDofShader, strlen(sDofShader), nullptr, defines, nullptr, entry, profile,
++        HRESULT hr = mD3dCompile(sFxShader, strlen(sFxShader), nullptr, defines, nullptr, name, profile,
 +                                 D3DCOMPILE_OPTIMIZATION_LEVEL2, 0, blob.GetAddressOf(), error.GetAddressOf());
 +        if (FAILED(hr)) {
-+            SPDLOG_ERROR("Depth of field shader: {}", error ? (char*)error->GetBufferPointer() : "");
-+            throw Ship::HResultException(hr, "Depth of field shader compilation failed");
++            SPDLOG_ERROR("Effect shader {}: {}", name, error ? (char*)error->GetBufferPointer() : "");
++            throw Ship::HResultException(hr, "Effect shader compilation failed");
 +        }
 +        return blob;
 +    };
-+    if (mDofVertexShader.Get() == nullptr) {
++    if (mFxVertexShader.Get() == nullptr) {
 +        ComPtr<ID3DBlob> blob = compile("VSMain", "vs_4_0");
 +        ThrowIfFailed(mDevice->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
-+                                                  mDofVertexShader.GetAddressOf()));
-+        CD3D11_BUFFER_DESC desc(4 * sizeof(float), D3D11_BIND_CONSTANT_BUFFER);
-+        ThrowIfFailed(mDevice->CreateBuffer(&desc, nullptr, mDofCb.GetAddressOf()));
++                                                  mFxVertexShader.GetAddressOf()));
 +    }
-+    if (mDofPixelShader[msaa].Get() == nullptr) {
-+        ComPtr<ID3DBlob> blob = compile("PSMain", "ps_4_1");
++    ComPtr<ID3D11PixelShader>& shader = mFxPixelShaders[std::string(entry) + msaa];
++    if (shader.Get() == nullptr) {
++        ComPtr<ID3DBlob> blob = compile(entry, "ps_4_1");
 +        ThrowIfFailed(mDevice->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
-+                                                 mDofPixelShader[msaa].GetAddressOf()));
++                                                 shader.GetAddressOf()));
 +    }
 +
-+    // the pass reads a copy of the picture
-+    D3D11_TEXTURE2D_DESC desc, old = {};
++    D3D11_TEXTURE2D_DESC desc;
++    (to != nullptr ? to->texture : mTextures[fb.texture_id].texture)->GetDesc(&desc);
++    CD3D11_VIEWPORT full(0.0f, 0.0f, (float)desc.Width, (float)desc.Height);
++    ID3D11ShaderResourceView* views[3] = { mFxColor.view.Get(), fb.depth_stencil_srv.Get(),
++                                           last != nullptr ? last->view.Get() : nullptr };
++    // depth is read here, so it cannot stay bound as the depth buffer
++    mContext->OMSetRenderTargets(1, to != nullptr ? to->target.GetAddressOf() : fb.render_target_view.GetAddressOf(),
++                                 nullptr);
++    mContext->OMSetBlendState(blend, nullptr, 0xFFFFFFFF);
++    mContext->RSSetViewports(1, &full);
++    mContext->VSSetShader(mFxVertexShader.Get(), nullptr, 0);
++    mContext->PSSetShader(shader.Get(), nullptr, 0);
++    mContext->PSSetShaderResources(0, 3, views);
++    mContext->Draw(3, 0);
++    views[0] = views[1] = views[2] = nullptr;
++    mContext->PSSetShaderResources(0, 3, views);
++}
++
++void GfxRenderingAPIDX11::DrawEffect(int effect, const float params[12]) {
++    FramebufferDX11& fb = mFrameBuffers[mCurrentFramebuffer];
++    if (fb.depth_stencil_srv.Get() == nullptr || mFeatureLevel < D3D_FEATURE_LEVEL_10_1) {
++        return;
++    }
++    ID3D11Texture2D* target = mTextures[fb.texture_id].texture.Get();
++    D3D11_TEXTURE2D_DESC desc;
 +    target->GetDesc(&desc);
-+    if (mDofColor.Get() != nullptr) {
-+        mDofColor->GetDesc(&old);
++
++    auto resize = [&](FxTexture& t, UINT width, UINT height, DXGI_FORMAT format) {
++        D3D11_TEXTURE2D_DESC old = {};
++        if (t.texture.Get() != nullptr) {
++            t.texture->GetDesc(&old);
++        }
++        if (old.Width != width || old.Height != height) {
++            CD3D11_TEXTURE2D_DESC now(format, width, height, 1, 1,
++                                      D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
++            ThrowIfFailed(mDevice->CreateTexture2D(&now, nullptr, t.texture.ReleaseAndGetAddressOf()));
++            ThrowIfFailed(
++                mDevice->CreateShaderResourceView(t.texture.Get(), nullptr, t.view.ReleaseAndGetAddressOf()));
++            ThrowIfFailed(
++                mDevice->CreateRenderTargetView(t.texture.Get(), nullptr, t.target.ReleaseAndGetAddressOf()));
++        }
++    };
++    float cb[16];
++    memcpy(cb, params, 12 * sizeof(float));
++    cb[12] = (float)desc.Width;
++    cb[13] = (float)desc.Height;
++    auto setParams = [&](float stepX, float stepY) {
++        cb[14] = stepX;
++        cb[15] = stepY;
++        mContext->UpdateSubresource(mFxCb.Get(), 0, nullptr, cb, 0, 0);
++    };
++
++    if (mFxCb.Get() == nullptr) {
++        CD3D11_BUFFER_DESC buffer(sizeof(cb), D3D11_BIND_CONSTANT_BUFFER);
++        ThrowIfFailed(mDevice->CreateBuffer(&buffer, nullptr, mFxCb.GetAddressOf()));
++        CD3D11_SAMPLER_DESC sampler(D3D11_DEFAULT); // linear, clamped
++        ThrowIfFailed(mDevice->CreateSamplerState(&sampler, mFxSampler.GetAddressOf()));
++        CD3D11_BLEND_DESC blend(D3D11_DEFAULT);
++        D3D11_RENDER_TARGET_BLEND_DESC& rt = blend.RenderTarget[0];
++        rt.BlendEnable = true;
++        rt.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_RED | D3D11_COLOR_WRITE_ENABLE_GREEN |
++                                   D3D11_COLOR_WRITE_ENABLE_BLUE;
++        rt.SrcBlend = D3D11_BLEND_DEST_COLOR;
++        rt.DestBlend = D3D11_BLEND_ZERO;
++        ThrowIfFailed(mDevice->CreateBlendState(&blend, mFxMultiply.GetAddressOf()));
++        // screen: bright parts cannot run over
++        rt.SrcBlend = D3D11_BLEND_INV_DEST_COLOR;
++        rt.DestBlend = D3D11_BLEND_ONE;
++        ThrowIfFailed(mDevice->CreateBlendState(&blend, mFxScreen.GetAddressOf()));
 +    }
-+    if (old.Width != desc.Width || old.Height != desc.Height || old.Format != desc.Format) {
-+        CD3D11_TEXTURE2D_DESC copy(desc.Format, desc.Width, desc.Height, 1, 1, D3D11_BIND_SHADER_RESOURCE);
-+        ThrowIfFailed(mDevice->CreateTexture2D(&copy, nullptr, mDofColor.ReleaseAndGetAddressOf()));
-+        ThrowIfFailed(
-+            mDevice->CreateShaderResourceView(mDofColor.Get(), nullptr, mDofColorSrv.ReleaseAndGetAddressOf()));
-+    }
-+    if (msaa) {
-+        mContext->ResolveSubresource(mDofColor.Get(), 0, target, 0, desc.Format);
-+    } else {
-+        mContext->CopyResource(mDofColor.Get(), target);
-+    }
-+    mContext->UpdateSubresource(mDofCb.Get(), 0, nullptr, params, 0, 0);
 +
 +    D3D11_VIEWPORT viewport;
 +    UINT viewports = 1;
 +    mContext->RSGetViewports(&viewports, &viewport);
-+    CD3D11_VIEWPORT full(0.0f, 0.0f, (float)desc.Width, (float)desc.Height);
-+    ID3D11ShaderResourceView* views[2] = { mDofColorSrv.Get(), fb.depth_stencil_srv.Get() };
-+
-+    // depth is read here, so it cannot stay bound as the depth buffer
-+    mContext->OMSetRenderTargets(1, fb.render_target_view.GetAddressOf(), nullptr);
-+    mContext->OMSetBlendState(nullptr, nullptr, 0xFFFFFFFF);
 +    mContext->RSSetState(nullptr);
-+    mContext->RSSetViewports(1, &full);
 +    mContext->IASetInputLayout(nullptr);
 +    mContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-+    mContext->VSSetShader(mDofVertexShader.Get(), nullptr, 0);
-+    mContext->PSSetShader(mDofPixelShader[msaa].Get(), nullptr, 0);
-+    mContext->PSSetConstantBuffers(3, 1, mDofCb.GetAddressOf());
-+    mContext->PSSetShaderResources(0, 2, views);
-+    mContext->Draw(3, 0);
++    mContext->PSSetConstantBuffers(3, 1, mFxCb.GetAddressOf());
++    mContext->PSSetSamplers(0, 1, mFxSampler.GetAddressOf());
++    setParams(0.0f, 0.0f);
 +
-+    views[0] = views[1] = nullptr;
-+    mContext->PSSetShaderResources(0, 2, views);
++    if (effect == FX_SHADOWS) {
++        resize(mFxShade, desc.Width, desc.Height, DXGI_FORMAT_R8_UNORM);
++        FxPass("PSShade", &mFxShade, nullptr, nullptr);
++        FxPass("PSShadeBlur", nullptr, &mFxShade, mFxMultiply.Get());
++    } else {
++        // these read a copy of the picture
++        resize(mFxColor, desc.Width, desc.Height, desc.Format);
++        if (fb.msaa_level > 1) {
++            mContext->ResolveSubresource(mFxColor.texture.Get(), 0, target, 0, desc.Format);
++        } else {
++            mContext->CopyResource(mFxColor.texture.Get(), target);
++        }
++        if (effect == FX_DEPTH_OF_FIELD) {
++            FxPass("PSDepthOfField", nullptr, nullptr, nullptr);
++        } else {
++            for (FxTexture& t : mFxGlow) {
++                resize(t, (desc.Width + 3) / 4, (desc.Height + 3) / 4, DXGI_FORMAT_R8G8B8A8_UNORM);
++            }
++            const float step = 0.005f;
++            FxPass("PSBright", &mFxGlow[0], nullptr, nullptr);
++            setParams(step * desc.Height / desc.Width, 0.0f);
++            FxPass("PSSpread", &mFxGlow[1], &mFxGlow[0], nullptr);
++            setParams(0.0f, step);
++            FxPass("PSSpread", &mFxGlow[0], &mFxGlow[1], nullptr);
++            FxPass("PSGlow", nullptr, &mFxGlow[0], mFxScreen.Get());
++        }
++    }
++
 +    mContext->OMSetRenderTargets(1, fb.render_target_view.GetAddressOf(), fb.depth_stencil_view.Get());
 +    if (viewports > 0) {
 +        mContext->RSSetViewports(1, &viewport);
 +    }
-+
 +    // DrawTriangles sets the rest again
 +    mLastShaderProgram = nullptr;
 +    mLastBlendState.Reset();
@@ -240,6 +455,7 @@ index bf29f83..6219ac3 100644
 +    mLastPrimitaveTopology = D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
 +    for (int i = 0; i < SHADER_MAX_TEXTURES; i++) {
 +        mLastResourceViews[i].Reset();
++        mLastSamplerStates[i].Reset();
 +    }
 +}
 +
@@ -247,7 +463,7 @@ index bf29f83..6219ac3 100644
      FramebufferDX11& fb_dst = mFrameBuffers[fb_id_target];
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..bbe93fd 100644
+index 01883c8..0192c59 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -1491,31 +1491,7 @@ void Interpreter::CalculateNormalDir(const F3DLight_t* light, float coeffs[3]) {
@@ -469,7 +685,7 @@ index 01883c8..bbe93fd 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -3681,6 +3793,38 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +3793,61 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -484,12 +700,35 @@ index 01883c8..bbe93fd 100644
 +    return false;
 +}
 +
-+bool gfx_depth_of_field_handler_custom(F3DGfx** cmd0) {
++bool gfx_effect_handler_custom(F3DGfx** cmd0) {
 +    Interpreter* gfx = mInstance.lock().get();
++    F3DGfx* cmd = *cmd0;
++    const int effect = cmd->words.w0 & 0xFFFFFF;
 +    gfx->Flush();
-+    if (!gfx->mFbActive) {
-+        gfx->mRapi->DepthOfField((const float*)(*cmd0)->words.w1);
++    if (gfx->mFbActive) {
++        return false;
 +    }
++    float params[12];
++    memcpy(params, (const void*)cmd->words.w1, sizeof(params));
++    if (effect == FX_SHADOWS) {
++        // The projection holds the camera of this picture, also between two game frames, so it turns the sun into
++        // view space: each column is an axis of the view times the zoom of that axis. w is the distance.
++        const auto& p = gfx->mRsp->P_matrix;
++        const float world[3] = { params[4], params[5], params[6] };
++        const int columns[3] = { 0, 1, 3 };
++        for (int i = 0; i < 3; i++) {
++            const int c = columns[i];
++            const float zoom = sqrtf(p[0][c] * p[0][c] + p[1][c] * p[1][c] + p[2][c] * p[2][c]);
++            if (zoom == 0.0f) {
++                return false;
++            }
++            params[4 + i] = (world[0] * p[0][c] + world[1] * p[1][c] + world[2] * p[2][c]) / zoom;
++            if (i == 1) {
++                params[7] = 1.0f / zoom;
++            }
++        }
++    }
++    gfx->mRapi->DrawEffect(effect, params);
 +    return false;
 +}
 +
@@ -508,17 +747,17 @@ index 01883c8..bbe93fd 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +4876,9 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +4899,9 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
 +    { OTR_G_SKINMTX, { "G_SKINMTX", gfx_skin_mtx_handler_custom } },
 +    { OTR_G_SKINVTX_OTR_FILEPATH, { "G_SKINVTX_OTR_FILEPATH", gfx_skin_vtx_otr_filepath_handler_custom } },
-+    { OTR_G_DEPTHOFFIELD, { "G_DEPTHOFFIELD", gfx_depth_of_field_handler_custom } },
++    { OTR_G_EFFECT, { "G_EFFECT", gfx_effect_handler_custom } },
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4899,7 +5046,8 @@ static void gfx_step() {
+@@ -4899,7 +5069,8 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -528,7 +767,7 @@ index 01883c8..bbe93fd 100644
              opcode == OTR_G_DL_OTR_FILEPATH || opcode == OTR_G_PUSHCD || opcode == OTR_G_MTX_OTR_FILEPATH) {
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
-@@ -4939,6 +5087,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5110,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
