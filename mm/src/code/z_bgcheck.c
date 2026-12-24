@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include "2s2h/BenPort.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
 #define DYNA_RAYCAST_FLOORS 1
@@ -1583,6 +1584,9 @@ void BgCheck_Allocate(CollisionContext* colCtx, PlayState* play, CollisionHeader
             colCtx->subdivAmount.z = 16;
         }
     }
+    if (RoomMesh_HasOwnFloor()) { // the 3DS floors have more triangles
+        colCtx->memSize *= 2;
+    }
     colCtx->lookupTbl = THA_AllocTailAlign(
         &play->state.tha,
         colCtx->subdivAmount.x * sizeof(StaticLookup) * colCtx->subdivAmount.y * colCtx->subdivAmount.z, ~1);
@@ -1613,7 +1617,7 @@ void BgCheck_Allocate(CollisionContext* colCtx, PlayState* play, CollisionHeader
         if (colCtx->memSize < memSize) {
             Fault_AddHungupAndCrash("../z_bgcheck.c", 4011);
         }
-        tblMax = (colCtx->memSize - memSize) / sizeof(SSNode);
+        tblMax = MIN((colCtx->memSize - memSize) / sizeof(SSNode), SS_NULL - 1);
     }
 
     SSNodeList_Init(&colCtx->polyNodes);

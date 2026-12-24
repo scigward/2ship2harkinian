@@ -1,5 +1,5 @@
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
-index d5215c2..2ae6951 100644
+index d5215c2..5ca81bf 100644
 --- a/include/fast/backends/gfx_direct3d_common.h
 +++ b/include/fast/backends/gfx_direct3d_common.h
 @@ -5,6 +5,7 @@
@@ -18,20 +18,23 @@ index d5215c2..2ae6951 100644
  };
  
  struct FramebufferDX11 {
-@@ -107,6 +109,8 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -107,6 +109,9 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      void CopyFramebuffer(int fbDstId, int fbSrcId, int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0,
                           int dstX1, int dstY1) override;
      void ClearFramebuffer(bool color, bool depth) override;
 +    void SetSmoothUploads(bool smooth) override;
++    void SetAdditive(bool additive) override;
 +    void DrawEffect(int effect, const float params[12]) override;
      void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
      void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
      std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
-@@ -152,6 +156,28 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -152,6 +157,30 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
      size_t mCoordBufferSize;
  
 +    bool mSmoothUploads = false;
++    bool mAdditive = false;
++    Microsoft::WRL::ComPtr<ID3D11BlendState> mAdditiveBlend;
 +
 +    // Full screen effects
 +    struct FxTexture {
@@ -57,7 +60,7 @@ index d5215c2..2ae6951 100644
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..c9d673f 100644
+index 3eb0996..4fd660c 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
 @@ -27,6 +27,9 @@ struct hash_pair_ff {
@@ -70,12 +73,15 @@ index 3eb0996..c9d673f 100644
  class GfxRenderingAPI {
    public:
      virtual ~GfxRenderingAPI() = default;
-@@ -67,6 +70,12 @@ class GfxRenderingAPI {
+@@ -67,6 +70,15 @@ class GfxRenderingAPI {
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
 +    // The next uploads get mipmaps and plain bilinear filtering, whatever the filter setting. Only D3D11 has it.
 +    virtual void SetSmoothUploads(bool smooth) {
++    }
++    // See-through parts add their color instead of covering the picture. Only D3D11 has it.
++    virtual void SetAdditive(bool additive) {
 +    }
 +    // Draws an effect on the current framebuffer. Only D3D11 has them.
 +    virtual void DrawEffect(int effect, const float params[12]) {
@@ -84,7 +90,7 @@ index 3eb0996..c9d673f 100644
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
      virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
-index 4c6a705..11ed62d 100644
+index 4c6a705..64debf6 100644
 --- a/include/fast/interpreter.h
 +++ b/include/fast/interpreter.h
 @@ -217,8 +217,13 @@ struct RGBA {
@@ -101,7 +107,15 @@ index 4c6a705..11ed62d 100644
  };
  
  struct RawTexMetadata {
-@@ -444,7 +449,15 @@ class Interpreter {
+@@ -352,6 +357,7 @@ struct RenderingState {
+     uint8_t depth_test_and_mask; // 1: depth test, 2: depth mask
+     bool decal_mode;
+     bool alpha_blend;
++    bool additive;
+     struct XYWidthHeight viewport, scissor;
+     struct ShaderProgram* mShaderProgram;
+     TextureCacheNode* mTextures[SHADER_MAX_TEXTURES];
+@@ -444,7 +450,16 @@ class Interpreter {
  
      void GfxSpMatrix(uint8_t params, const int32_t* addr);
      void GfxSpPopMatrix(uint32_t count);
@@ -110,6 +124,7 @@ index 4c6a705..11ed62d 100644
 +    void GfxSpVertex(size_t numVertices, size_t destIndex, const F3DVtx* vertices,
 +                     const float (*world)[3] = nullptr);
 +    void GfxSpSkinVertex(size_t numVertices, size_t destIndex, const uint8_t* skin, size_t offset);
++    bool GetEye(float eye[3]) const;
 +    void GfxSpRoomVertex(size_t numVertices, size_t destIndex, const uint8_t* room, size_t offset);
 +    float mUvScroll[2][2] = {}; // repeats per 3DS frame, for the next room vertices
 +    float mUvScrollTime = 0.0f;
@@ -119,7 +134,7 @@ index 4c6a705..11ed62d 100644
      void GfxSpTri1(uint8_t vtx1Idx, uint8_t vtx2Idx, uint8_t vtx3Idx, bool isRect);
      void GfxSpGeometryMode(uint32_t clear, uint32_t set);
 diff --git a/include/fast/lus_gbi.h b/include/fast/lus_gbi.h
-index 77bdf8b..7620e6f 100644
+index 77bdf8b..e846f67 100644
 --- a/include/fast/lus_gbi.h
 +++ b/include/fast/lus_gbi.h
 @@ -75,6 +75,11 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
@@ -134,16 +149,17 @@ index 77bdf8b..7620e6f 100644
  
  /*
   * The following commands are the "generated" RDP commands; the user
-@@ -211,6 +216,7 @@ constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
+@@ -211,6 +216,8 @@ constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
   */
  #define G_EX_INVERT_CULLING 0x00000001
  #define G_EX_ALWAYS_EXECUTE_BRANCH 0x00000002
 +#define G_EX_SPHERE_TEXEL1 0x00000004 // the second texture lies on the view-space normal
++#define G_EX_ADDITIVE 0x00000008      // see-through parts add their color to the picture
  
  /*
   * G_SETIMG fmt: set image formats
 diff --git a/include/libultraship/libultra/gbi.h b/include/libultraship/libultra/gbi.h
-index 6beda75..7151ed2 100644
+index 6beda75..b33cf47 100644
 --- a/include/libultraship/libultra/gbi.h
 +++ b/include/libultraship/libultra/gbi.h
 @@ -181,6 +181,11 @@
@@ -158,15 +174,16 @@ index 6beda75..7151ed2 100644
  
  /* GFX Effects */
  
-@@ -378,6 +383,7 @@
+@@ -378,6 +383,8 @@
   */
  #define G_EX_INVERT_CULLING 0x00000001
  #define G_EX_ALWAYS_EXECUTE_BRANCH 0x00000002
 +#define G_EX_SPHERE_TEXEL1 0x00000004 // the second texture lies on the view-space normal
++#define G_EX_ADDITIVE 0x00000008      // see-through parts add their color to the picture
  
  /* Need these defined for Sprite Microcode */
  #ifdef _LANGUAGE_ASSEMBLY
-@@ -2863,6 +2869,23 @@ typedef union Gfx {
+@@ -2863,6 +2870,23 @@ typedef union Gfx {
          _g->words.w1 = (u32)(s);                                                        \
      })
  
@@ -191,10 +208,10 @@ index 6beda75..7151ed2 100644
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..ae09ff7 100644
+index bf29f83..fa911c4 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
-@@ -561,6 +561,10 @@ static D3D11_TEXTURE_ADDRESS_MODE gfx_cm_to_d3d11(uint32_t val) {
+@@ -561,6 +561,24 @@ static D3D11_TEXTURE_ADDRESS_MODE gfx_cm_to_d3d11(uint32_t val) {
      return (val & G_TX_MIRROR) ? D3D11_TEXTURE_ADDRESS_MIRROR : D3D11_TEXTURE_ADDRESS_WRAP;
  }
  
@@ -202,10 +219,24 @@ index bf29f83..ae09ff7 100644
 +    mSmoothUploads = smooth;
 +}
 +
++void GfxRenderingAPIDX11::SetAdditive(bool additive) {
++    mAdditive = additive;
++    if (additive && mAdditiveBlend == nullptr) {
++        CD3D11_BLEND_DESC desc(D3D11_DEFAULT);
++        auto& target = desc.RenderTarget[0];
++        target.BlendEnable = true;
++        target.SrcBlend = D3D11_BLEND_SRC_ALPHA;
++        target.DestBlend = D3D11_BLEND_ONE;
++        target.SrcBlendAlpha = D3D11_BLEND_ZERO;
++        target.DestBlendAlpha = D3D11_BLEND_ONE;
++        ThrowIfFailed(mDevice->CreateBlendState(&desc, mAdditiveBlend.GetAddressOf()));
++    }
++}
++
  void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t width, uint32_t height) {
      if (width == 0 || height == 0) {
          return;
-@@ -571,6 +575,7 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
+@@ -571,6 +589,7 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
      TextureData* texture_data = &mTextures[mCurrentTextureIds[mCurrentTile]];
      texture_data->width = width;
      texture_data->height = height;
@@ -213,7 +244,7 @@ index bf29f83..ae09ff7 100644
  
      D3D11_TEXTURE2D_DESC texture_desc;
      ZeroMemory(&texture_desc, sizeof(D3D11_TEXTURE2D_DESC));
-@@ -586,19 +591,29 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
+@@ -586,19 +605,29 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
      texture_desc.MipLevels = 1;
      texture_desc.SampleDesc.Count = 1;
      texture_desc.SampleDesc.Quality = 0;
@@ -245,7 +276,7 @@ index bf29f83..ae09ff7 100644
  }
  
  void GfxRenderingAPIDX11::SetSamplerParameters(int tile, bool linear_filter, uint32_t cms, uint32_t cmt) {
-@@ -615,7 +630,11 @@ void GfxRenderingAPIDX11::SetSamplerParameters(int tile, bool linear_filter, uin
+@@ -615,7 +644,11 @@ void GfxRenderingAPIDX11::SetSamplerParameters(int tile, bool linear_filter, uin
      sampler_desc.MaxLOD = D3D11_FLOAT32_MAX;
  
      TextureData* texture_data = &mTextures[mCurrentTextureIds[tile]];
@@ -258,7 +289,24 @@ index bf29f83..ae09ff7 100644
  
      // This function is called twice per texture, the first one only to set default values.
      // Maybe that could be skipped? Anyway, make sure to release the first default sampler
-@@ -961,6 +980,367 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -800,11 +833,12 @@ void GfxRenderingAPIDX11::DrawTriangles(float buf_vbo[], size_t buf_vbo_len, siz
+         mContext->IASetInputLayout(mShaderProgram->input_layout.Get());
+         mContext->VSSetShader(mShaderProgram->vertex_shader.Get(), 0, 0);
+         mContext->PSSetShader(mShaderProgram->pixel_shader.Get(), 0, 0);
++    }
+ 
+-        if (mLastBlendState.Get() != mShaderProgram->blend_state.Get()) {
+-            mLastBlendState = mShaderProgram->blend_state.Get();
+-            mContext->OMSetBlendState(mShaderProgram->blend_state.Get(), 0, 0xFFFFFFFF);
+-        }
++    ID3D11BlendState* blend = mAdditive ? mAdditiveBlend.Get() : mShaderProgram->blend_state.Get();
++    if (mLastBlendState.Get() != blend) {
++        mLastBlendState = blend;
++        mContext->OMSetBlendState(blend, 0, 0xFFFFFFFF);
+     }
+ 
+     if (mLastPrimitaveTopology != D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST) {
+@@ -961,6 +995,367 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
@@ -627,10 +675,18 @@ index bf29f83..ae09ff7 100644
      FramebufferDX11& fb_dst = mFrameBuffers[fb_id_target];
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..1fb0f6f 100644
+index 01883c8..4e6ffcf 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
-@@ -1321,6 +1321,9 @@ void Interpreter::ImportTexture(int i, int tile, bool importReplacement) {
+@@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
+                     case G_CCMUX_PRIMITIVE_ALPHA:
+                     case G_CCMUX_PRIM_LOD_FRAC:
+                     case G_CCMUX_SHADE:
++                    case G_CCMUX_SHADE_ALPHA:
+                     case G_CCMUX_ENVIRONMENT:
+                     case G_CCMUX_ENV_ALPHA:
+                     case G_CCMUX_LOD_FRACTION:
+@@ -1321,6 +1322,9 @@ void Interpreter::ImportTexture(int i, int tile, bool importReplacement) {
      if (TextureCacheLookup(i, key)) {
          return;
      }
@@ -640,7 +696,7 @@ index 01883c8..1fb0f6f 100644
  
      // Guard against zero-sized textures that would cause divide-by-zero
      // or GPU API errors in UploadTexture.
-@@ -1491,31 +1494,7 @@ void Interpreter::CalculateNormalDir(const F3DLight_t* light, float coeffs[3]) {
+@@ -1491,31 +1495,7 @@ void Interpreter::CalculateNormalDir(const F3DLight_t* light, float coeffs[3]) {
  
  void Interpreter::GfxSpMatrix(uint8_t parameters, const int32_t* addr) {
      float matrix[4][4];
@@ -673,7 +729,7 @@ index 01883c8..1fb0f6f 100644
  
      const int8_t mtx_projection = get_attr(MTX_PROJECTION);
      const int8_t mtx_load = get_attr(MTX_LOAD);
-@@ -1546,6 +1525,34 @@ void Interpreter::GfxSpMatrix(uint8_t parameters, const int32_t* addr) {
+@@ -1546,6 +1526,34 @@ void Interpreter::GfxSpMatrix(uint8_t parameters, const int32_t* addr) {
      MatrixMul(mRsp->MP_matrix, mRsp->modelview_matrix_stack[mRsp->modelview_matrix_stack_size - 1], mRsp->P_matrix);
  }
  
@@ -708,7 +764,7 @@ index 01883c8..1fb0f6f 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,7 +1591,165 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1592,257 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
@@ -819,6 +875,29 @@ index 01883c8..1fb0f6f 100644
 +
 +// Room blob: "RMV1", vertex count, brightest color as a float, 0, then the vertices. The color of a vertex is the light
 +// on it (none without G_LIGHTING) times its painted color times gain. Over 1.5 the color combiner wraps around.
++// The point that the current matrix puts at the camera: x, y and w are all zero there
++bool Interpreter::GetEye(float eye[3]) const {
++    const auto& m = mRsp->MP_matrix;
++    const float a[3] = { m[0][0], m[1][0], m[2][0] };
++    const float b[3] = { m[0][1], m[1][1], m[2][1] };
++    const float c[3] = { m[0][3], m[1][3], m[2][3] };
++    float bc[3], ca[3], ab[3];
++    for (int i = 0; i < 3; i++) {
++        const int j = (i + 1) % 3, k = (i + 2) % 3;
++        bc[i] = b[j] * c[k] - b[k] * c[j];
++        ca[i] = c[j] * a[k] - c[k] * a[j];
++        ab[i] = a[j] * b[k] - a[k] * b[j];
++    }
++    const float det = a[0] * bc[0] + a[1] * bc[1] + a[2] * bc[2];
++    if (det == 0.0f) {
++        return false;
++    }
++    for (int i = 0; i < 3; i++) {
++        eye[i] = -(m[3][0] * bc[i] + m[3][1] * ca[i] + m[3][3] * ab[i]) / det;
++    }
++    return true;
++}
++
 +void Interpreter::GfxSpRoomVertex(size_t n_vertices, size_t dest_index, const uint8_t* room, size_t offset) {
 +    struct RoomVertex {
 +        float pos[3];
@@ -830,8 +909,19 @@ index 01883c8..1fb0f6f 100644
 +    struct {
 +        uint32_t magic, count;
 +        float brightest;
-+        uint32_t pad;
++        uint32_t extras;
 +    } header = {};
++    struct RoomShine {
++        float strength;
++        uint32_t mode; // 1 = light x shine, 2 = light + shine, 3 = shine only
++        uint8_t facing[2], spread[2];
++        uint32_t clamp;
++        float color[2][3];
++        uint8_t curve[2][256];
++    } shine = {};
++    // Opacity by viewing angle, from edge-on to facing the camera. It follows the vertices
++    const uint8_t* fade = nullptr;
++    float eye[3] = {};
 +    if (n_vertices > MAX_VERTICES || dest_index + n_vertices > MAX_VERTICES) {
 +        return;
 +    }
@@ -842,8 +932,25 @@ index 01883c8..1fb0f6f 100644
 +        memcpy(&header, room, sizeof(header));
 +        if (header.magic == 0x31564D52 && offset + n_vertices <= header.count) {
 +            memcpy(vertices, room + sizeof(header) + offset * sizeof(RoomVertex), n_vertices * sizeof(RoomVertex));
++            const uint8_t* extra = room + sizeof(header) + header.count * sizeof(RoomVertex);
++            if (header.extras != 0 && GetEye(eye)) {
++                if (header.extras & 1) {
++                    fade = extra;
++                    extra += 32;
++                }
++                if (header.extras & 2) {
++                    memcpy(&shine, extra, sizeof(shine));
++                }
++            }
 +        }
 +    }
++    const auto dot = [](const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
++    const auto unit = [&](float* a) {
++        const float length = std::max(sqrtf(dot(a, a)), 1e-6f);
++        for (int j = 0; j < 3; j++) {
++            a[j] /= length;
++        }
++    };
 +    const bool lit = mRsp->geometry_mode & G_LIGHTING;
 +    for (size_t i = 0; i < n_vertices; i++) {
 +        memcpy(pos[i], vertices[i].pos, sizeof(pos[i]));
@@ -859,10 +966,51 @@ index 01883c8..1fb0f6f 100644
 +        LoadedVertex& d = mRsp->loaded_vertices[dest_index + i];
 +        const float gain = v.gain / (255.0f * 255.0f);
 +        d.room = true;
-+        d.shade[0] = std::min(d.color.r * v.color[0] * gain, header.brightest);
-+        d.shade[1] = std::min(d.color.g * v.color[1] * gain, header.brightest);
-+        d.shade[2] = std::min(d.color.b * v.color[2] * gain, header.brightest);
++        float light[3] = { (float)d.color.r, (float)d.color.g, (float)d.color.b };
++        float toEye[3] = { eye[0] - v.pos[0], eye[1] - v.pos[1], eye[2] - v.pos[2] };
++        float normal[3] = { (float)v.normal[0], (float)v.normal[1], (float)v.normal[2] };
++        unit(toEye);
++        unit(normal);
++        const float facing = std::clamp(dot(normal, toEye), 0.0f, 1.0f);
++        if (shine.mode != 0) {
++            float sum[3] = {};
++            for (int l = 0; l < mRsp->current_num_lights - 1; l++) {
++                if ((mRsp->geometry_mode & G_LIGHTING_POSITIONAL) && mRsp->current_lights[l].p.unk3 != 0) {
++                    continue;
++                }
++                const float* dir = mRsp->current_lights_coeffs[l];
++                float half[3] = { dir[0] + toEye[0], dir[1] + toEye[1], dir[2] + toEye[2] };
++                const float direct = std::max(dot(normal, dir), 0.0f), halfSq = dot(half, half);
++                if (shine.clamp && direct == 0.0f) {
++                    continue;
++                }
++                unit(half);
++                const float peak = std::clamp(dot(normal, half), 0.0f, 1.0f);
++                const float spread = halfSq > 0.0f ? std::min(direct / halfSq, 1.0f) : 0.0f;
++                for (int k = 0; k < 2; k++) {
++                    const float amount = shine.curve[k][(int)(255.0f * (shine.facing[k] ? facing : peak))] / 255.0f *
++                                         (shine.spread[k] ? spread : 1.0f);
++                    for (int j = 0; j < 3; j++) {
++                        sum[j] += amount * shine.color[k][j] * mRsp->current_lights[l].l.col[j];
++                    }
++                }
++            }
++            for (int j = 0; j < 3; j++) {
++                const float shone = std::min(sum[j], 255.0f);
++                light[j] = shine.mode == 1   ? light[j] * shone / 255.0f
++                           : shine.mode == 2 ? light[j] + shone * shine.strength
++                                             : shone;
++            }
++        }
++        for (int j = 0; j < 3; j++) {
++            d.shade[j] = std::min(light[j] * v.color[j] * gain, header.brightest);
++        }
 +        d.shade[3] = v.color[3] / 255.0f;
++        if (fade != nullptr) {
++            const float at = 31.0f * facing;
++            const int low = std::min((int)at, 30);
++            d.shade[3] *= (fade[low] + (fade[low + 1] - fade[low]) * (at - low)) / 255.0f;
++        }
 +        for (int t = 0; t < 2; t++) {
 +            for (int j = 0; j < 2; j++) {
 +                d.room_uv[t][j] = v.uv[t][j] + fmodf(mUvScroll[t][j] * mUvScrollTime, 2.0f);
@@ -875,7 +1023,7 @@ index 01883c8..1fb0f6f 100644
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
          const F3DVtx_tn* vn = &vertices[i].n;
-@@ -1593,22 +1758,27 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1593,22 +1851,27 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          if (v == nullptr) {
              return;
          }
@@ -916,7 +1064,7 @@ index 01883c8..1fb0f6f 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -1728,6 +1898,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1728,6 +1991,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          d->u = U;
          d->v = V;
  
@@ -939,7 +1087,20 @@ index 01883c8..1fb0f6f 100644
          // trivial clip rejection
          d->clip_rej = 0;
          if (x < -w) {
-@@ -2115,8 +2301,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2093,6 +2372,12 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+         mRapi->SetUseAlpha(use_alpha);
+         mRenderingState.alpha_blend = use_alpha;
+     }
++    const bool additive = mRsp->extra_geometry_mode & G_EX_ADDITIVE;
++    if (additive != mRenderingState.additive) {
++        Flush();
++        mRapi->SetAdditive(additive);
++        mRenderingState.additive = additive;
++    }
+     uint8_t numInputs;
+     bool usedTextures[2];
+ 
+@@ -2115,8 +2400,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
              if (!usedTextures[t]) {
                  continue;
              }
@@ -951,7 +1112,7 @@ index 01883c8..1fb0f6f 100644
  
              uint32_t uv_tile = effective_tile[t];
              int shifts = mRdp->texture_tile[uv_tile].shifts;
-@@ -2141,14 +2328,15 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2141,14 +2427,15 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
  
              if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
                  // Linear filter adds 0.5f to the coordinates
@@ -970,7 +1131,18 @@ index 01883c8..1fb0f6f 100644
  
              bool clampS = tm & (1 << 2 * t);
              bool clampT = tm & (1 << 2 * t + 1);
-@@ -2257,7 +2445,14 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2205,6 +2492,10 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+                         color = &tmp;
+                         break;
+                     }
++                    case G_CCMUX_SHADE_ALPHA: // only for room vertices, as before it is 0 for others
++                        tmp.r = tmp.g = tmp.b = v_arr[i]->room ? v_arr[i]->shade[3] * 255.0f : 0;
++                        color = &tmp;
++                        break;
+                     case G_CCMUX_ENV_ALPHA: {
+                         tmp.r = tmp.g = tmp.b = mRdp->env_color.a;
+                         color = &tmp;
+@@ -2257,7 +2548,14 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
                          color = &tmp;
                          break;
                  }
@@ -986,7 +1158,7 @@ index 01883c8..1fb0f6f 100644
                      mBufVbo[mBufVboLen++] = color->r / 255.0f;
                      mBufVbo[mBufVboLen++] = color->g / 255.0f;
                      mBufVbo[mBufVboLen++] = color->b / 255.0f;
-@@ -3681,6 +3876,87 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +3979,87 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -1074,7 +1246,7 @@ index 01883c8..1fb0f6f 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +5008,11 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +5111,11 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -1086,7 +1258,7 @@ index 01883c8..1fb0f6f 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4899,7 +5180,9 @@ static void gfx_step() {
+@@ -4899,7 +5283,9 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -1097,7 +1269,7 @@ index 01883c8..1fb0f6f 100644
              opcode == OTR_G_DL_OTR_FILEPATH || opcode == OTR_G_PUSHCD || opcode == OTR_G_MTX_OTR_FILEPATH) {
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
-@@ -4939,6 +5222,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5325,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
@@ -1106,7 +1278,7 @@ index 01883c8..1fb0f6f 100644
      mRsp->current_num_lights = 2;
      mRsp->lights_changed = true;
 diff --git a/src/fast/resource/factory/DisplayListFactory.cpp b/src/fast/resource/factory/DisplayListFactory.cpp
-index 4dc7da6..f4cf825 100644
+index 4dc7da6..50ebb17 100644
 --- a/src/fast/resource/factory/DisplayListFactory.cpp
 +++ b/src/fast/resource/factory/DisplayListFactory.cpp
 @@ -141,7 +141,7 @@ uint32_t ResourceFactoryDisplayList::GetCombineLERPValue(const char* valStr) {
@@ -1118,7 +1290,7 @@ index 4dc7da6..f4cf825 100644
              return values[i];
          }
      }
-@@ -500,6 +500,32 @@ ResourceFactoryXMLDisplayListV0::ReadResource(std::shared_ptr<Ship::File> file,
+@@ -500,6 +500,33 @@ ResourceFactoryXMLDisplayListV0::ReadResource(std::shared_ptr<Ship::File> file,
  
              g = GsSpVertexOtR2P2(child->IntAttribute("Count"), child->IntAttribute("VertexBufferIndex"),
                                   child->IntAttribute("VertexOffset"));
@@ -1145,9 +1317,10 @@ index 4dc7da6..f4cf825 100644
 +            }
 +            g.words.w0 = (G_UVSCROLL << 24) | (uint32_t)child->IntAttribute("Texture");
 +            g.words.w1 = (uintptr_t)data;
-+        } else if (childName == "SphereTexel1") {
-+            g.words.w0 = ((uint32_t)G_EXTRAGEOMETRYMODE << 24) | (~G_EX_SPHERE_TEXEL1 & 0x00FFFFFF);
-+            g.words.w1 = child->BoolAttribute("On") ? G_EX_SPHERE_TEXEL1 : 0;
++        } else if (childName == "SphereTexel1" || childName == "AdditiveBlend") {
++            const uint32_t mode = childName == "SphereTexel1" ? G_EX_SPHERE_TEXEL1 : G_EX_ADDITIVE;
++            g.words.w0 = ((uint32_t)G_EXTRAGEOMETRYMODE << 24) | (~mode & 0x00FFFFFF);
++            g.words.w1 = child->BoolAttribute("On") ? mode : 0;
          } else if (childName == "SetTextureImage") {
              std::string fName = child->Attribute("Path");
              // fName = ">" + fName;
