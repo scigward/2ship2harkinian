@@ -70,10 +70,18 @@ index 3eb0996..07bbb18 100644
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
      virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
-index 4c6a705..bb7d52b 100644
+index 4c6a705..8d2e154 100644
 --- a/include/fast/interpreter.h
 +++ b/include/fast/interpreter.h
-@@ -444,7 +444,12 @@ class Interpreter {
+@@ -217,6 +217,7 @@ struct RGBA {
+ struct LoadedVertex {
+     float x, y, z, w;
+     float u, v;
++    float sphere_u, sphere_v;
+     struct RGBA color;
+     uint8_t clip_rej;
+ };
+@@ -444,7 +445,12 @@ class Interpreter {
  
      void GfxSpMatrix(uint8_t params, const int32_t* addr);
      void GfxSpPopMatrix(uint32_t count);
@@ -88,7 +96,7 @@ index 4c6a705..bb7d52b 100644
      void GfxSpTri1(uint8_t vtx1Idx, uint8_t vtx2Idx, uint8_t vtx3Idx, bool isRect);
      void GfxSpGeometryMode(uint32_t clear, uint32_t set);
 diff --git a/include/fast/lus_gbi.h b/include/fast/lus_gbi.h
-index 77bdf8b..f967c5e 100644
+index 77bdf8b..3d2dad7 100644
 --- a/include/fast/lus_gbi.h
 +++ b/include/fast/lus_gbi.h
 @@ -75,6 +75,9 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
@@ -101,8 +109,16 @@ index 77bdf8b..f967c5e 100644
  
  /*
   * The following commands are the "generated" RDP commands; the user
+@@ -211,6 +214,7 @@ constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
+  */
+ #define G_EX_INVERT_CULLING 0x00000001
+ #define G_EX_ALWAYS_EXECUTE_BRANCH 0x00000002
++#define G_EX_SPHERE_TEXEL1 0x00000004 // the second texture lies on the view-space normal
+ 
+ /*
+  * G_SETIMG fmt: set image formats
 diff --git a/include/libultraship/libultra/gbi.h b/include/libultraship/libultra/gbi.h
-index 6beda75..2e857de 100644
+index 6beda75..cd02397 100644
 --- a/include/libultraship/libultra/gbi.h
 +++ b/include/libultraship/libultra/gbi.h
 @@ -181,6 +181,9 @@
@@ -115,7 +131,16 @@ index 6beda75..2e857de 100644
  
  /* GFX Effects */
  
-@@ -2863,6 +2866,21 @@ typedef union Gfx {
+@@ -378,6 +381,8 @@
+  */
+ #define G_EX_INVERT_CULLING 0x00000001
+ #define G_EX_ALWAYS_EXECUTE_BRANCH 0x00000002
++#define G_EX_SPHERE_TEXEL1 0x00000004 // the second texture lies on the view-space normal
++#define G_EX_SPHERE_TEXEL1 0x00000004 // the second texture lies on the view-space normal
+ 
+ /* Need these defined for Sprite Microcode */
+ #ifdef _LANGUAGE_ASSEMBLY
+@@ -2863,6 +2868,21 @@ typedef union Gfx {
          _g->words.w1 = (u32)(s);                                                        \
      })
  
@@ -511,7 +536,7 @@ index bf29f83..8858b71 100644
      FramebufferDX11& fb_dst = mFrameBuffers[fb_id_target];
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..0192c59 100644
+index 01883c8..5542780 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -1491,31 +1491,7 @@ void Interpreter::CalculateNormalDir(const F3DLight_t* light, float coeffs[3]) {
@@ -733,7 +758,51 @@ index 01883c8..0192c59 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -3681,6 +3793,61 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -1728,6 +1840,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+         d->u = U;
+         d->v = V;
+ 
++        if ((mRsp->extra_geometry_mode & G_EX_SPHERE_TEXEL1) && (mRsp->geometry_mode & G_LIGHTING)) {
++            // The view is part of the projection here, so its first two columns are the right and up of the camera
++            float(*mtx)[4] = mRsp->modelview_matrix_stack[mRsp->modelview_matrix_stack_size - 1];
++            float right = 0, up = 0, len_n = 0, len_right = 0, len_up = 0;
++            for (int j = 0; j < 3; j++) {
++                float n = vn->n[0] * mtx[0][j] + vn->n[1] * mtx[1][j] + vn->n[2] * mtx[2][j];
++                right += n * mRsp->P_matrix[j][0];
++                up += n * mRsp->P_matrix[j][1];
++                len_n += n * n;
++                len_right += mRsp->P_matrix[j][0] * mRsp->P_matrix[j][0];
++                len_up += mRsp->P_matrix[j][1] * mRsp->P_matrix[j][1];
++            }
++            d->sphere_u = 0.5f + 0.5f * right / sqrtf(std::max(len_n * len_right, 1e-12f));
++            d->sphere_v = 0.5f + 0.5f * up / sqrtf(std::max(len_n * len_up, 1e-12f));
++        }
++
+         // trivial clip rejection
+         d->clip_rej = 0;
+         if (x < -w) {
+@@ -2115,8 +2243,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+             if (!usedTextures[t]) {
+                 continue;
+             }
+-            float u = v_arr[i]->u / 32.0f;
+-            float v = v_arr[i]->v / 32.0f;
++            const bool sphere = t == 1 && (mRsp->extra_geometry_mode & G_EX_SPHERE_TEXEL1);
++            float u = sphere ? v_arr[i]->sphere_u * tex_width[t] : v_arr[i]->u / 32.0f;
++            float v = sphere ? v_arr[i]->sphere_v * tex_height[t] : v_arr[i]->v / 32.0f;
+ 
+             uint32_t uv_tile = effective_tile[t];
+             int shifts = mRdp->texture_tile[uv_tile].shifts;
+@@ -2141,7 +2270,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+ 
+             if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
+                 // Linear filter adds 0.5f to the coordinates
+-                if (!is_rect) {
++                if (!is_rect && !sphere) {
+                     u += 0.5f;
+                     v += 0.5f;
+                 }
+@@ -3681,6 +3810,61 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -795,7 +864,7 @@ index 01883c8..0192c59 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +4899,9 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +4916,9 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -805,7 +874,7 @@ index 01883c8..0192c59 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4899,7 +5069,8 @@ static void gfx_step() {
+@@ -4899,7 +5086,8 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -815,7 +884,7 @@ index 01883c8..0192c59 100644
              opcode == OTR_G_DL_OTR_FILEPATH || opcode == OTR_G_PUSHCD || opcode == OTR_G_MTX_OTR_FILEPATH) {
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
-@@ -4939,6 +5110,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5127,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
@@ -824,7 +893,7 @@ index 01883c8..0192c59 100644
      mRsp->current_num_lights = 2;
      mRsp->lights_changed = true;
 diff --git a/src/fast/resource/factory/DisplayListFactory.cpp b/src/fast/resource/factory/DisplayListFactory.cpp
-index 4dc7da6..ea76742 100644
+index 4dc7da6..f331bc2 100644
 --- a/src/fast/resource/factory/DisplayListFactory.cpp
 +++ b/src/fast/resource/factory/DisplayListFactory.cpp
 @@ -141,7 +141,7 @@ uint32_t ResourceFactoryDisplayList::GetCombineLERPValue(const char* valStr) {
@@ -836,12 +905,10 @@ index 4dc7da6..ea76742 100644
              return values[i];
          }
      }
-@@ -498,6 +498,19 @@ ResourceFactoryXMLDisplayListV0::ReadResource(std::shared_ptr<Ship::File> file,
+@@ -500,6 +500,22 @@ ResourceFactoryXMLDisplayListV0::ReadResource(std::shared_ptr<Ship::File> file,
  
-             dl->Instructions.push_back(g);
- 
-+            g = GsSpVertexOtR2P2(child->IntAttribute("Count"), child->IntAttribute("VertexBufferIndex"),
-+                                 child->IntAttribute("VertexOffset"));
+             g = GsSpVertexOtR2P2(child->IntAttribute("Count"), child->IntAttribute("VertexBufferIndex"),
+                                  child->IntAttribute("VertexOffset"));
 +        } else if (childName == "LoadSkinnedVertices") {
 +            std::string fName = child->Attribute("Path");
 +
@@ -853,6 +920,11 @@ index 4dc7da6..ea76742 100644
 +            g.words.w1 = (uintptr_t)str;
 +            dl->Instructions.push_back(g);
 +
-             g = GsSpVertexOtR2P2(child->IntAttribute("Count"), child->IntAttribute("VertexBufferIndex"),
-                                  child->IntAttribute("VertexOffset"));
++            g = GsSpVertexOtR2P2(child->IntAttribute("Count"), child->IntAttribute("VertexBufferIndex"),
++                                 child->IntAttribute("VertexOffset"));
++        } else if (childName == "SphereTexel1") {
++            g.words.w0 = ((uint32_t)G_EXTRAGEOMETRYMODE << 24) | (~G_EX_SPHERE_TEXEL1 & 0x00FFFFFF);
++            g.words.w1 = child->BoolAttribute("On") ? G_EX_SPHERE_TEXEL1 : 0;
          } else if (childName == "SetTextureImage") {
+             std::string fName = child->Attribute("Path");
+             // fName = ">" + fName;

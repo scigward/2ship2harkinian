@@ -3767,6 +3767,40 @@ static s32 Player_PushMaskJoints(PlayState* play, Player* player, s32 mask) {
     return true;
 }
 
+// mm3d: the 3DS drums and pipes are one model with a joint for each of the five pieces
+static void Player_DrawInstrument(PlayState* play, Gfx* dlist, Vec3f* body, Vec3f* pieces, u8* joints) {
+    static Vec3f sZero = { 0.0f, 0.0f, 0.0f };
+    static Vec3s sTurn = { 0x4000, 0, 0x4000 };
+    Mtx* mtx;
+    s32 i;
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    mtx = GRAPH_ALLOC(play->state.gfxCtx, 7 * sizeof(Mtx));
+    gSPSkinMatrices(POLY_OPA_DISP++, mtx, 7);
+
+    Matrix_Push();
+    Matrix_ToMtx(&mtx[0]);
+    Matrix_Scale(body->x, body->y, body->z, MTXMODE_APPLY);
+    Matrix_TranslateRotateZYX(&sZero, &sTurn);
+    Matrix_ToMtx(&mtx[1]);
+    for (i = 0; i < 5; i++) {
+        Matrix_Push();
+        // The pieces hang on the body, so its size is taken out again
+        Matrix_Scale(pieces[i].x / ((body->x != 0.0f) ? body->x : 1.0f),
+                     pieces[i].y / ((body->y != 0.0f) ? body->y : 1.0f),
+                     pieces[i].z / ((body->z != 0.0f) ? body->z : 1.0f), MTXMODE_APPLY);
+        Matrix_ToMtx(&mtx[joints[i]]);
+        Matrix_Pop();
+    }
+    Matrix_Pop();
+
+    gSPDisplayList(POLY_OPA_DISP++, dlist);
+    gSPSkinMatrices(POLY_OPA_DISP++, NULL, 0);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
     s32 temp_v1 = BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_cl_maskoff);
     f32 temp_f0;
@@ -4106,16 +4140,24 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
                         Math_Vec3f_Copy(&sp178[i], &player->unk_AF0[1]);
                     }
                 }
-                Matrix_Push();
-                Matrix_Scale(player->unk_AF0[1].x, player->unk_AF0[1].y, player->unk_AF0[1].z, MTXMODE_APPLY);
+                s32 native = PlayerClips_GetLegs(&player->actor) != NULL;
 
-                MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+                if (native) {
+                    static u8 sDrumJoints[] = { 2, 4, 3, 6, 5 };
 
-                gSPDisplayList(POLY_OPA_DISP++, object_link_goron_DL_00FC18);
+                    Player_DrawInstrument(play, object_link_goron_DL_00FC18, &player->unk_AF0[1], sp178, sDrumJoints);
+                } else {
+                    Matrix_Push();
+                    Matrix_Scale(player->unk_AF0[1].x, player->unk_AF0[1].y, player->unk_AF0[1].z, MTXMODE_APPLY);
 
-                Matrix_Pop();
+                    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
 
-                for (i = 0; i < ARRAY_COUNT(sp178); i++) {
+                    gSPDisplayList(POLY_OPA_DISP++, object_link_goron_DL_00FC18);
+
+                    Matrix_Pop();
+                }
+
+                for (i = 0; !native && (i < ARRAY_COUNT(sp178)); i++) {
                     Matrix_Push();
                     Matrix_Scale(sp178[i].x, sp178[i].y, sp178[i].z, MTXMODE_APPLY);
 
@@ -4245,15 +4287,24 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
                         }
                     }
 
-                    Matrix_Push();
-                    Matrix_Scale(player->arr_AF0[0], player->arr_AF0[0], player->arr_AF0[0], MTXMODE_APPLY);
+                    s32 native = PlayerClips_GetLegs(&player->actor) != NULL;
 
-                    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-                    gSPDisplayList(POLY_OPA_DISP++, object_link_nuts_DL_007390);
+                    if (native) {
+                        static u8 sPipeJoints[] = { 2, 3, 5, 4, 6 };
+                        Vec3f body = { player->arr_AF0[0], player->arr_AF0[0], player->arr_AF0[0] };
 
-                    Matrix_Pop();
+                        Player_DrawInstrument(play, object_link_nuts_DL_007390, &body, spF0, sPipeJoints);
+                    } else {
+                        Matrix_Push();
+                        Matrix_Scale(player->arr_AF0[0], player->arr_AF0[0], player->arr_AF0[0], MTXMODE_APPLY);
 
-                    for (i = 0; i < ARRAY_COUNT(spF0); i++) {
+                        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+                        gSPDisplayList(POLY_OPA_DISP++, object_link_nuts_DL_007390);
+
+                        Matrix_Pop();
+                    }
+
+                    for (i = 0; !native && (i < ARRAY_COUNT(spF0)); i++) {
                         Matrix_Push();
 
                         Matrix_Scale(spF0[i].x, spF0[i].y, spF0[i].z, MTXMODE_APPLY);
