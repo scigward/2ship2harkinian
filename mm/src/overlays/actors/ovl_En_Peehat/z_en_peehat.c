@@ -8,6 +8,7 @@
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
 #include "overlays/effects/ovl_Effect_Ss_Hahen/z_eff_ss_hahen.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -844,8 +845,11 @@ s32 EnPeehat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
                 ((this->actionFunc == func_80898594) || (this->actionFunc == func_80897520)))) {
         OPEN_DISPS(play->state.gfxCtx);
         Gfx* gfx = POLY_OPA_DISP;
+        s32 native = NativeSkel_IsActive(); // the 3DS body takes the wobble from the limb
 
-        Matrix_Push();
+        if (!native) {
+            Matrix_Push();
+        }
         Matrix_RotateXFApply(this->unk_2BC * 0.115f);
         Matrix_RotateYF(this->unk_2BC * 0.13f, MTXMODE_APPLY);
         Matrix_RotateZF(this->unk_2BC * 0.1f, MTXMODE_APPLY);
@@ -853,6 +857,10 @@ s32 EnPeehat_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
         Matrix_RotateZF(-(this->unk_2BC * 0.1f), MTXMODE_APPLY);
         Matrix_RotateYF(-(this->unk_2BC * 0.13f), MTXMODE_APPLY);
         Matrix_RotateXFApply(-(this->unk_2BC * 0.115f));
+
+        if (native) {
+            return false;
+        }
 
         MATRIX_FINALIZE_AND_LOAD(&gfx[0], play->state.gfxCtx);
         gSPDisplayList(&gfx[1], *dList);

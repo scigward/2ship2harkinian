@@ -6,6 +6,7 @@
 
 #include "z_en_zoraegg.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -766,14 +767,16 @@ s32 EnZoraegg_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3
     return false;
 }
 
-void func_80B333DC(PlayState* play, Gfx** dList, f32 arg2) {
+void func_80B333DC(PlayState* play, s32 limbIndex, Gfx** dList, f32 arg2) {
     Matrix_Push();
     Matrix_Scale(arg2, arg2, arg2, MTXMODE_APPLY);
 
     OPEN_DISPS(play->state.gfxCtx);
 
-    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-    gSPDisplayList(POLY_OPA_DISP++, *dList);
+    if (!NativeSkel_DrawPart(limbIndex, *dList, false)) {
+        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+        gSPDisplayList(POLY_OPA_DISP++, *dList);
+    }
 
     Matrix_Pop();
 
@@ -795,8 +798,10 @@ void EnZoraegg_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
 
                     OPEN_DISPS(play->state.gfxCtx);
 
-                    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-                    gSPDisplayList(POLY_OPA_DISP++, *dList);
+                    if (!NativeSkel_DrawPart(limbIndex, *dList, true)) {
+                        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+                        gSPDisplayList(POLY_OPA_DISP++, *dList);
+                    }
 
                     CLOSE_DISPS(play->state.gfxCtx);
                     break;
@@ -808,7 +813,7 @@ void EnZoraegg_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
                 case ZORA_BABY_LIMB_RIGHT_PECTORAL_FIN:
                 case ZORA_BABY_LIMB_LEFT_PECTORAL_FIN:
                     temp_f20 = this->unk_1EF * 0.01f;
-                    func_80B333DC(play, dList, temp_f20);
+                    func_80B333DC(play, limbIndex, dList, temp_f20);
                     break;
             }
             break;
@@ -822,8 +827,10 @@ void EnZoraegg_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
 
                     OPEN_DISPS(play->state.gfxCtx);
 
-                    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-                    gSPDisplayList(POLY_OPA_DISP++, *dList);
+                    if (!NativeSkel_DrawPart(limbIndex, *dList, true)) {
+                        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+                        gSPDisplayList(POLY_OPA_DISP++, *dList);
+                    }
 
                     CLOSE_DISPS(play->state.gfxCtx);
                     break;
@@ -835,8 +842,10 @@ void EnZoraegg_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
 
                     OPEN_DISPS(play->state.gfxCtx);
 
-                    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-                    gSPDisplayList(POLY_OPA_DISP++, *dList);
+                    if (!NativeSkel_DrawPart(limbIndex, *dList, true)) {
+                        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+                        gSPDisplayList(POLY_OPA_DISP++, *dList);
+                    }
 
                     CLOSE_DISPS(play->state.gfxCtx);
 
@@ -846,7 +855,7 @@ void EnZoraegg_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* 
                 case ZORA_BABY_LIMB_RIGHT_PECTORAL_FIN:
                 case ZORA_BABY_LIMB_LEFT_PECTORAL_FIN:
                     temp_f20 = this->unk_1EE * 0.01f;
-                    func_80B333DC(play, dList, temp_f20);
+                    func_80B333DC(play, limbIndex, dList, temp_f20);
                     break;
             }
             break;

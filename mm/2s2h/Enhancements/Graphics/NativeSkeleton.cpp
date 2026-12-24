@@ -66,6 +66,7 @@ struct NativeDraw {
     MtxF base;
     std::vector<MtxF> world, drawn;
     std::vector<bool> done, turned; // turned: drawn differs from world, for turns that the child limbs do not follow
+    std::vector<bool> had;          // limbs with a list of their own
     std::vector<Gfx*> list;         // what the actor's callback left for each limb
     std::vector<bool> skipped;
     // the limb between NativeSkel_PreLimb and NativeSkel_Limb
@@ -298,6 +299,7 @@ void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable) {
     draw->done.resize(model.bones);
     draw->drawn.resize(model.bones);
     draw->turned.resize(model.bones);
+    draw->had.resize(model.limbs);
     draw->list.resize(model.limbs);
     draw->skipped.resize(model.limbs);
     sDraws.back() = std::move(draw);
@@ -308,6 +310,7 @@ void NativeSkel_PreLimb(s32 limbIndex, Gfx* dList, Vec3f* pos, Vec3s* rot) {
         Matrix_Get(&draw->parent);
         draw->pos = *pos;
         draw->rot = *rot;
+        draw->had[limbIndex - 1] = dList != NULL;
         draw->skipped[limbIndex - 1] = true;
     }
 }
@@ -420,8 +423,72 @@ void NativeSkel_PopLimb(void) {
     }
 }
 
+s32 NativeSkel_IsActive(void) {
+    return CurrentDraw() != nullptr;
+}
+
+// For a post callback that draws the limb's list itself, with the current matrix. True: the 3DS model has that part.
+s32 NativeSkel_DrawPart(s32 limbIndex, Gfx* dList, s32 withChildren) {
+    NativeDraw* draw = CurrentDraw();
+    if (draw == nullptr) {
+        return false;
+    }
+    const s32 limb = limbIndex - 1;
+    const s32 bone = draw->model->limb[limb].bone;
+    MtxF current, undo;
+    draw->list[limb] = dList;
+    draw->skipped[limb] = false;
+    Matrix_Get(&current);
+    if (bone >= 0 && Invert(LimbWorld(*draw, limb), undo)) {
+        MtxF world = Mult(Mult(current, undo), BoneWorld(*draw, bone));
+        if (withChildren) {
+            BoneWorld(*draw, bone) = world;
+        } else {
+            draw->drawn[bone] = world;
+            draw->turned[bone] = true;
+        }
+    }
+    return true;
+}
+
 static bool SameList(const Gfx* list, const char* path) {
     return list != NULL && ResourceMgr_OTRSigCheck((char*)list) && strcmp((const char*)list, path) == 0;
+}
+
+// The bones of limbs the actor took away. A few hidden limbs are props, which have groups of their own.
+static std::vector<bool> HiddenBones(const NativeDraw& draw) {
+    const NativeModel& model = *draw.model;
+    std::vector<s8> state(model.bones, -1);
+    s32 limbs = 0, hidden = 0;
+    for (u32 l = 0; l < model.limbs; l++) {
+        if (draw.had[l]) {
+            const bool gone = draw.skipped[l] || draw.list[l] == NULL;
+            const s32 bone = model.limb[l].bone;
+            limbs++;
+            hidden += gone;
+            if (bone >= 0) {
+                state[bone] = gone && state[bone] != 0;
+            }
+        }
+    }
+    if (hidden * 2 <= limbs) {
+        return std::vector<bool>(model.bones);
+    }
+    for (u32 b = 0; b < model.bones; b++) { // parents come first
+        if (state[b] < 0 && model.parent[b] >= 0) {
+            state[b] = state[model.parent[b]];
+        }
+    }
+    for (u32 b = model.bones; b-- > 0;) {
+        if (model.parent[b] >= 0 && state[model.parent[b]] < 0) {
+            state[model.parent[b]] = state[b];
+        }
+    }
+    std::vector<bool> out(model.bones);
+    for (u32 b = 0; b < model.bones; b++) {
+        out[b] = state[b] == 1;
+    }
+    return out;
 }
 
 static bool IsShown(const NativeDraw& draw, const NativeGroup& group) {
@@ -448,7 +515,8 @@ static bool IsShown(const NativeDraw& draw, const NativeGroup& group) {
 void NativeSkel_End(PlayState* play, Gfx** gfx) {
     if (NativeDraw* draw = CurrentDraw()) {
         const NativeModel& model = *draw->model;
-        Mtx* mtx = (Mtx*)GRAPH_ALLOC(play->state.gfxCtx, model.bones * sizeof(Mtx));
+        const std::vector<bool> hidden = HiddenBones(*draw);
+        Mtx* mtx = (Mtx*)GRAPH_ALLOC(play->state.gfxCtx, (model.bones + 1) * sizeof(Mtx));
         std::vector<bool> mapped(model.bones);
         for (u32 l = 0; l < model.limbs; l++) {
             if (model.limb[l].bone >= 0) {
@@ -464,11 +532,18 @@ void NativeSkel_End(PlayState* play, Gfx** gfx) {
             }
             Matrix_Push();
             Matrix_Put(draw->turned[b] ? &draw->drawn[b] : &world);
+            if (hidden[b]) {
+                Matrix_Scale(0.0f, 0.0f, 0.0f, MTXMODE_APPLY);
+            }
             Matrix_ToMtx(&mtx[b]);
             Matrix_Pop();
         }
+        Matrix_Push();
+        Matrix_Put(&draw->base);
+        Matrix_ToMtx(&mtx[model.bones]);
+        Matrix_Pop();
         gSPSkinMatrices((*gfx)++, mtx, model.bones);
-        gSPMatrix((*gfx)++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        gSPMatrix((*gfx)++, &mtx[model.bones], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         for (u32 g = 0; g < model.groups; g++) {
             const NativeGroup& group = model.group[g];
             if ((draw->inst->clip->groups & (1 << g)) && IsShown(*draw, group)) {

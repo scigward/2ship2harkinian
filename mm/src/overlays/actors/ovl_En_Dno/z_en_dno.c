@@ -12,6 +12,7 @@
 #include "overlays/actors/ovl_Bg_Crace_Movebg/z_bg_crace_movebg.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS                                                                                  \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
@@ -1089,11 +1090,13 @@ void EnDno_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
             Matrix_RotateXS(this->unk_45C, MTXMODE_APPLY);
         }
 
-        gfxOpa = POLY_OPA_DISP;
-        MATRIX_FINALIZE_AND_LOAD(gfxOpa, play->state.gfxCtx);
-        gSPDisplayList(&gfxOpa[1], *dList);
+        if (!NativeSkel_DrawPart(limbIndex, *dList, true)) {
+            gfxOpa = POLY_OPA_DISP;
+            MATRIX_FINALIZE_AND_LOAD(gfxOpa, play->state.gfxCtx);
+            gSPDisplayList(&gfxOpa[1], *dList);
 
-        POLY_OPA_DISP = &gfxOpa[2];
+            POLY_OPA_DISP = &gfxOpa[2];
+        }
         CLOSE_DISPS(play->state.gfxCtx);
     }
 

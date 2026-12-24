@@ -5,6 +5,7 @@
  */
 
 #include "z_en_dns.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -672,6 +673,10 @@ void EnDns_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
         Matrix_RotateYS(this->unk_224.y, MTXMODE_APPLY);
         Matrix_RotateXS(this->unk_224.z, MTXMODE_APPLY);
         Matrix_RotateZS(this->unk_224.x, MTXMODE_APPLY);
+    }
+
+    if (NativeSkel_DrawPart(limbIndex, this->unk_1E4[limbIndex], true)) {
+        return;
     }
 
     OPEN_DISPS(play->state.gfxCtx);

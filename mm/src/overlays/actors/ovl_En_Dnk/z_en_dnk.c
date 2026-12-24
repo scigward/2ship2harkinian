@@ -5,6 +5,7 @@
  */
 
 #include "z_en_dnk.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
 
@@ -356,6 +357,10 @@ void EnDnk_PostLimbDraw2(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot
         Matrix_RotateZS(this->unk_294, MTXMODE_APPLY);
     }
 
+    if (NativeSkel_DrawPart(limbIndex, this->unk_260[limbIndex], true)) {
+        return;
+    }
+
     OPEN_DISPS(play->state.gfxCtx);
 
     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
@@ -433,6 +438,10 @@ void EnDnk_PostLimbDraw1(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot
         Matrix_RotateYS(this->unk_292, MTXMODE_APPLY);
         Matrix_RotateXS(this->unk_290, MTXMODE_APPLY);
         Matrix_RotateZS(this->unk_294, MTXMODE_APPLY);
+    }
+
+    if (NativeSkel_DrawPart(limbIndex, this->unk_260[limbIndex], true)) {
+        return;
     }
 
     OPEN_DISPS(play->state.gfxCtx);
