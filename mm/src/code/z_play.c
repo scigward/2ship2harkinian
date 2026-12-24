@@ -1293,6 +1293,9 @@ void Play_DrawMain(PlayState* this) {
 
         gSPSegment(POLY_OPA_DISP++, 0x01, this->billboardMtx);
         gSPSegment(POLY_XLU_DISP++, 0x01, this->billboardMtx);
+        // 2S2H [Enhancement] See-through parts of 3DS models wait for everything solid
+        gSPModel(POLY_OPA_DISP++, NULL, G_MODEL_HOLD);
+        gSPModel(POLY_XLU_DISP++, NULL, G_MODEL_RELEASE);
         gSPSegment(OVERLAY_DISP++, 0x01, this->billboardMtx);
 
         if (1) {

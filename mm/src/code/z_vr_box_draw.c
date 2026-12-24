@@ -1,5 +1,6 @@
 #include "global.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 Mtx* sSkyboxDrawMatrix;
 
@@ -40,6 +41,11 @@ void Skybox_Draw(SkyboxContext* skyboxCtx, GraphicsContext* gfxCtx, s16 skyboxId
     Matrix_ToMtx(sSkyboxDrawMatrix);
     gSPMatrix(POLY_OPA_DISP++, sSkyboxDrawMatrix, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
+    // 2S2H [Port] The 3DS sky takes the place of the box
+    if (skyboxId == SKYBOX_NORMAL_SKY && RoomMesh_DrawSky(&POLY_OPA_DISP)) {
+        goto drawn;
+    }
+
     // Enable magic square RGB dithering and bilinear filtering
     gDPSetColorDither(POLY_OPA_DISP++, G_CD_MAGICSQ);
     gDPSetTextureFilter(POLY_OPA_DISP++, G_TF_BILERP);
@@ -71,6 +77,7 @@ void Skybox_Draw(SkyboxContext* skyboxCtx, GraphicsContext* gfxCtx, s16 skyboxId
 
     gDPPipeSync(POLY_OPA_DISP++);
 
+drawn:
     FrameInterpolation_RecordCloseChild();
     CLOSE_DISPS(gfxCtx);
 }

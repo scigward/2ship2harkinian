@@ -1014,6 +1014,7 @@ void Environment_UpdateSkybox(u8 skyboxId, EnvironmentContext* envCtx, SkyboxCon
     if (envCtx->skyboxConfig >= SKYBOX_CONFIG_MAX) {
         envCtx->skyboxConfig = SKYBOX_CONFIG_0;
     }
+    RoomMesh_UpdateSky(envCtx); // 2S2H [Port]
 
     if ((skyboxId == SKYBOX_NORMAL_SKY) || ((skyboxId == SKYBOX_3) && (D_801F4E74 < 1.0f))) {
         if (envCtx->skyboxDisabled) {

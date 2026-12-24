@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -94,6 +95,7 @@ extern "C" void RoomMesh_ApplyLights(PlayState* play) {
 }
 
 extern "C" Gfx* RoomMesh_SetFog(PlayState* play, Gfx* gfx) {
+    gSPModel(gfx++, NULL, play->gameplayFrames * 3);
     if (sLightReady && IsOn()) {
         // the file has the end of the fog and the far plane in 1/8 units
         gSPFogRange(gfx++, sRoomLight.fogNear, sRoomLight.zFar * 2);
@@ -102,19 +104,18 @@ extern "C" Gfx* RoomMesh_SetFog(PlayState* play, Gfx* gfx) {
     return gfx;
 }
 
-// The 3DS gives a room at most 4 lights: the directional ones (not in rooms with the _inside file), then the lamps
-// nearest to a point at 0.8 times the camera target
-static void BindRoomLights(PlayState* play, bool inside) {
-    Lights* lights = LightContext_NewLights(&sRoomLight, play->state.gfxCtx);
+// The 3DS gives a room or an actor at most 4 lights: the directional ones (not inside), then the nearest lamps.
+// Lamps that do not reach a sphere of the given size are left out
+static void BindLights(PlayState* play, LightContext* ambient, bool inside, const Vec3f& at, f32 size) {
+    Lights* lights = LightContext_NewLights(ambient, play->state.gfxCtx);
     std::vector<std::pair<float, LightPoint*>> lamps;
     for (LightNode* node = play->lightCtx.listHead; node != NULL; node = node->next) {
         LightParams* params = &node->info->params;
         if (node->info->type != LIGHT_DIRECTIONAL) {
-            if (params->point.radius > 0) {
-                const Vec3f& at = play->view.at;
-                lamps.emplace_back(hypotf(hypotf(params->point.x - at.x * 0.8f, params->point.y - at.y * 0.8f),
-                                          params->point.z - at.z * 0.8f),
-                                   &params->point);
+            const float distance =
+                hypotf(hypotf(params->point.x - at.x, params->point.y - at.y), params->point.z - at.z);
+            if (params->point.radius > 0 && (size <= 0.0f || distance < hypotf(size, params->point.radius))) {
+                lamps.emplace_back(distance, &params->point);
             }
         } else if (!inside) {
             Lights_BindDirectional(lights, params, NULL);
@@ -131,11 +132,25 @@ static void BindRoomLights(PlayState* play, bool inside) {
         light->p.pos[0] = lamp->x;
         light->p.pos[1] = lamp->y;
         light->p.pos[2] = lamp->z;
-        light->p.unk3 = 8;
+        light->p.unk3 = G_MODEL_LAMP;
         light->p.unk7 = lamp->radius >> 8;
         light->p.unkE = lamp->radius;
     }
     Lights_Draw(lights, play->state.gfxCtx);
+}
+
+// The file has two bits for each actor: 1 takes the ambient light of the room, 2 takes no directional lights
+extern "C" s32 RoomMesh_BindActorLights(PlayState* play, Actor* actor) {
+    static std::shared_ptr<Ship::Blob> sFlags =
+        HasFile("mm3d/actorlight") ? std::static_pointer_cast<Ship::Blob>(
+                                         Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource("mm3d/actorlight"))
+                                   : nullptr;
+    if (!sLightReady || !IsOn() || sFlags == nullptr) {
+        return false;
+    }
+    const u8 flags = actor->id < (s32)sFlags->Data.size() ? sFlags->Data[actor->id] : 0;
+    BindLights(play, flags & 1 ? &sRoomLight : &play->lightCtx, flags & 2, actor->world.pos, actor->cullingVolumeScale);
+    return true;
 }
 
 extern "C" s32 RoomMesh_HasOwnFloor(void) {
@@ -161,7 +176,9 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
     const u32 time = play->gameplayFrames * 3;
 
     if (sLightReady) {
-        BindRoomLights(play, HasFile(path + "_inside" + std::to_string(gSaveContext.sceneLayer)));
+        const Vec3f& at = play->view.at;
+        BindLights(play, &sRoomLight, HasFile(path + "_inside" + std::to_string(gSaveContext.sceneLayer)),
+                   { at.x * 0.8f, at.y * 0.8f, at.z * 0.8f }, 0.0f);
     }
     OPEN_DISPS(play->state.gfxCtx);
     if ((flags & ROOM_DRAW_OPA) && hasOpa) {
@@ -183,5 +200,55 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
         Lights_BindAll(lights, play->lightCtx.listHead, NULL, play);
         Lights_Draw(lights, play->state.gfxCtx);
     }
+    return true;
+}
+
+// The 3DS sky: which two color sets this hour mixes, and how far the stars are out
+static u8 sSkySet[2];
+static f32 sSkyMix, sSkyStars;
+
+// The file has 9 slots for each sky: start, end, first and second color set. A set number is 24 per sky plus the
+// weather (fine, cloudy, dark) by 4 plus the part of the day, and the last part is the night
+// ponytail: always fine weather, the other two only come up in story scenes
+extern "C" void RoomMesh_UpdateSky(EnvironmentContext* envCtx) {
+    if (!HasFile("mm3d/sky/hours")) {
+        return;
+    }
+    auto hours = std::static_pointer_cast<Ship::Blob>(
+        Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource("mm3d/sky/hours"));
+    const u16* slot = (const u16*)hours->Data.data() + envCtx->skyboxConfig * 9 * 4;
+    const u16 time = gSaveContext.skyboxTime;
+    for (int i = 0; i < 9; i++, slot += 4) {
+        if (time < slot[0] || (time >= slot[1] && slot[1] != 0xFFFF)) {
+            continue;
+        }
+        sSkyMix = (f32)(time - slot[0]) / (slot[1] - slot[0]);
+        sSkyStars = 0.0f;
+        for (int k = 0; k < 2; k++) {
+            sSkySet[k] = slot[2 + k] / 24 * 4 + slot[2 + k] % 4;
+            if (slot[2 + k] % 4 == 3) {
+                sSkyStars += k == 0 ? 1.0f - sSkyMix : sSkyMix;
+            }
+        }
+        break;
+    }
+}
+
+extern "C" s32 RoomMesh_DrawSky(Gfx** gfx) {
+    if (!HasFile("mm3d/sky/hours") || !IsOn()) {
+        return false;
+    }
+    Gfx* g = *gfx;
+    gSPClearGeometryMode(g++, G_FOG);
+    gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), 255);
+    gSPModel(g++, "mm3d/sky/dome", G_MODEL_SKY);
+    if (sSkyStars > 0.0f) {
+        // the stars flicker, and this must not touch the random numbers of the game
+        gDPSetPrimColor(g++, 0, 0, 0, 0, 0, (u8)(sSkyStars * (179 + rand() % 77)));
+        gSPModel(g++, "mm3d/sky/stars", G_MODEL_SKY);
+        gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), 255);
+    }
+    gSPModel(g++, "mm3d/sky/clouds", G_MODEL_SKY);
+    *gfx = g;
     return true;
 }

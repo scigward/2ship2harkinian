@@ -20,6 +20,9 @@ void RoomMesh_UpdateLights(PlayState* play);
 void RoomMesh_ApplyLights(PlayState* play);
 Gfx* RoomMesh_SetFog(PlayState* play, Gfx* gfx);
 s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags);
+s32 RoomMesh_BindActorLights(PlayState* play, Actor* actor);
+void RoomMesh_UpdateSky(EnvironmentContext* envCtx);
+s32 RoomMesh_DrawSky(Gfx** gfx);
 
 #ifdef __cplusplus
 };

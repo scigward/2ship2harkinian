@@ -27,6 +27,7 @@
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "2s2h/ShipUtils.h"
 #include "2s2h/ObjectExtension/ObjectExtension.h"
 #include "2s2h/ObjectExtension/ActorListIndex.h"
@@ -2933,7 +2934,10 @@ void Actor_Draw(PlayState* play, Actor* actor) {
                        ? NULL
                        : &actor->world.pos,
                    play);
-    Lights_Draw(light, play->state.gfxCtx);
+    // 2S2H [Enhancement] 3DS light rule. The foot shadows still use the lights from above
+    if (!RoomMesh_BindActorLights(play, actor)) {
+        Lights_Draw(light, play->state.gfxCtx);
+    }
 
     // If the player is performing a Deku spin or entering a Deku flower, set it so that interpolation allows for >90
     // angle changes to be interpolated smoothly
