@@ -138,14 +138,15 @@ index 6beda75..2e857de 100644
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..f0b29a8 100644
+index bf29f83..8858b71 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
-@@ -961,6 +961,359 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -961,6 +961,368 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
-+// Full screen passes. t0 = the picture, t1 = its depth, t2 = result of the pass before, t3 = depth without actors
++// Full screen passes. t0 = the picture, t1 = its depth, t2 = result of the pass before,
++// t3 = depth without actors, t4 = the picture without see-through parts
 +static const char* sFxShader = R"(
 +cbuffer Params : register(b3) {
 +    float z_near, z_far, start, radius; // depth of field uses start and radius
@@ -162,6 +163,7 @@ index bf29f83..f0b29a8 100644
 +Texture2D<float> world : register(t3);
 +#endif
 +Texture2D<float4> last : register(t2);
++Texture2D<float4> solid : register(t4);
 +SamplerState linear_clamp : register(s0);
 +
 +float4 VSMain(uint id : SV_VertexID) : SV_Position {
@@ -296,13 +298,17 @@ index bf29f83..f0b29a8 100644
 +    return float4((sum / total).xxx, 1.0);
 +}
 +
-+// Light that the see-through parts (fire, magic, fairies) added to the solid world, at a quarter of the size
++// Light that the see-through parts (fire, magic, fairies) added to the solid world
++float3 Added(int2 p) {
++    float3 c = color.Load(int3(p, 0)).rgb;
++    return max(c - solid.Load(int3(p, 0)).rgb, 0.0) * smoothstep(0.3, 0.8, max(c.r, max(c.g, c.b)));
++}
++
++// The same at a quarter of the size
 +float4 PSBright(float4 pos : SV_Position) : SV_Target {
 +    float3 sum = 0.0;
 +    [loop] for (int i = 0; i < 16; i++) {
-+        int3 q = int3(Inside(int2(pos.xy) * 4 + int2(i & 3, i >> 2)), 0);
-+        float3 c = color.Load(q).rgb;
-+        sum += max(c - last.Load(q).rgb, 0.0) * smoothstep(0.3, 0.8, max(c.r, max(c.g, c.b)));
++        sum += Added(Inside(int2(pos.xy) * 4 + int2(i & 3, i >> 2)));
 +    }
 +    return float4(sum / 16.0, 1.0);
 +}
@@ -320,7 +326,9 @@ index bf29f83..f0b29a8 100644
 +}
 +
 +float4 PSGlow(float4 pos : SV_Position) : SV_Target {
-+    return float4(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb * strength * 2.0, 1.0);
++    // only around the light, on the light itself it would wash out the colors
++    float3 around = max(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb - Added(int2(pos.xy)), 0.0);
++    return float4(around * strength * 2.0, 1.0);
 +}
 +)";
 +
@@ -353,8 +361,10 @@ index bf29f83..f0b29a8 100644
 +    D3D11_TEXTURE2D_DESC desc;
 +    (to != nullptr ? to->texture : mTextures[fb.texture_id].texture)->GetDesc(&desc);
 +    CD3D11_VIEWPORT full(0.0f, 0.0f, (float)desc.Width, (float)desc.Height);
-+    ID3D11ShaderResourceView* views[4] = { mFxColor.view.Get(), fb.depth_stencil_srv.Get(),
-+                                           last != nullptr ? last->view.Get() : nullptr, mFxWorldDepth.view.Get() };
++    ID3D11ShaderResourceView* views[5] = { mFxColor.view.Get(), fb.depth_stencil_srv.Get(),
++                                           last != nullptr ? last->view.Get() : nullptr, mFxWorldDepth.view.Get(),
++                                           mFxSolid.view.Get() };
++    ID3D11ShaderResourceView* none[5] = {};
 +    // depth is read here, so it cannot stay bound as the depth buffer
 +    mContext->OMSetRenderTargets(1, to != nullptr ? to->target.GetAddressOf() : fb.render_target_view.GetAddressOf(),
 +                                 nullptr);
@@ -362,10 +372,9 @@ index bf29f83..f0b29a8 100644
 +    mContext->RSSetViewports(1, &full);
 +    mContext->VSSetShader(mFxVertexShader.Get(), nullptr, 0);
 +    mContext->PSSetShader(shader.Get(), nullptr, 0);
-+    mContext->PSSetShaderResources(0, 4, views);
++    mContext->PSSetShaderResources(0, 5, views);
 +    mContext->Draw(3, 0);
-+    views[0] = views[1] = views[2] = views[3] = nullptr;
-+    mContext->PSSetShaderResources(0, 4, views);
++    mContext->PSSetShaderResources(0, 5, none);
 +}
 +
 +void GfxRenderingAPIDX11::DrawEffect(int effect, const float params[12]) {
@@ -474,7 +483,7 @@ index bf29f83..f0b29a8 100644
 +                resize(t, (desc.Width + 3) / 4, (desc.Height + 3) / 4, DXGI_FORMAT_R8G8B8A8_UNORM);
 +            }
 +            const float step = 0.005f;
-+            FxPass("PSBright", &mFxGlow[0], &mFxSolid, nullptr);
++            FxPass("PSBright", &mFxGlow[0], nullptr, nullptr);
 +            setParams(step * desc.Height / desc.Width, 0.0f);
 +            FxPass("PSSpread", &mFxGlow[1], &mFxGlow[0], nullptr);
 +            setParams(0.0f, step);
