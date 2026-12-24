@@ -479,3 +479,21 @@ void NativeSkel_End(PlayState* play, Gfx** gfx) {
     }
     sDraws.pop_back();
 }
+
+// Horses are drawn in one piece, with skin->mtx as the actor's matrix
+s32 NativeSkel_BeginSkin(PlayState* play, Skin* skin, s32 setTranslation) {
+    const SkelAnime& anime = skin->skelAnime;
+    Matrix_Push();
+    Matrix_Put(&skin->mtx);
+    if (!setTranslation) { // the actor itself already moved by this
+        const Vec3s& root = anime.jointTable[LIMB_ROOT_POS];
+        Matrix_Translate(-root.x, -root.y, -root.z, MTXMODE_APPLY);
+    }
+    NativeSkel_Begin(play, anime.skeleton, anime.jointTable);
+    return CurrentDraw() != nullptr;
+}
+
+void NativeSkel_EndSkin(PlayState* play, Gfx** gfx) {
+    NativeSkel_End(play, gfx);
+    Matrix_Pop();
+}

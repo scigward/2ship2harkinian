@@ -4,6 +4,7 @@
 #include "z64malloc.h"
 
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 void Skin_Setup(Skin* skin) {
     skin->skeletonHeader = NULL;
@@ -52,6 +53,7 @@ void Skin_Init(GameState* gameState, Skin* skin, SkeletonHeader* skeletonHeader,
     s32 limbCount;
     s32 i;
     SkinLimb** skeleton;
+    const char* skeletonPath = (const char*)skeletonHeader;
 
     if (ResourceMgr_OTRSigCheck(skeletonHeader)) {
         skeletonHeader = ResourceMgr_LoadSkeletonByName(skeletonHeader, NULL);
@@ -90,6 +92,7 @@ void Skin_Init(GameState* gameState, Skin* skin, SkeletonHeader* skeletonHeader,
     }
 
     SkelAnime_InitSkin(gameState, &skin->skelAnime, skeletonHeader, animationHeader);
+    NativeSkel_Register(&skin->skelAnime, skeletonPath);
 }
 
 /**

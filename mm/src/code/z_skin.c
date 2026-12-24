@@ -1,6 +1,7 @@
 #include "prevent_bss_reordering.h"
 #include "global.h"
 #include "z64skin.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 // 60 is an arbitrary number which specifies the max amount of limbs per skeleton this system supports
 MtxF gSkinLimbMatrices[60];
@@ -188,6 +189,7 @@ void Skin_DrawImpl(Actor* actor, PlayState* play, Skin* skin, SkinPostDraw postD
     s32 i;
     SkinLimb** skeleton;
     GraphicsContext* gfxCtx = play->state.gfxCtx;
+    s32 isNative;
 
     OPEN_DISPS(gfxCtx);
 
@@ -208,12 +210,17 @@ void Skin_DrawImpl(Actor* actor, PlayState* play, Skin* skin, SkinPostDraw postD
         gSPMatrix(POLY_OPA_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     }
 
+    isNative = NativeSkel_BeginSkin(play, skin, setTranslation);
+
     for (i = 0; i < skin->skeletonHeader->limbCount; i++) {
         s32 shouldDraw = true;
         s32 segmentType;
 
         if (overrideLimbDraw != NULL) {
             shouldDraw = overrideLimbDraw(actor, play, i, skin);
+        }
+        if (isNative) {
+            continue;
         }
 
         segmentType = ((SkinLimb*)Lib_SegmentedToVirtual(skeleton[i]))->segmentType;
@@ -224,6 +231,8 @@ void Skin_DrawImpl(Actor* actor, PlayState* play, Skin* skin, SkinPostDraw postD
             Skin_DrawLimb(gfxCtx, skin, i, NULL, drawFlags);
         }
     }
+
+    NativeSkel_EndSkin(play, &POLY_OPA_DISP);
 
     if (postDraw != NULL) {
         postDraw(actor, play, skin);
