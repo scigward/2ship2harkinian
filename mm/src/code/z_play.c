@@ -404,8 +404,9 @@ void Play_ClearTransition(PlayState* this) {
 Gfx* Play_SetFog(PlayState* this, Gfx* gfx) {
     s32 fogFar = this->lightCtx.zFar * (5.0f / 64.0f);
 
-    return Gfx_SetFogWithSync(gfx, this->lightCtx.fogColor[0], this->lightCtx.fogColor[1], this->lightCtx.fogColor[2],
-                              0, this->lightCtx.fogNear, ((fogFar <= 1000) ? 1000 : fogFar));
+    gfx = Gfx_SetFogWithSync(gfx, this->lightCtx.fogColor[0], this->lightCtx.fogColor[1], this->lightCtx.fogColor[2],
+                             0, this->lightCtx.fogNear, ((fogFar <= 1000) ? 1000 : fogFar));
+    return RoomMesh_SetFog(this, gfx);
 }
 
 void Play_Destroy(GameState* thisx) {

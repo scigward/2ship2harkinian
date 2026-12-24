@@ -1797,6 +1797,7 @@ void Environment_Update(PlayState* play, EnvironmentContext* envCtx, LightContex
         Environment_UpdateSun(play);
         RoomMesh_UpdateLights(play);
         Environment_UpdateLights(play, envCtx, lightCtx);
+        RoomMesh_ApplyLights(play);
         Environment_UpdatePostmanEvents(play);
     }
 }
