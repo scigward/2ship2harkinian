@@ -3308,8 +3308,13 @@ void Player_DrawCircusLeadersMask(PlayState* play, Player* player) {
 
     for (i = 0; i < D_801F59B0_LEN; i++) {
         f32 scaleY = (D_801F59C8[i] / 400.0f) * 0.1f;
+        Vec3f eyePos = D_801C0B90[i];
 
-        Matrix_MultVec3f(&D_801C0B90[i], &D_801F59B0[i]);
+        // mm3d: the eyes of the 3DS mask are less far out
+        if (PlayerClips_GetLegs(&player->actor) != NULL) {
+            eyePos.x = 780.0f;
+        }
+        Matrix_MultVec3f(&eyePos, &D_801F59B0[i]);
 
         //! FAKE:
         if (1) {}
@@ -3707,6 +3712,61 @@ void Player_DrawGreatFairysMask(PlayState* play, Player* player) {
     CLOSE_DISPS(play->state.gfxCtx);
 }
 
+// mm3d: the 3DS Bunny Hood and Great Fairy's Mask bend at their own joints. Joint 0 is the head.
+static s32 Player_PushMaskJoints(PlayState* play, Player* player, s32 mask) {
+    static Vec3f sEarPos[] = { { -70.7f, -1233.5f, 0.0f }, { 640.0f, -15.0f, 0.0f } };
+    static Vec3f sHairPos[] = { { -180.0f, -1240.0f, 0.0f }, { 0.0f, -640.0f, 600.0f }, { 0.0f, -640.0f, -600.0f } };
+    static s16 sHairYaw[] = { 0, -0x9F5, 0x9F5 };
+    static s32 sHairChain[] = { 0, 2, 1 };
+    Vec3s rot = { 0, 0, 0 };
+    Vec3f pos = { 0.0f, 0.0f, 0.0f };
+    Mtx* mtx;
+    s32 i;
+    s32 j;
+
+    if ((PlayerClips_GetLegs(&player->actor) == NULL) ||
+        ((mask != PLAYER_MASK_BUNNY) && (mask != PLAYER_MASK_GREAT_FAIRY))) {
+        return false;
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    mtx = GRAPH_ALLOC(play->state.gfxCtx, 7 * sizeof(Mtx));
+    gSPSkinMatrices(POLY_OPA_DISP++, mtx, 7);
+    Matrix_ToMtx(mtx++);
+
+    if (mask == PLAYER_MASK_BUNNY) {
+        Matrix_Push();
+        for (i = 0; i < ARRAY_COUNT(sEarPos); i++) {
+            rot.y = sBunnyEarKinematics.rot.y;
+            rot.z = sBunnyEarKinematics.rot.x + ((i == 0) ? 0x2555 - 0x6000 : 0x2555);
+            Matrix_TranslateRotateZYX(&sEarPos[i], &rot);
+            Matrix_ToMtx(mtx++);
+        }
+        Matrix_Pop();
+    } else {
+        for (i = 0; i < ARRAY_COUNT(sHairPos); i++) {
+            struct_801F58B0* chain = D_801F58B0[sHairChain[i]];
+
+            Matrix_Push();
+            rot.y = sHairYaw[i];
+            rot.z = -0x8000;
+            Matrix_TranslateRotateZYX(&sHairPos[i], &rot);
+            for (j = 0; j < 2; j++) {
+                pos.x = D_801C0C54[j].unk_00 * 100.0f;
+                rot.y = chain[j + 1].unk_18 - chain[j].unk_18;
+                rot.z = chain[j + 1].unk_1A - chain[j].unk_1A;
+                Matrix_TranslateRotateZYX(&pos, &rot);
+                Matrix_ToMtx(mtx++);
+            }
+            Matrix_Pop();
+        }
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
     s32 temp_v1 = BEN_ANIM_EQUAL(player->skelAnime.animation, gPlayerAnim_cl_maskoff);
     f32 temp_f0;
@@ -3717,6 +3777,7 @@ s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
          (temp_f0 = player->skelAnime.curFrame - 8.0f, (temp_f0 >= 0.0f)) && (temp_f0 < 4.0f)) ||
         (player->stateFlags2 & PLAYER_STATE2_1000000)) {
         s32 mask;
+        s32 bends;
 
         if (temp_v1) {
             mask = player->prevMask;
@@ -3733,7 +3794,11 @@ s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
 
             MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
 
+            bends = Player_PushMaskJoints(play, player, mask);
             gSPDisplayList(POLY_OPA_DISP++, D_801C0B20[mask - 1]);
+            if (bends) {
+                gSPSkinMatrices(POLY_OPA_DISP++, NULL, 0);
+            }
 
             Matrix_Pop();
 
@@ -3756,12 +3821,20 @@ s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
         CLOSE_DISPS(play->state.gfxCtx);
     } else if (player->leftHandType == PLAYER_MODELTYPE_LH_BOTTLE) {
         PlayerBottle bottle = Player_BottleFromIA(player, player->itemAction);
-        Vec3f* temp_v1_2 = &D_801C0CE8[player->transformation];
+        // mm3d: the bottle in the 3DS hands, which also hold it 3 degrees steeper than Link does
+        static Vec3f sNativePos[PLAYER_FORM_MAX] = {
+            { 101.0f, 75.0f, -107.0f }, { 224.0f, 26.0f, -60.0f }, { 19.0f, 18.0f, -52.0f }, { -15.0f, -173.0f, 20.0f }, { 0.0f, 0.0f, 0.0f },
+        };
+        s32 native = PlayerClips_GetLegs(&player->actor) != NULL;
+        Vec3f* temp_v1_2 = native ? &sNativePos[player->transformation] : &D_801C0CE8[player->transformation];
 
         OPEN_DISPS(play->state.gfxCtx);
 
         Matrix_Push();
         Matrix_Translate(temp_v1_2->x, temp_v1_2->y, temp_v1_2->z, MTXMODE_APPLY);
+        if (native && (player->transformation != PLAYER_FORM_HUMAN)) {
+            Matrix_RotateXS(0x240, MTXMODE_APPLY);
+        }
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
 
         // Note this does not check for PLAYER_BOTTLE_NONE, which would produce an OoB access on sPlayerBottleColors.
@@ -4065,6 +4138,7 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
               (player->skelAnime.curFrame >= 10.0f)))) {
             if (func_80127438(play, player, player->currentMask)) {
                 s32 maskMinusOne = player->currentMask - 1;
+                s32 bends;
 
                 OPEN_DISPS(play->state.gfxCtx);
 
@@ -4086,11 +4160,17 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
                         { 220.0f, -200.0f }, // PLAYER_FORM_DEKU
                         { 0.0f, 0.0f },      // PLAYER_FORM_HUMAN
                     };
-                    Vec2f* temp_s0_4 = &D_801C0E04[player->transformation];
+                    // mm3d: where the 3DS masks sit on the 3DS heads
+                    static Vec2f sNativePos[PLAYER_FORM_MAX] = {
+                        { 140.0f, -130.0f }, { 440.0f, -450.0f }, { 370.0f, 0.0f }, { 350.0f, 0.0f }, { 0.0f, 0.0f },
+                    };
+                    s32 native = PlayerClips_GetLegs(&player->actor) != NULL;
+                    f32 size = (native && (player->transformation == PLAYER_FORM_DEKU)) ? 1.4f : 1.0f;
+                    Vec2f* temp_s0_4 = native ? &sNativePos[player->transformation] : &D_801C0E04[player->transformation];
 
                     Matrix_Push();
                     Matrix_Translate(temp_s0_4->x, temp_s0_4->z, 0.0f, MTXMODE_APPLY);
-                    Matrix_Scale(1.0f, 1.0f - player->unk_B10[3], 1.0f - player->unk_B10[2], MTXMODE_APPLY);
+                    Matrix_Scale(size, size * (1.0f - player->unk_B10[3]), size * (1.0f - player->unk_B10[2]), MTXMODE_APPLY);
 
                     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
 
@@ -4103,7 +4183,11 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
                     }
                 }
 
+                bends = Player_PushMaskJoints(play, player, player->currentMask);
                 gSPDisplayList(POLY_OPA_DISP++, D_801C0B20[maskMinusOne]);
+                if (bends) {
+                    gSPSkinMatrices(POLY_OPA_DISP++, NULL, 0);
+                }
 
                 CLOSE_DISPS(play->state.gfxCtx);
             }
