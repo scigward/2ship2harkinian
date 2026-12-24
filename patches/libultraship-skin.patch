@@ -163,10 +163,10 @@ index 6beda75..cd02397 100644
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..8858b71 100644
+index bf29f83..583637c 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
-@@ -961,6 +961,368 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -961,6 +961,367 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
@@ -252,7 +252,8 @@ index bf29f83..8858b71 100644
 +    int2 p = int2(pos.xy);
 +    float d = Depth(p);
 +    float fog = saturate((d * 1000.0 - fog_near) / (1000.0 - fog_near));
-+    if (d >= 1.0 || fog >= 1.0) {
++    // actors give shadows but get none, every edge of a low poly face would show up as a dark line
++    if (d >= 1.0 || fog >= 1.0 || d < WorldDepth(p)) {
 +        return 1.0;
 +    }
 +
@@ -300,8 +301,6 @@ index bf29f83..8858b71 100644
 +        float lost = min(sun_light * facing / (ambient + sun_light * facing), 0.5) * (0.5 + strength * 0.5);
 +        shade *= 1.0 - lost * hidden * saturate(ray * per_unit * 0.1 - 0.5) * saturate(facing * 5.0);
 +    }
-+    // full shadows look like dirt on skin, so actors get a light one
-+    shade = d < WorldDepth(p) ? lerp(1.0, shade, 0.3) : shade;
 +    return lerp(shade, 1.0, fog);
 +}
 +
