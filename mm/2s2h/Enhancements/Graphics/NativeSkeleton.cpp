@@ -57,6 +57,8 @@ struct NativeInstance {
     const void* animation = nullptr;
     const NativeClip* clip = nullptr;
     f32 morphWeight = 0.0f;
+    f32 clock = 0.0f; // frame of a clip that keeps its own time
+    u32 tick = 0;     // gameplayFrames at the last draw
     std::vector<NativeJoint> pose, morphFrom;
 };
 
@@ -179,7 +181,7 @@ static bool Invert(const MtxF& m, MtxF& out) {
 }
 
 // The pose at the N64 animation's current frame, with its morph from the last drawn pose
-static void UpdatePose(NativeInstance& inst, const NativeClip* clip) {
+static void UpdatePose(NativeInstance& inst, const NativeClip* clip, u32 tick) {
     const SkelAnime* anime = inst.anime;
     const u32 bones = inst.model->bones;
     const NativeKey* keys = (const NativeKey*)(inst.model->base + clip->data);
@@ -190,6 +192,10 @@ static void UpdatePose(NativeInstance& inst, const NativeClip* clip) {
         inst.morphFrom = inst.pose;
     }
     inst.morphWeight = anime->morphWeight;
+    if (clip != inst.clip) {
+        inst.clock = 0.0f;
+        inst.tick = tick;
+    }
     inst.clip = clip;
 
     // 3DS clips can be longer: both run from their first to their last frame in the same time
@@ -203,6 +209,18 @@ static void UpdatePose(NativeInstance& inst, const NativeClip* clip) {
         to = 0;
         weight = anime->curFrame - n64Last;
     }
+    const bool loops = anime->mode < ANIMMODE_ONCE || anime->mode > ANIMMODE_ONCE_INTERP;
+    const f32 ratio = clip->frames / anime->animLength;
+    if ((ratio > 1.0f && anime->animLength <= 3.0f) ||
+        (loops && clip->frames > 2 && (ratio > 1.7f || ratio < 0.55f))) {
+        // an N64 still pose or a loop of another length, the 3DS clip runs at its own pace
+        inst.clock += anime->playSpeed * gFramerateDivisorThird * (tick - inst.tick);
+        inst.clock = loops ? inst.clock - clip->frames * floorf(inst.clock / clip->frames) : CLAMP(inst.clock, 0.0f, last);
+        from = MIN((u32)inst.clock, clip->frames - 1);
+        to = from + 1 < clip->frames ? from + 1 : loops ? 0 : from;
+        weight = inst.clock - from;
+    }
+    inst.tick = tick;
     weight = CLAMP(weight, 0.0f, 1.0f);
 
     auto joint = [&](u32 f, u32 bone) {
@@ -289,7 +307,7 @@ void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable) {
         return;
     }
     inst.animation = anime->animation;
-    UpdatePose(inst, clip);
+    UpdatePose(inst, clip, play->gameplayFrames);
 
     auto draw = std::make_unique<NativeDraw>();
     draw->inst = &inst;
