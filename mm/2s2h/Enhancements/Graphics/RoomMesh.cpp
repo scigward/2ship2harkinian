@@ -1,5 +1,6 @@
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <ship/Context.h>
 #include <ship/resource/ResourceManager.h>
@@ -83,7 +84,7 @@ extern "C" s32 RoomMesh_HasOwnFloor(void) {
 
 // Draws the 3DS model of a room. Returns false for a room without one
 extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
-    static std::unordered_map<std::string, std::string> sLists;
+    static std::unordered_set<std::string> sModels;
     if (!(sOwnFloor ? sStartedWithMod : ResourceMgr_IsAltAssetsEnabled()) || room->num < 0) {
         return false;
     }
@@ -95,14 +96,9 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
         return false;
     }
     // the drawing thread reads the names later
-    auto list = [&](const char* kind) {
-        auto [it, isNew] = sLists.try_emplace(path + kind);
-        if (isNew) {
-            it->second = "__OTR__" + path + kind;
-        }
-        return (Gfx*)it->second.c_str();
-    };
+    auto model = [&](const char* kind) { return sModels.insert(path + kind).first->c_str(); };
     static Vec3f sZero = { 0.0f, 0.0f, 0.0f };
+    const u32 time = play->gameplayFrames * 3;
 
     if (sLightReady) {
         SwapSun(play);
@@ -114,15 +110,13 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
         func_800BCBF4(&sZero, play);
         func_8012C268(&play->state);
         gSPMatrix(POLY_OPA_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-        gSPUvScrollTime(POLY_OPA_DISP++, play->gameplayFrames * 3);
-        gSPDisplayList(POLY_OPA_DISP++, list("_opa"));
+        gSPModel(POLY_OPA_DISP++, model("_opa"), time);
     }
     if ((flags & ROOM_DRAW_XLU) && hasXlu) {
         func_800BCC68(&sZero, play);
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
         gSPMatrix(POLY_XLU_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-        gSPUvScrollTime(POLY_XLU_DISP++, play->gameplayFrames * 3);
-        gSPDisplayList(POLY_XLU_DISP++, list("_xlu"));
+        gSPModel(POLY_XLU_DISP++, model("_xlu"), time);
     }
     CLOSE_DISPS(play->state.gfxCtx);
     if (sLightReady) {
