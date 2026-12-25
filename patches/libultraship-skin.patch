@@ -1,5 +1,5 @@
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
-index d5215c2..169c14d 100644
+index d5215c2..4cec7c1 100644
 --- a/include/fast/backends/gfx_direct3d_common.h
 +++ b/include/fast/backends/gfx_direct3d_common.h
 @@ -5,6 +5,7 @@
@@ -18,17 +18,18 @@ index d5215c2..169c14d 100644
  };
  
  struct FramebufferDX11 {
-@@ -107,6 +109,9 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -107,6 +109,10 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      void CopyFramebuffer(int fbDstId, int fbSrcId, int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0,
                           int dstX1, int dstY1) override;
      void ClearFramebuffer(bool color, bool depth) override;
 +    void SetSmoothUploads(bool smooth) override;
-+    bool DrawModel(const char* path, float time, const ModelFrame& frame, bool solid, bool blended) override;
++    bool DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose, bool solid,
++                   bool blended) override;
 +    void DrawEffect(int effect, const float params[12]) override;
      void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
      void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
      std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
-@@ -152,6 +157,47 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -152,6 +158,47 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
      size_t mCoordBufferSize;
  
@@ -46,10 +47,10 @@ index d5215c2..169c14d 100644
 +    Microsoft::WRL::ComPtr<ID3D11SamplerState> mModelSamplers[16];
 +    Microsoft::WRL::ComPtr<ID3D11RasterizerState> mModelRaster[4];
 +    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> mModelDepth[2];
-+    Microsoft::WRL::ComPtr<ID3D11VertexShader> mModelVertexShader;
-+    Microsoft::WRL::ComPtr<ID3D11InputLayout> mModelLayout;
++    Microsoft::WRL::ComPtr<ID3D11VertexShader> mModelVertexShader, mModelSkinShader;
++    Microsoft::WRL::ComPtr<ID3D11InputLayout> mModelLayout, mModelSkinLayout;
 +    Microsoft::WRL::ComPtr<ID3D11Buffer> mModelFrameCb;
-+    Microsoft::WRL::ComPtr<ID3D11Buffer> mModelMaterialCb;
++    Microsoft::WRL::ComPtr<ID3D11Buffer> mModelMaterialCb, mModelBonesCb;
 +
 +    // Full screen effects
 +    struct FxTexture {
@@ -77,10 +78,21 @@ index d5215c2..169c14d 100644
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..053d52a 100644
+index 3eb0996..c079b02 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
-@@ -27,6 +27,30 @@ struct hash_pair_ff {
+@@ -2,8 +2,10 @@
+ 
+ #include <stdint.h>
+ 
++#include <array>
+ #include <unordered_map>
+ #include <set>
++#include <vector>
+ #include "imconfig.h"
+ 
+ namespace Fast {
+@@ -27,6 +29,38 @@ struct hash_pair_ff {
      }
  };
  
@@ -106,12 +118,20 @@ index 3eb0996..053d52a 100644
 +    float mix;
 +    float day[4]; // the frame of the three days, the strength of the glow
 +    float flame[4]; // a color for the first material. The last value picks its constant: 1 the first, 2 the last, 0 none
++    float camera[4][4]; // world to screen
++    float prim[4], env[4];
++};
++
++// The moving parts of a character: bone to world as three columns of four numbers, and what the game put in the segments
++struct ModelPose {
++    std::vector<std::array<float, 12>> bones;
++    uintptr_t segments[16];
 +};
 +
  class GfxRenderingAPI {
    public:
      virtual ~GfxRenderingAPI() = default;
-@@ -67,6 +91,17 @@ class GfxRenderingAPI {
+@@ -67,6 +101,18 @@ class GfxRenderingAPI {
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
@@ -120,7 +140,8 @@ index 3eb0996..053d52a 100644
 +    }
 +    // Draws a 3DS model, time in 3DS frames. Only D3D11 has it.
 +    // Draws only the solid or only the see-through parts, and tells if the model has others
-+    virtual bool DrawModel(const char* path, float time, const ModelFrame& frame, bool solid, bool blended) {
++    virtual bool DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose, bool solid,
++                           bool blended) {
 +        return false;
 +    }
 +    // Draws an effect on the current framebuffer. Only D3D11 has them.
@@ -782,10 +803,10 @@ index bf29f83..e24830c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..617ea9b
+index 0000000..b6eb78e
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,506 @@
+@@ -0,0 +1,610 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -818,7 +839,9 @@ index 0000000..617ea9b
 +
 +namespace Fast {
 +
-+// The model file: header, texture names, materials, meshes, vertices, indices, animations, their values, shader text
++// The model file: header, texture names, materials, meshes, vertices, indices, animations, their values, shader text.
++// "M3S2": then a u32 number of bones, model space to bone (12 floats each), and a ModelWeight for each vertex.
++// A texture name like ">8" is the texture that the game puts in that segment
 +struct ModelHeader {
 +    uint32_t magic, textures, materials, meshes, vertices, indices, tracks, values, text;
 +};
@@ -843,8 +866,13 @@ index 0000000..617ea9b
 +    float uv[2];
 +};
 +
++struct ModelWeight {
++    uint8_t bone[4], weight[4];
++};
++constexpr uint32_t kMaxBones = 128;
++
 +// One value per 3DS frame. Channels 0 to 14 move a texture (5 each: shift x, y, turn, scale x, y),
-+// from 16 on they replace the float cb[channel - 16]
++// from 16 on they replace the float cb[channel - 16]. Loop 3 and 4: the primitive or environment color goes there
 +struct ModelTrack {
 +    uint32_t material, channel, frames, first, loop;
 +};
@@ -856,10 +884,13 @@ index 0000000..617ea9b
 +    const ModelTrack* tracks;
 +    const float* values;
 +    ModelHeader header;
-+    ComPtr<ID3D11Buffer> vertices, indices;
++    ComPtr<ID3D11Buffer> vertices, indices, weights;
++    std::vector<std::array<float, 12>> toBone;
 +    ComPtr<ID3D11ShaderResourceView> curves;
 +    std::vector<std::shared_ptr<DX11ModelTexture>> textures;
++    std::vector<int> segments; // of each texture, 0: a fixed one
 +    std::vector<ID3D11PixelShader*> shaders;
++    std::unordered_map<std::string, std::shared_ptr<DX11ModelTexture>> faces; // keeps the used ones loaded
 +    uint32_t lastFrame, setSize; // vertices per color set
 +};
 +
@@ -882,6 +913,8 @@ index 0000000..617ea9b
 +    float4 uTint;
 +    uint3 uSet;
 +    float uMix;
++    float4 uDay, uFlame;
++    row_major float4x4 uCamera; // world to screen
 +};
 +cbuffer MaterialCB : register(b5) {
 +    float4 uMatAmbient, uMatDiffuse, uShine[2], uConst[6], uBuffer;
@@ -915,6 +948,28 @@ index 0000000..617ea9b
 +    o.world = mul(float4(pos, 1.0), uWorld).xyz;
 +    o.normal = mul(normal.xyz, (float3x3)uWorld);
 +    o.color = lerp(color, color2, uMix);
++    o.uv = uv;
++    return o;
++}
++
++cbuffer BonesCB : register(b6) {
++    float4 uBones[128 * 3]; // model to world, by columns
++};
++V2P VSSkin(float3 pos : POSITION, float4 normal : NORMAL, float4 color : COLOR, float2 uv : TEXCOORD,
++           uint4 bone : BLENDINDICES, float4 weight : BLENDWEIGHT) {
++    float4 m[3] = { (float4)0.0, (float4)0.0, (float4)0.0 };
++    for (int k = 0; k < 4; k++) {
++        for (int i = 0; i < 3; i++) {
++            m[i] += uBones[bone[k] * 3 + i] * weight[k];
++        }
++    }
++    V2P o;
++    o.world = float3(dot(m[0], float4(pos, 1.0)), dot(m[1], float4(pos, 1.0)), dot(m[2], float4(pos, 1.0)));
++    o.pos = mul(float4(o.world, 1.0), uCamera);
++    o.depth = o.pos.zw;
++    o.pos.z = (o.pos.z + o.pos.w) * 0.5 + uMisc.w * o.pos.w;
++    o.normal = float3(dot(m[0].xyz, normal.xyz), dot(m[1].xyz, normal.xyz), dot(m[2].xyz, normal.xyz));
++    o.color = color;
 +    o.uv = uv;
 +    return o;
 +}
@@ -1041,7 +1096,8 @@ index 0000000..617ea9b
 +    const size_t size = sizeof(h) + (size_t)h.textures * 64 + (size_t)h.materials * (sizeof(ModelMaterial) + 3 * 512) +
 +                        (size_t)h.meshes * sizeof(ModelMesh) + (size_t)h.vertices * sizeof(ModelVertex) +
 +                        (size_t)h.indices * 4 + (size_t)h.tracks * sizeof(ModelTrack) + (size_t)h.values * 4 + h.text;
-+    if (h.magic != 0x3244334D || size > file->Data.size() || h.vertices == 0 || h.indices == 0) {
++    const bool isSkinned = h.magic == 0x3253334D;
++    if ((h.magic != 0x3244334D && !isSkinned) || size > file->Data.size() || h.vertices == 0 || h.indices == 0) {
 +        SPDLOG_ERROR("Model {} is damaged", path);
 +        return nullptr;
 +    }
@@ -1056,7 +1112,10 @@ index 0000000..617ea9b
 +    take(sizeof(h));
 +    const char* names = (const char*)take((size_t)h.textures * 64);
 +    for (uint32_t i = 0; i < h.textures; i++) {
-+        model->textures.push_back(GetModelTexture(std::string(names + i * 64, strnlen(names + i * 64, 64))));
++        const std::string name(names + i * 64, strnlen(names + i * 64, 64));
++        const int segment = name[0] == '>' ? atoi(name.c_str() + 1) & 15 : 0;
++        model->segments.push_back(segment);
++        model->textures.push_back(segment ? nullptr : GetModelTexture(name));
 +    }
 +    model->materials = (const ModelMaterial*)take(h.materials * sizeof(ModelMaterial));
 +    const uint8_t* curves = take((size_t)h.materials * 3 * 512);
@@ -1081,6 +1140,21 @@ index 0000000..617ea9b
 +    };
 +    buffer(vertices, h.vertices * sizeof(ModelVertex), D3D11_BIND_VERTEX_BUFFER, model->vertices);
 +    buffer(indices, h.indices * 4, D3D11_BIND_INDEX_BUFFER, model->indices);
++    if (isSkinned) {
++        const size_t left = file->Data.data() + file->Data.size() - at;
++        uint32_t bones = 0;
++        if (left >= 4) {
++            memcpy(&bones, take(4), 4);
++        }
++        if (bones == 0 || bones > kMaxBones || left < 4 + bones * 48 + (size_t)h.vertices * sizeof(ModelWeight)) {
++            SPDLOG_ERROR("Model {} has damaged bones", path);
++            return nullptr;
++        }
++        model->toBone.resize(bones);
++        memcpy(model->toBone.data(), take(bones * 48), bones * 48);
++        buffer(take(h.vertices * sizeof(ModelWeight)), h.vertices * sizeof(ModelWeight), D3D11_BIND_VERTEX_BUFFER,
++               model->weights);
++    }
 +    CD3D11_TEXTURE2D_DESC desc(DXGI_FORMAT_R16_FLOAT, 256, h.materials * 3, 1, 1, D3D11_BIND_SHADER_RESOURCE,
 +                               D3D11_USAGE_IMMUTABLE);
 +    D3D11_SUBRESOURCE_DATA start = { curves, 512, 0 };
@@ -1097,6 +1171,10 @@ index 0000000..617ea9b
 +    bool moved[3] = {};
 +    for (uint32_t i = 0; i < model.header.tracks; i++) {
 +        const ModelTrack& t = model.tracks[i];
++        if (t.material == index && t.loop >= 3 && t.channel >= 16 && t.channel + 3 <= 16 + 72) {
++            std::copy_n(t.loop == 3 ? frame.prim : frame.env, 3, cb + t.channel - 16);
++            continue;
++        }
 +        if (t.material != index || t.frames < 2 || (size_t)t.first + t.frames > model.header.values) {
 +            continue;
 +        }
@@ -1136,7 +1214,8 @@ index 0000000..617ea9b
 +    }
 +}
 +
-+bool GfxRenderingAPIDX11::DrawModel(const char* path, float time, const ModelFrame& frame, bool solid, bool blended) {
++bool GfxRenderingAPIDX11::DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose,
++                                    bool solid, bool blended) {
 +    bool isLeft = false;
 +    if (mModelVertexShader.Get() == nullptr) {
 +        ComPtr<ID3DBlob> blob = CompileModelShader(mD3dCompile, sModelShader, "VSMain", "vs_4_0", false);
@@ -1154,6 +1233,21 @@ index 0000000..617ea9b
 +        };
 +        ThrowIfFailed(mDevice->CreateInputLayout(layout, 5, blob->GetBufferPointer(), blob->GetBufferSize(),
 +                                                 mModelLayout.GetAddressOf()));
++        blob = CompileModelShader(mD3dCompile, sModelShader, "VSSkin", "vs_4_0", false);
++        if (blob == nullptr) {
++            throw Ship::HResultException(E_FAIL, "Model shader compilation failed");
++        }
++        ThrowIfFailed(mDevice->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
++                                                  mModelSkinShader.GetAddressOf()));
++        const D3D11_INPUT_ELEMENT_DESC skinLayout[] = {
++            layout[0], layout[1], layout[2], layout[3],
++            { "BLENDINDICES", 0, DXGI_FORMAT_R8G8B8A8_UINT, 1, 0, D3D11_INPUT_PER_VERTEX_DATA, 0 },
++            { "BLENDWEIGHT", 0, DXGI_FORMAT_R8G8B8A8_UNORM, 1, 4, D3D11_INPUT_PER_VERTEX_DATA, 0 },
++        };
++        ThrowIfFailed(mDevice->CreateInputLayout(skinLayout, 6, blob->GetBufferPointer(), blob->GetBufferSize(),
++                                                 mModelSkinLayout.GetAddressOf()));
++        CD3D11_BUFFER_DESC bones(kMaxBones * 48, D3D11_BIND_CONSTANT_BUFFER);
++        ThrowIfFailed(mDevice->CreateBuffer(&bones, nullptr, mModelBonesCb.GetAddressOf()));
 +        CD3D11_BUFFER_DESC cb(sizeof(ModelFrame), D3D11_BIND_CONSTANT_BUFFER);
 +        ThrowIfFailed(mDevice->CreateBuffer(&cb, nullptr, mModelFrameCb.GetAddressOf()));
 +        cb.ByteWidth = sizeof(ModelMaterial::cb);
@@ -1189,18 +1283,38 @@ index 0000000..617ea9b
 +    ID3D11Buffer* buffers[2] = { mModelFrameCb.Get(), mModelMaterialCb.Get() };
 +    mContext->VSSetConstantBuffers(4, 2, buffers);
 +    mContext->PSSetConstantBuffers(4, 2, buffers);
-+    ID3D11Buffer* vertices[2] = { model.vertices.Get(), model.vertices.Get() };
-+    const UINT stride[2] = { sizeof(ModelVertex), sizeof(ModelVertex) };
-+    UINT offset[2];
-+    for (int i = 0; i < 2; i++) {
++    const bool isSkinned = !model.toBone.empty();
++    if (isSkinned) {
++        // a skeleton that its actor draws without bones stays away
++        if (pose.bones.size() < model.toBone.size()) {
++            return false;
++        }
++        std::array<float, 12> skin[kMaxBones] = {};
++        for (size_t b = 0; b < model.toBone.size(); b++) {
++            const float *world = pose.bones[b].data(), *local = model.toBone[b].data();
++            for (int i = 0; i < 12; i++) {
++                const float* w = world + i / 4 * 4;
++                skin[b][i] = w[0] * local[i % 4] + w[1] * local[4 + i % 4] + w[2] * local[8 + i % 4];
++            }
++            for (int i = 0; i < 3; i++) {
++                skin[b][i * 4 + 3] += world[i * 4 + 3];
++            }
++        }
++        mContext->UpdateSubresource(mModelBonesCb.Get(), 0, nullptr, skin, 0, 0);
++        mContext->VSSetConstantBuffers(6, 1, mModelBonesCb.GetAddressOf());
++    }
++    ID3D11Buffer* vertices[2] = { model.vertices.Get(), isSkinned ? model.weights.Get() : model.vertices.Get() };
++    const UINT stride[2] = { sizeof(ModelVertex), isSkinned ? (UINT)sizeof(ModelWeight) : (UINT)sizeof(ModelVertex) };
++    UINT offset[2] = {};
++    for (int i = 0; i < 2 && !isSkinned; i++) {
 +        const uint32_t first = frame.set[i] * model.setSize;
 +        offset[i] = first + model.setSize <= model.header.vertices ? first * stride[i] : 0;
 +    }
 +    mContext->IASetVertexBuffers(0, 2, vertices, stride, offset);
 +    mContext->IASetIndexBuffer(model.indices.Get(), DXGI_FORMAT_R32_UINT, 0);
-+    mContext->IASetInputLayout(mModelLayout.Get());
++    mContext->IASetInputLayout(isSkinned ? mModelSkinLayout.Get() : mModelLayout.Get());
 +    mContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-+    mContext->VSSetShader(mModelVertexShader.Get(), nullptr, 0);
++    mContext->VSSetShader(isSkinned ? mModelSkinShader.Get() : mModelVertexShader.Get(), nullptr, 0);
 +
 +    auto sampler = [&](const uint8_t wrap[2]) {
 +        ComPtr<ID3D11SamplerState>& state = mModelSamplers[wrap[0] * 4 + wrap[1]];
@@ -1215,6 +1329,19 @@ index 0000000..617ea9b
 +            ThrowIfFailed(mDevice->CreateSamplerState(&desc, state.GetAddressOf()));
 +        }
 +        return state.Get();
++    };
++    // The eyes and mouths that the game picked for this picture
++    std::shared_ptr<DX11ModelTexture> faces[16];
++    for (int segment : model.segments) {
++        const char* name = (const char*)pose.segments[segment];
++        if (segment != 0 && faces[segment] == nullptr && name != nullptr && strncmp(name, "__OTR__", 7) == 0) {
++            faces[segment] = GetModelTexture(name + 7);
++            model.faces[name] = faces[segment];
++        }
++    }
++    auto view = [&](int t) {
++        const DX11ModelTexture* texture = model.segments[t] ? faces[model.segments[t]].get() : model.textures[t].get();
++        return texture == nullptr ? nullptr : texture->view.Get();
 +    };
 +    uint32_t last = UINT32_MAX;
 +    for (uint32_t i = 0; i < model.header.meshes; i++) {
@@ -1236,9 +1363,7 @@ index 0000000..617ea9b
 +            ID3D11ShaderResourceView* views[4] = {};
 +            ID3D11SamplerState* samplers[4] = {};
 +            for (int t = 0; t < 3; t++) {
-+                views[t] = m.texture[t] >= 0 && m.texture[t] < (int)model.textures.size()
-+                               ? model.textures[m.texture[t]]->view.Get()
-+                               : nullptr;
++                views[t] = m.texture[t] >= 0 && m.texture[t] < (int)model.textures.size() ? view(m.texture[t]) : nullptr;
 +                samplers[t] = sampler(m.wrap[t]);
 +            }
 +            const uint8_t clamped[2] = { 1, 1 };
@@ -1293,7 +1418,7 @@ index 0000000..617ea9b
 +} // namespace Fast
 +#endif
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..c773d41 100644
+index 01883c8..0cf0ed6 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -1382,7 +1507,7 @@ index 01883c8..c773d41 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,7 +1592,292 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1592,316 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
@@ -1537,6 +1662,7 @@ index 01883c8..c773d41 100644
 +    std::string path;
 +    float time;
 +    ModelFrame frame;
++    ModelPose pose;
 +};
 +static std::vector<HeldModel> sHeldModels;
 +static bool sHoldModels = false;
@@ -1546,7 +1672,7 @@ index 01883c8..c773d41 100644
 +        Flush();
 +        ApplyViewport();
 +        for (const HeldModel& m : sHeldModels) {
-+            mRapi->DrawModel(m.path.c_str(), m.time, m.frame, false, true);
++            mRapi->DrawModel(m.path.c_str(), m.time, m.frame, m.pose, false, true);
 +        }
 +    }
 +    sHeldModels.clear();
@@ -1569,6 +1695,10 @@ index 01883c8..c773d41 100644
 +        f.clip[i][2] = mRsp->MP_matrix[i][2];
 +        f.clip[i][3] = mRsp->MP_matrix[i][3];
 +        std::copy_n(mv[i], 4, f.world[i]);
++        f.camera[i][0] = AdjXForAspectRatio(p[i][0]);
++        f.camera[i][1] = p[i][1] * flip;
++        f.camera[i][2] = p[i][2];
++        f.camera[i][3] = p[i][3];
 +    }
 +    for (int i = 0; i < 3; i++) {
 +        f.eye[i] = eye[0] * mv[0][i] + eye[1] * mv[1][i] + eye[2] * mv[2][i] + mv[3][i];
@@ -1646,6 +1776,25 @@ index 01883c8..c773d41 100644
 +        f.tint[3] = 1.0f;
 +    }
 +
++    const float colors[2][4] = { { prim.r / 255.0f, prim.g / 255.0f, prim.b / 255.0f, prim.a / 255.0f },
++                                 { env.r / 255.0f, env.g / 255.0f, env.b / 255.0f, env.a / 255.0f } };
++    std::copy_n(colors[0], 4, f.prim);
++    std::copy_n(colors[1], 4, f.env);
++
++    ModelPose pose;
++    std::copy_n(mSegmentPointers, 16, pose.segments);
++    if (!mSkinMtxStack.empty()) {
++        const auto& [matrices, count] = mSkinMtxStack.back();
++        for (uint32_t b = 0; b < count; b++) {
++            float m[4][4];
++            ReadMtx((const int32_t*)(matrices + b * sizeof(Mtx)), m);
++            auto& bone = pose.bones.emplace_back();
++            for (int i = 0; i < 12; i++) {
++                bone[i] = m[i % 4][i / 4];
++            }
++        }
++    }
++
 +    // The sky has nothing behind it, so its clouds never wait
 +    const bool isSky = tint == MODEL_TINT_SETS;
 +    if (isSky) {
@@ -1656,8 +1805,8 @@ index 01883c8..c773d41 100644
 +
 +    Flush();
 +    ApplyViewport();
-+    if (mRapi->DrawModel(path, time, f, true, isSky || !sHoldModels)) {
-+        sHeldModels.push_back({ path, time, f });
++    if (mRapi->DrawModel(path, time, f, pose, true, isSky || !sHoldModels)) {
++        sHeldModels.push_back({ path, time, f, std::move(pose) });
 +    }
 +}
 +
@@ -1676,7 +1825,7 @@ index 01883c8..c773d41 100644
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
          const F3DVtx_tn* vn = &vertices[i].n;
-@@ -1594,21 +1887,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1594,21 +1911,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
              return;
          }
  
@@ -1714,7 +1863,7 @@ index 01883c8..c773d41 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -1634,7 +1931,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1634,7 +1955,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
  
              for (int i = 0; i < mRsp->current_num_lights - 1; i++) {
                  float intensity = 0;
@@ -1734,7 +1883,7 @@ index 01883c8..c773d41 100644
                      // Calculate distance from the light to the vertex
                      float dist_vec[3] = { mRsp->current_lights[i].p.pos[0] - world_pos[0],
                                            mRsp->current_lights[i].p.pos[1] - world_pos[1],
-@@ -1728,6 +2036,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1728,6 +2060,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          d->u = U;
          d->v = V;
  
@@ -1757,7 +1906,7 @@ index 01883c8..c773d41 100644
          // trivial clip rejection
          d->clip_rej = 0;
          if (x < -w) {
-@@ -1763,7 +2087,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1763,7 +2111,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
                  winv = std::numeric_limits<int16_t>::max();
              }
  
@@ -1767,7 +1916,7 @@ index 01883c8..c773d41 100644
              fog_z = Ship::Math::clamp(fog_z, 0.0f, 255.0f);
              d->color.a = fog_z; // Use alpha variable to store fog factor
          } else {
-@@ -1855,19 +2180,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -1855,19 +2204,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
          mRenderingState.decal_mode = zmode_decal;
      }
  
@@ -1788,7 +1937,7 @@ index 01883c8..c773d41 100644
  
      uint64_t cc_id = mRdp->combine_mode;
      uint64_t cc_options = 0;
-@@ -2115,8 +2428,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2115,8 +2452,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
              if (!usedTextures[t]) {
                  continue;
              }
@@ -1800,7 +1949,7 @@ index 01883c8..c773d41 100644
  
              uint32_t uv_tile = effective_tile[t];
              int shifts = mRdp->texture_tile[uv_tile].shifts;
-@@ -2141,7 +2455,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2141,7 +2479,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
  
              if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
                  // Linear filter adds 0.5f to the coordinates
@@ -1809,7 +1958,7 @@ index 01883c8..c773d41 100644
                      u += 0.5f;
                      v += 0.5f;
                  }
-@@ -2395,6 +2709,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
+@@ -2395,6 +2733,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
          case G_MW_FOG:
              mRsp->fog_mul = (int16_t)(data >> 16);
              mRsp->fog_offset = (int16_t)data;
@@ -1821,7 +1970,7 @@ index 01883c8..c773d41 100644
              break;
          case G_MW_SEGMENT: {
              int segNumber = offset / 4;
-@@ -3313,6 +3632,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
+@@ -3313,6 +3656,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
      Interpreter* gfx = mInstance.lock().get();
      gfx->mRsp->fog_mul = 0;
      gfx->mRsp->fog_offset = 0;
@@ -1829,7 +1978,7 @@ index 01883c8..c773d41 100644
      return false;
  }
  
-@@ -3681,6 +4001,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +4025,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -1918,7 +2067,7 @@ index 01883c8..c773d41 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +5134,10 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +5158,10 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -1929,7 +2078,7 @@ index 01883c8..c773d41 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4864,6 +5270,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
+@@ -4864,6 +5294,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
          case ucode_f3dex2:
              gfx->mRsp->fog_mul = 0;
              gfx->mRsp->fog_offset = 0;
@@ -1937,7 +2086,7 @@ index 01883c8..c773d41 100644
              break;
          default:
              break;
-@@ -4899,8 +5306,9 @@ static void gfx_step() {
+@@ -4899,8 +5330,9 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -1949,7 +2098,7 @@ index 01883c8..c773d41 100644
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
  #if UINTPTR_MAX > 0xFFFFFFFFu
-@@ -4939,6 +5347,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5371,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
