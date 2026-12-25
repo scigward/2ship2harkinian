@@ -23,6 +23,7 @@
 #include "2s2h/BenGui/CosmeticEditor.h"
 #include "2s2h_assets.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include <libultraship/bridge/gfxbridge.h>
 #include <libultraship/bridge/consolevariablebridge.h>
 
@@ -45,7 +46,7 @@ const char* gAmmoDigitTextures[10] = {
     gAmmoDigit5Tex, gAmmoDigit6Tex, gAmmoDigit7Tex, gAmmoDigit8Tex, gAmmoDigit9Tex,
 };
 
-static const char* doActionTbl[] = {
+const char* doActionTbl[] = {
     gDoActionAttackENGTex, gDoActionCheckENGTex,   gDoActionEnterENGTex, gDoActionReturnENGTex, gDoActionOpenENGTex,
     gDoActionJumpENGTex,   gDoActionDecideENGTex,  gDoActionDiveENGTex,  gDoActionFasterENGTex, gDoActionThrowENGTex,
     gDoActionNaviENGTex,   gDoActionClimbENGTex,   gDoActionDropENGTex,  gDoActionDownENGTex,   gDoActionQuitENGTex,
@@ -5640,6 +5641,10 @@ void Magic_DrawMeter(PlayState* play) {
     InterfaceContext* interfaceCtx = &play->interfaceCtx;
     s16 magicBarY;
 
+    if (Hud3DS_DrawMagic(play)) {
+        return;
+    }
+
     OPEN_DISPS(play->state.gfxCtx);
 
     if (gSaveContext.save.saveInfo.playerData.magicLevel != 0) {
@@ -5903,6 +5908,10 @@ void Interface_DrawItemButtons(PlayState* play) {
     s16 temp; // Used as both an alpha value and a button index
     s32 pad;
 
+    if (Hud3DS_DrawButtons(play)) {
+        return;
+    }
+
     OPEN_DISPS(play->state.gfxCtx);
 
     gDPPipeSync(OVERLAY_DISP++);
@@ -6109,6 +6118,10 @@ s16 sDpadItemIconTop[] = {
 void Interface_Dpad_DrawItemIconTexture(PlayState* play, TexturePtr texture, s16 button) {
     static s16 sDpadItemIconWidth[] = { 16, 16, 16, 16 };
 
+    if (Hud3DS_DrawIcon(play, button + EQUIP_SLOT_MAX)) {
+        return;
+    }
+
     OPEN_DISPS(play->state.gfxCtx);
 
     gDPLoadTextureBlock(OVERLAY_DISP++, texture, G_IM_FMT_RGBA, G_IM_SIZ_32b, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP,
@@ -6163,6 +6176,10 @@ void Interface_Dpad_DrawAmmoCount(PlayState* play, s16 button, s16 alpha) {
     u16 ammo;
 
     if (!GameInteractor_Should(VB_DRAW_HUD_AMMO_COUNT, true, button, alpha, true)) {
+        return;
+    }
+
+    if (Hud3DS_DrawAmmo(play, button + EQUIP_SLOT_MAX)) {
         return;
     }
 
@@ -6233,6 +6250,10 @@ void Interface_DrawItemIconTexture(PlayState* play, TexturePtr texture, s16 butt
         24, // EQUIP_SLOT_C_RIGHT
     };
 
+    if (Hud3DS_DrawIcon(play, button)) {
+        return;
+    }
+
     OPEN_DISPS(play->state.gfxCtx);
 
     gDPLoadTextureBlock(OVERLAY_DISP++, texture, G_IM_FMT_RGBA, G_IM_SIZ_32b, ICON_ITEM_TEX_WIDTH, ICON_ITEM_TEX_HEIGHT,
@@ -6279,6 +6300,10 @@ void Interface_DrawAmmoCount(PlayState* play, s16 button, s16 alpha) {
     u16 ammo;
 
     if (!GameInteractor_Should(VB_DRAW_HUD_AMMO_COUNT, true, button, alpha, false)) {
+        return;
+    }
+
+    if (Hud3DS_DrawAmmo(play, button)) {
         return;
     }
 
@@ -6401,6 +6426,8 @@ void Interface_DrawBButtonIcons(PlayState* play) {
                 }
             }
         }
+    } else if (Hud3DS_DrawBAction(play)) {
+        // Drawn with the words of the 3DS game
     } else if (interfaceCtx->bButtonInterfaceDoActionActive) {
         gDPPipeSync(OVERLAY_DISP++);
         gDPSetCombineLERP(OVERLAY_DISP++, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, TEXEL0, 0, PRIMITIVE, 0,
@@ -6617,6 +6644,10 @@ void Interface_DrawDButtonIcons(PlayState* play) {
 void Interface_DrawAButton(PlayState* play) {
     InterfaceContext* interfaceCtx = &play->interfaceCtx;
     s16 aAlpha;
+
+    if (Hud3DS_DrawAButton(play)) {
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -6890,7 +6921,7 @@ void Interface_DrawClock(PlayState* play) {
             sClockAlphaTimer1 = 0;
         }
 
-        if (!IS_PAUSED(&play->pauseCtx)) {
+        if (!IS_PAUSED(&play->pauseCtx) && !Hud3DS_DrawClock(play, sThreeDayClockAlpha)) {
             Gfx_SetupDL39_Overlay(play->state.gfxCtx);
 
             /**
@@ -8549,10 +8580,12 @@ void Interface_DrawTimers(PlayState* play) {
             gDPSetPrimColor(OVERLAY_DISP++, 0, 0, 255, 255, 255, 255);
             gDPSetEnvColor(OVERLAY_DISP++, 0, 0, 0, 0);
 
-            HudEditor_SetActiveElement(hudTimerElement);
-            OVERLAY_DISP =
-                Gfx_DrawTexRectIA8(OVERLAY_DISP, gTimerClockIconTex, 16, 16, ((void)0, gSaveContext.timerX[sTimerId]),
-                                   ((void)0, gSaveContext.timerY[sTimerId]) + 2, 16, 16, 1 << 10, 1 << 10);
+            if (!Hud3DS_DrawTimerIcon(play, sTimerId)) {
+                HudEditor_SetActiveElement(hudTimerElement);
+                OVERLAY_DISP = Gfx_DrawTexRectIA8(
+                    OVERLAY_DISP, gTimerClockIconTex, 16, 16, ((void)0, gSaveContext.timerX[sTimerId]),
+                    ((void)0, gSaveContext.timerY[sTimerId]) + 2, 16, 16, 1 << 10, 1 << 10);
+            }
             gDPPipeSync(OVERLAY_DISP++);
             gDPSetCombineLERP(OVERLAY_DISP++, 0, 0, 0, PRIMITIVE, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, PRIMITIVE, TEXEL0,
                               0, PRIMITIVE, 0);
@@ -8595,7 +8628,13 @@ void Interface_DrawTimers(PlayState* play) {
                 }
 
                 // Draw the timer
-                if (sTimerId == TIMER_ID_POSTMAN) {
+                bool isPostman = sTimerId == TIMER_ID_POSTMAN;
+                s32 digitCount = !isPostman ? 8 : sPostmanBunnyHoodState == POSTMAN_MINIGAME_BUNNY_HOOD_ON ? 4 : 5;
+                // The last command holds the color from above
+                if (Hud3DS_DrawTimerDigits(play, sTimerId, sTimerDigits + (isPostman ? 3 : 0), digitCount,
+                                           (OVERLAY_DISP - 1)->words.w1)) {
+                    // Drawn with the digits of the 3DS game
+                } else if (sTimerId == TIMER_ID_POSTMAN) {
                     if (sPostmanBunnyHoodState == POSTMAN_MINIGAME_BUNNY_HOOD_ON) {
                         // draw sTimerDigits[3] (10s of seconds) to sTimerDigits[6] (100s of milliseconds)
                         for (j = 0; j < 4; j++) {
@@ -8711,6 +8750,10 @@ void Interface_DrawMinigameIcons(PlayState* play) {
     s16 rectY;
     s16 width;
     s16 height;
+
+    if (Hud3DS_DrawMinigame(play)) {
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -8988,8 +9031,10 @@ void Interface_Draw(PlayState* play) {
 
         Gfx_SetupDL39_Overlay(play->state.gfxCtx);
 
+        bool is3DSCounter = Hud3DS_DrawCounters(play);
+
         // Draw Rupee Icon
-        if (GameInteractor_Should(VB_DRAW_RUPEE_ICON, true)) {
+        if (!is3DSCounter && GameInteractor_Should(VB_DRAW_RUPEE_ICON, true)) {
             gDPSetPrimColorOverride(OVERLAY_DISP++, 0, 0, sRupeeCounterIconPrimColors[CUR_UPG_VALUE(UPG_WALLET)].r,
                                     sRupeeCounterIconPrimColors[CUR_UPG_VALUE(UPG_WALLET)].g,
                                     sRupeeCounterIconPrimColors[CUR_UPG_VALUE(UPG_WALLET)].b, interfaceCtx->magicAlpha,
@@ -9002,7 +9047,7 @@ void Interface_Draw(PlayState* play) {
                 Gfx_DrawTexRectIA8(OVERLAY_DISP, gRupeeCounterIconTex, 16, 16, 26, 206, 16, 16, 1 << 10, 1 << 10);
         }
 
-        switch (play->sceneId) {
+        switch (is3DSCounter ? SCENE_MAX : play->sceneId) {
             case SCENE_INISIE_N:
             case SCENE_INISIE_R:
             case SCENE_MITURIN:
@@ -9239,7 +9284,7 @@ void Interface_Draw(PlayState* play) {
         gDPSetCombineLERP(OVERLAY_DISP++, 0, 0, 0, PRIMITIVE, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, PRIMITIVE, TEXEL0, 0,
                           PRIMITIVE, 0);
 
-        if (GameInteractor_Should(VB_DRAW_RUPEE_COUNTER, true)) {
+        if (!is3DSCounter && GameInteractor_Should(VB_DRAW_RUPEE_COUNTER, true)) {
             counterDigits[0] = counterDigits[1] = 0;
             counterDigits[2] = gSaveContext.save.saveInfo.playerData.rupees;
 

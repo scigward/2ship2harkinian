@@ -31,6 +31,7 @@ static const struct {
     { "__OTR__mm3d/ui/masks", 256, 256 },    { "__OTR__mm3d/ui/gear", 512, 256 },
     { "__OTR__mm3d/ui/items", 256, 256 },    { "__OTR__mm3d/ui/world", 512, 256 },
     { "__OTR__mm3d/ui/dungeon", 256, 256 }, { "__OTR__mm3d/ui/popup", 256, 256 },
+    { "__OTR__mm3d/ui/hud", 512, 256 },      { "__OTR__mm3d/ui/touch", 256, 128 },
     { "__OTR__mm3d/ui/letters", 320, 320 },
 };
 

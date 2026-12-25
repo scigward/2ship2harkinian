@@ -31,6 +31,19 @@ bool Notebook3DS_Update(Input* input);
 bool PausePages3DS_IsOn(PauseContext* pauseCtx);
 bool PausePages3DS_IsMap(PauseContext* pauseCtx);
 void PausePages3DS_Draw(PlayState* play);
+// Each part of the 3DS HUD returns false when the N64 game draws its own
+bool Hud3DS_DrawHearts(PlayState* play);
+bool Hud3DS_DrawMagic(PlayState* play);
+bool Hud3DS_DrawCounters(PlayState* play);
+bool Hud3DS_DrawButtons(PlayState* play);
+bool Hud3DS_DrawIcon(PlayState* play, s32 button);
+bool Hud3DS_DrawAmmo(PlayState* play, s32 button);
+bool Hud3DS_DrawBAction(PlayState* play);
+bool Hud3DS_DrawAButton(PlayState* play);
+bool Hud3DS_DrawClock(PlayState* play, s32 alpha);
+bool Hud3DS_DrawMinigame(PlayState* play);
+bool Hud3DS_DrawTimerIcon(PlayState* play, s32 timer);
+bool Hud3DS_DrawTimerDigits(PlayState* play, s32 timer, const s16* digits, s32 count, u32 color);
 
 #ifdef __cplusplus
 };

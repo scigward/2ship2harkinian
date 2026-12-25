@@ -42,6 +42,8 @@ enum {
     WORLD,
     DUNGEON,
     POPUP,
+    HUD,
+    TOUCH,
     LETTERS
 };
 enum {
@@ -74,6 +76,9 @@ void DrawGroup(s32 group, f32 x, f32 y, Color tint = WHITE, f32 shiftU = 0, f32 
 void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE, f32 size = 42);
 void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number = "");
 s32 CountLines(u16 text);
+// Returns false for an item without a number
+bool GetAmmo(s32 item, s32* ammo, s32* most);
+Color GetAmmoColor(s32 ammo, s32 most);
 // The bar at the top with the name of the page and the clock. u and v are the place of the name in the menu sheet
 void DrawTitle(f32 u, f32 v, f32 margin);
 

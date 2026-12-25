@@ -1425,6 +1425,12 @@ void BenMenu::AddEnhancements() {
         .Options(CheckboxOptions()
                      .Tooltip("Uses the pause menu of the 3DS game. This needs the 3DS mod file.")
                      .DefaultValue(true));
+    AddWidget(path, "3DS HUD", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.3DSHud")
+        .Options(CheckboxOptions()
+                     .Tooltip("Uses the hearts, buttons, counters and clock of the 3DS game. This needs the 3DS mod "
+                              "file. The HUD Editor and the Cosmetic Editor do not change this HUD.")
+                     .DefaultValue(true));
     AddWidget(path, "Authentic Logo", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.AuthenticLogo")
         .Options(CheckboxOptions().Tooltip("Hide the game version and build details and display the authentic "

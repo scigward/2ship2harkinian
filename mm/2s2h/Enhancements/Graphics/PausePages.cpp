@@ -86,22 +86,33 @@ static void DrawNumber(s32 number, f32 x, f32 y, Color color) {
 
 // Items and masks
 
-static void DrawAmmo(PlayState* play, s32 item, f32 x, f32 y, bool isRestricted) {
-    if (item == ITEM_NONE || gAmmoItems[SLOT(item)] == ITEM_NONE) {
-        return;
+bool GetAmmo(s32 item, s32* ammo, s32* most) {
+    if (item >= ITEM_BOW_FIRE && item <= ITEM_BOW_LIGHT) {
+        item = ITEM_BOW;
     }
-    s32 ammo = item == ITEM_PICTOGRAPH_BOX ? CHECK_QUEST_ITEM(QUEST_PICTOGRAPH) != 0 : AMMO(item);
-    s32 most = item == ITEM_BOW           ? CUR_CAPACITY(UPG_QUIVER)
-               : item == ITEM_DEKU_STICK  ? CUR_CAPACITY(UPG_DEKU_STICKS)
-               : item == ITEM_DEKU_NUT    ? CUR_CAPACITY(UPG_DEKU_NUTS)
-               : item == ITEM_MAGIC_BEANS ? 20
-               : item == ITEM_BOMB || item == ITEM_BOMBCHU ? CUR_CAPACITY(UPG_BOMB_BAG)
-                                                           : 1;
-    DrawNumber(ammo, x, y,
-               isRestricted   ? 0x646464FF
-               : ammo == 0    ? 0x828282FF
-               : ammo == most ? 0x78FF00FF
-                              : WHITE);
+    // Masks and swords have no place in the table
+    if (item > ITEM_BOW_LIGHT || SLOT(item) >= ITEM_NUM_SLOTS || gAmmoItems[SLOT(item)] == ITEM_NONE) {
+        return false;
+    }
+    *ammo = item == ITEM_PICTOGRAPH_BOX ? CHECK_QUEST_ITEM(QUEST_PICTOGRAPH) != 0 : AMMO(item);
+    *most = item == ITEM_BOW           ? CUR_CAPACITY(UPG_QUIVER)
+            : item == ITEM_DEKU_STICK  ? CUR_CAPACITY(UPG_DEKU_STICKS)
+            : item == ITEM_DEKU_NUT    ? CUR_CAPACITY(UPG_DEKU_NUTS)
+            : item == ITEM_MAGIC_BEANS ? 20
+            : item == ITEM_BOMB || item == ITEM_BOMBCHU ? CUR_CAPACITY(UPG_BOMB_BAG)
+                                                        : 1;
+    return true;
+}
+
+Color GetAmmoColor(s32 ammo, s32 most) {
+    return ammo == 0 ? 0x828282FF : ammo == most ? 0x78FF00FF : WHITE;
+}
+
+static void DrawAmmo(s32 item, f32 x, f32 y, bool isRestricted) {
+    s32 ammo, most;
+    if (GetAmmo(item, &ammo, &most)) {
+        DrawNumber(ammo, x, y, isRestricted ? 0x646464FF : GetAmmoColor(ammo, most));
+    }
 }
 
 static f32 CellX(s32 slot) {
@@ -129,7 +140,7 @@ static void DrawCells(PlayState* play, bool isMasks) {
         f32 x = CellX(slot), y = CellY(slot);
         DrawIcon(infos[item].icon, x, y, isRestricted ? 0x5A5A5AFF : WHITE);
         if (!isMasks) {
-            DrawAmmo(play, item, x, y, isRestricted);
+            DrawAmmo(item, x, y, isRestricted);
         }
     }
     for (s32 button = EQUIP_SLOT_C_LEFT; button <= EQUIP_SLOT_C_RIGHT; button++) {

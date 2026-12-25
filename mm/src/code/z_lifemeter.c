@@ -5,6 +5,7 @@
 #include "2s2h/BenGui/HudEditor.h"
 #include "2s2h/BenGui/CosmeticEditor.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
 s16 sHeartsPrimColors[3][3] = { { 255, 70, 50 }, { 255, 190, 0 }, { 100, 100, 255 } };
@@ -233,6 +234,10 @@ void LifeMeter_Draw(PlayState* play) {
     u32 curCombineModeSet = 0;
     TexturePtr temp = NULL;
     s32 ddCount = gSaveContext.save.saveInfo.inventory.defenseHearts - 1;
+
+    if (Hud3DS_DrawHearts(play)) {
+        return;
+    }
 
     OPEN_DISPS(gfxCtx);
 
