@@ -36,6 +36,7 @@
 #include "overlays/actors/ovl_En_Door/z_en_door.h"
 #include "assets/objects/gameplay_keep/gameplay_keep.h"
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -5354,11 +5355,13 @@ void EnInvadepoh_Romani_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList
     EnInvadepoh* this = (EnInvadepoh*)thisx;
 
     if (limbIndex == ROMANI_LIMB_LEFT_HAND) {
-        OPEN_DISPS(play->state.gfxCtx);
+        if (!NativeSkel_DrawPart(limbIndex, gRomaniBowDL, false)) {
+            OPEN_DISPS(play->state.gfxCtx);
 
-        gSPDisplayList(POLY_OPA_DISP++, gRomaniBowDL);
+            gSPDisplayList(POLY_OPA_DISP++, gRomaniBowDL);
 
-        CLOSE_DISPS(play->state.gfxCtx);
+            CLOSE_DISPS(play->state.gfxCtx);
+        }
     } else if (limbIndex == ROMANI_LIMB_HEAD) {
         Matrix_MultVec3f(&sFocusOffset, &this->actor.focus.pos);
     }

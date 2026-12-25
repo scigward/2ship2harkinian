@@ -5,6 +5,7 @@
  */
 
 #include "z_en_zog.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
@@ -1043,6 +1044,10 @@ void EnZog_PostLimbDrawOpa(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* r
         Matrix_MultVec3f(&D_80B959B8, &this->unk_2F0);
     }
 
+    if ((this->unk_30A & 2) && (limbIndex == OBJECT_ZOG_LIMB_10)) {
+        NativeSkel_DrawPart(limbIndex, object_zog_DL_0280A8, false); // the hand on the guitar
+    }
+
     if ((this->unk_30A & 2) && (limbIndex == OBJECT_ZOG_LIMB_11)) {
         OPEN_DISPS(play->state.gfxCtx);
 
@@ -1064,6 +1069,10 @@ void EnZog_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
 
     if (limbIndex == OBJECT_ZOG_LIMB_01) {
         Matrix_MultVec3f(&D_80B959C4, &this->unk_2F0);
+    }
+
+    if ((this->unk_30A & 2) && (limbIndex == OBJECT_ZOG_LIMB_10)) {
+        NativeSkel_DrawPart(limbIndex, object_zog_DL_0280A8, false); // the hand on the guitar
     }
 
     if ((this->unk_30A & 2) && (limbIndex == OBJECT_ZOG_LIMB_11)) {

@@ -5,6 +5,7 @@
 #include "overlays/actors/ovl_En_Elf/z_en_elf.h"
 #include "overlays/actors/ovl_En_Elforg/z_en_elforg.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 
@@ -123,8 +124,9 @@ void EnItem00_Init(Actor* thisx, PlayState* play) {
         case ITEM00_HEART_PIECE:
         case ITEM00_HEART_CONTAINER:
             this->unk150 = 0;
-            Actor_SetScale(thisx, 0.02f);
-            this->unk154 = 0.02f;
+            // The 3DS heart pieces are bigger
+            Actor_SetScale(thisx, (thisx->params == ITEM00_HEART_PIECE) && RoomMesh_HasOwnFloor() ? 0.03f : 0.02f);
+            this->unk154 = thisx->scale.x;
             shadowOffset = 650.0f;
             if (thisx->params == ITEM00_HEART_CONTAINER) {
                 sp30 = -1;

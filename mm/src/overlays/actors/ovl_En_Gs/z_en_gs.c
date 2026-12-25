@@ -11,6 +11,7 @@
 #include "objects/object_gs/object_gs.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS                                                                                  \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
@@ -962,7 +963,7 @@ void func_80999BC8(Actor* thisx, PlayState* play2) {
     }
 
     if (this->actor.params == ENGS_1) {
-        Actor_SetFocus(&this->actor, 34.5f);
+        Actor_SetFocus(&this->actor, RoomMesh_HasOwnFloor() ? 46.0f : 34.5f);
     } else {
         Actor_SetFocus(&this->actor, 23.0f);
     }

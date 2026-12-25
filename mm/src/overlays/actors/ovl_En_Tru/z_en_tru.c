@@ -5,6 +5,7 @@
  */
 
 #include "z_en_tru.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 
 #define FLAGS                                                                                  \
@@ -1271,6 +1272,9 @@ void EnTru_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
     EnTru* this = (EnTru*)thisx;
 
     if (limbIndex == KOUME_LIMB_RIGHT_HAND) {
+        if (this->unk_34E & 0x800) {
+            NativeSkel_DrawPart(limbIndex, gKoumeBottleDL, false); // the hand around the bottle
+        }
         func_80A86BAC(this, play);
     }
 }

@@ -5,6 +5,7 @@
  */
 
 #include "z_en_crow.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
 
 #define FLAGS \
@@ -127,6 +128,9 @@ void EnCrow_Init(Actor* thisx, PlayState* play) {
     EnCrow* this = (EnCrow*)thisx;
 
     Actor_ProcessInitChain(&this->actor, sInitChain);
+    if (RoomMesh_HasOwnFloor()) {
+        this->actor.lockOnArrowOffset = 500.0f;
+    }
     SkelAnime_InitFlex(play, &this->skelAnime, &gGuaySkel, &gGuayFlyAnim, this->jointTable, this->morphTable,
                        OBJECT_CROW_LIMB_MAX);
     Collider_InitAndSetJntSph(play, &this->collider, &this->actor, &sJntSphInit, this->colliderElements);

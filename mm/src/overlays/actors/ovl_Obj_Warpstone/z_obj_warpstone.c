@@ -8,6 +8,7 @@
 #include "objects/object_sek/object_sek.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
 
@@ -68,7 +69,7 @@ void ObjWarpstone_Init(Actor* thisx, PlayState* play) {
 
     Actor_ProcessInitChain(&this->dyna.actor, sInitChain);
     Collider_InitAndSetCylinder(play, &this->collider, &this->dyna.actor, &sCylinderInit);
-    Actor_SetFocus(&this->dyna.actor, 40.0f);
+    Actor_SetFocus(&this->dyna.actor, RoomMesh_HasOwnFloor() ? 70.0f : 40.0f);
 
     if (!GameInteractor_Should(VB_OWL_STATUE_BE_ACTIVE,
                                GET_OWL_STATUE_ACTIVATED(OBJ_WARPSTONE_GET_OWL_WARP_ID(&this->dyna.actor)),

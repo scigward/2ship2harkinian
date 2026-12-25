@@ -5,6 +5,7 @@
  */
 
 #include "z_en_ma4.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 
 #define FLAGS                                                                                  \
@@ -1089,7 +1090,7 @@ void EnMa4_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
     if (limbIndex == ROMANI_LIMB_HEAD) {
         Matrix_MultVec3f(&sp28, &this->actor.focus.pos);
     } else if (limbIndex == ROMANI_LIMB_LEFT_HAND) {
-        if (this->hasBow == true) {
+        if ((this->hasBow == true) && !NativeSkel_DrawPart(limbIndex, gRomaniBowDL, false)) {
             OPEN_DISPS(play->state.gfxCtx);
 
             gSPDisplayList(POLY_OPA_DISP++, gRomaniBowDL);

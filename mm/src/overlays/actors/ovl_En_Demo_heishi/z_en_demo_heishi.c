@@ -5,6 +5,7 @@
  */
 
 #include "z_en_demo_heishi.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
 
@@ -171,7 +172,7 @@ void EnDemoheishi_Update(Actor* thisx, PlayState* play) {
     Actor_SetScale(&this->actor, 0.01f);
     EnDemoheishi_SetHeadRotation(this);
 
-    Actor_SetFocus(&this->actor, 60.0f);
+    Actor_SetFocus(&this->actor, RoomMesh_HasOwnFloor() ? 50.2f : 60.0f);
     Math_SmoothStepToS(&this->headRotX, this->headRotXTarget, 1, 0xBB8, 0);
     Math_SmoothStepToS(&this->headRotY, this->headRotYTarget, 1, 0x3E8, 0);
     Collider_UpdateCylinder(&this->actor, &this->colliderCylinder);

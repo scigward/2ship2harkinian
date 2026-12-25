@@ -5,6 +5,7 @@
  */
 
 #include "z_obj_etcetera.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -331,6 +332,10 @@ void ObjEtcetera_Update(Actor* thisx, PlayState* play) {
     }
 
     this->actionFunc(this, play);
+    // The 3DS flower is not stretched to twice its height
+    if (RoomMesh_HasOwnFloor()) {
+        this->dyna.actor.scale.y = this->dyna.actor.scale.x;
+    }
     CollisionCheck_SetAC(play, &play->colChkCtx, &this->collider.base);
 }
 

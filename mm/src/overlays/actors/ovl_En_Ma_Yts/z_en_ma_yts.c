@@ -5,6 +5,7 @@
  */
 
 #include "z_en_ma_yts.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS                                                                           \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_FREEZE_EXCEPTION | \
@@ -563,7 +564,7 @@ void EnMaYts_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* ro
     if (limbIndex == ROMANI_LIMB_HEAD) {
         Matrix_MultZero(&this->actor.focus.pos);
     } else if (limbIndex == ROMANI_LIMB_LEFT_HAND) {
-        if (this->hasBow == true) {
+        if ((this->hasBow == true) && !NativeSkel_DrawPart(limbIndex, gRomaniBowDL, false)) {
             OPEN_DISPS(play->state.gfxCtx);
 
             gSPDisplayList(POLY_OPA_DISP++, gRomaniBowDL);

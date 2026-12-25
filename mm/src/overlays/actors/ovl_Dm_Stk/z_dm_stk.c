@@ -12,6 +12,7 @@
 #include "objects/object_stk2/object_stk2.h"
 #include "objects/object_stk3/object_stk3.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
@@ -1919,6 +1920,33 @@ s32 DmStk_OverrideLimbDrawOpa(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
     return false;
 }
 
+// The 3DS model has three left and three right hands, with the flute and the ocarina already in them
+static Gfx* DmStk_GetNativeHand(DmStk* this, PlayState* play, s32 isLeft) {
+    s32 inLostWoods = (play->sceneId == SCENE_LOST_WOODS) && (gSaveContext.sceneLayer == 1);
+
+    switch (this->handType) {
+        case SK_HAND_TYPE_HOLDING_LINK_MASK_AND_FLUTE:
+        case SK_HAND_TYPE_HOLDING_LINK_MASK:
+            return isLeft ? gSkullKidTwoFingersExtendedLeftHandDL : gSkullKidMaskHoldingRightHandDL;
+
+        case SK_HAND_TYPE_HOLDING_MAJORAS_MASK:
+            return isLeft ? gSkullKidTwoFingersExtendedLeftHandDL : gSkullKidRightHandDL;
+
+        case SK_HAND_TYPE_HOLDING_OCARINA:
+            if (inLostWoods) {
+                return isLeft ? gSkullKidTwoFingersExtendedLeftHandDL : gSkullKidOcarinaHoldingRightHandDL;
+            }
+            break;
+
+        case SK_HAND_TYPE_HOLDING_FLUTE:
+            return isLeft ? gSkullKidFluteHoldingLeftHandDL : gSkullKidRightHandDL;
+
+        default:
+            break;
+    }
+    return isLeft ? gSkullKidOpenLeftHandDL : gSkullKidRightHandDL;
+}
+
 void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot, Actor* thisx, Gfx** gfx) {
     s32 pad;
     s32 pad2;
@@ -1933,9 +1961,11 @@ void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
 
         if ((this->animIndex == SK_ANIM_LOOK_LEFT_LOOP) || (this->animIndex == SK_ANIM_LAUGH_LOOP) ||
             (this->animIndex == SK_ANIM_LAUGH_AFTER_SNIFF)) {
-            gSPDisplayList(POLY_OPA_DISP++, gSkullKidLaughingHeadDL);
-            gSPDisplayList(POLY_OPA_DISP++, gSkullKidLaughingEyesDL);
-        } else {
+            if (!NativeSkel_DrawPart(limbIndex, gSkullKidLaughingHeadDL, false)) {
+                gSPDisplayList(POLY_OPA_DISP++, gSkullKidLaughingHeadDL);
+                gSPDisplayList(POLY_OPA_DISP++, gSkullKidLaughingEyesDL);
+            }
+        } else if (!NativeSkel_DrawPart(limbIndex, gSkullKidNormalHeadDL, false)) {
             gSPDisplayList(POLY_OPA_DISP++, gSkullKidNormalHeadDL);
             gSPDisplayList(POLY_OPA_DISP++, gSkullKidNormalEyesDL);
         }
@@ -1989,6 +2019,7 @@ void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
         CLOSE_DISPS(play->state.gfxCtx);
 
     } else if (limbIndex == SKULL_KID_LIMB_RIGHT_HAND) {
+        s32 isNative = NativeSkel_DrawPart(limbIndex, DmStk_GetNativeHand(this, play, false), false);
 
         OPEN_DISPS(play->state.gfxCtx);
 
@@ -1998,19 +2029,25 @@ void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
 
         switch (this->handType) {
             case SK_HAND_TYPE_HOLDING_LINK_MASK_AND_FLUTE:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidUntexturedRightHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidUntexturedRightHandDL);
+                }
                 gSPDisplayList(POLY_OPA_DISP++, gSkullKidLinkMask2DL);
                 break;
 
             case SK_HAND_TYPE_HOLDING_LINK_MASK:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidMaskHoldingRightHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidMaskHoldingRightHandDL);
+                }
                 gSPDisplayList(POLY_OPA_DISP++, gSkullKidLinkMask3DL);
                 break;
 
             case SK_HAND_TYPE_HOLDING_OCARINA:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidOcarinaHoldingRightHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidOcarinaHoldingRightHandDL);
+                }
 
-                if ((play->sceneId == SCENE_LOST_WOODS) && (gSaveContext.sceneLayer == 1)) {
+                if (!isNative && (play->sceneId == SCENE_LOST_WOODS) && (gSaveContext.sceneLayer == 1)) {
                     gSPDisplayList(POLY_OPA_DISP++, gSkullKidOcarinaOfTimeDL);
                 }
                 break;
@@ -2031,6 +2068,7 @@ void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
         CLOSE_DISPS(play->state.gfxCtx);
 
     } else if (limbIndex == SKULL_KID_LIMB_LEFT_HAND) {
+        s32 isNative = NativeSkel_DrawPart(limbIndex, DmStk_GetNativeHand(this, play, true), false);
 
         OPEN_DISPS(play->state.gfxCtx);
 
@@ -2041,16 +2079,22 @@ void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
                 break;
 
             case SK_HAND_TYPE_HOLDING_LINK_MASK:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidUntexturedLeftHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidUntexturedLeftHandDL);
+                }
                 break;
 
             case SK_HAND_TYPE_HOLDING_MAJORAS_MASK:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidTwoFingersExtendedLeftHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidTwoFingersExtendedLeftHandDL);
+                }
                 gSPDisplayList(POLY_OPA_DISP++, gSkullKidMajorasMask2DL);
                 break;
 
             case SK_HAND_TYPE_HOLDING_OCARINA:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidTwoFingersExtendedLeftHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidTwoFingersExtendedLeftHandDL);
+                }
                 if (GameInteractor_Should(VB_DRAW_OCARINA_IN_STK_HAND,
                                           (play->sceneId != SCENE_LOST_WOODS) || (gSaveContext.sceneLayer != 1),
                                           this)) {
@@ -2059,16 +2103,20 @@ void DmStk_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
                 break;
 
             case SK_HAND_TYPE_JUGGLING_OR_DROPPING_OCARINA:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidTwoFingersExtendedLeftHandDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidTwoFingersExtendedLeftHandDL);
+                }
                 break;
 
             case SK_HAND_TYPE_HOLDING_FLUTE:
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidFluteHoldingLeftHandDL);
-                gSPDisplayList(POLY_OPA_DISP++, gSkullKidFluteDL);
+                if (!isNative) {
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidFluteHoldingLeftHandDL);
+                    gSPDisplayList(POLY_OPA_DISP++, gSkullKidFluteDL);
+                }
                 break;
 
             case SK_HAND_TYPE_DEFAULT:
-                if (this->alpha == 255) {
+                if ((this->alpha == 255) && !isNative) {
                     gSPDisplayList(POLY_OPA_DISP++, gSkullKidOpenLeftHandDL);
                 }
                 break;
