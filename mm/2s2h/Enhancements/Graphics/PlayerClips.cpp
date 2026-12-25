@@ -141,6 +141,22 @@ void PlayerClips_LoadFrame(PlayState* play, const char* animation, const Vec3s* 
     }
 }
 
+s32 PlayerClips_Blend(s32 count, Vec3s* out, const Vec3s* from, const Vec3s* to, f32 weight) {
+    Player* player = count == PLAYER_LIMB_MAX && gPlayState != nullptr ? FindOwner(gPlayState, out) : nullptr;
+
+    if (player == nullptr || LoadClips(player) == nullptr) {
+        return false;
+    }
+    // The first entry is a position
+    out->x = from->x + (s16)((to->x - from->x) * weight);
+    out->y = from->y + (s16)((to->y - from->y) * weight);
+    out->z = from->z + (s16)((to->z - from->z) * weight);
+    for (s32 i = 1; i < count; i++) {
+        NativeSkel_BlendRot(&out[i], &from[i], &to[i], weight);
+    }
+    return true;
+}
+
 f32 PlayerClips_GetLift(Actor* actor) {
     const PlayerClips* clips = LoadClips((Player*)actor);
     return clips != nullptr ? clips->base->lift : 0.0f;

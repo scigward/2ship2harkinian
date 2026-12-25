@@ -1117,6 +1117,10 @@ void SkelAnime_InterpFrameTable(s32 limbCount, Vec3s* dst, Vec3s* start, Vec3s* 
     s16 diff;
     s16 base;
 
+    if (weight < 1.0f && PlayerClips_Blend(limbCount, dst, start, target, weight)) {
+        return;
+    }
+
     if (weight < 1.0f) {
         for (i = 0; i < limbCount; i++, dst++, start++, target++) {
             base = start->x;

@@ -6,6 +6,7 @@
 #include <math.h>
 
 #include "FrameInterpolation.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "2s2h/BenPort.h"
 #include <sys_matrix.h>
 #include <z64skin_matrix.h>
@@ -272,6 +273,15 @@ struct InterpolateCtx {
         res->z = interpolate_angle(o->z, n->z);
     }
 
+    // One turn can have two very different sets of angles
+    void interpolate_rotation(Vec3s* res, Vec3s* o, Vec3s* n) {
+        if (ABS((s16)(n->x - o->x)) < 0x1000 && ABS((s16)(n->y - o->y)) < 0x1000 && ABS((s16)(n->z - o->z)) < 0x1000) {
+            interpolate_angles(res, o, n);
+        } else {
+            NativeSkel_BlendRot(res, o, n, step);
+        }
+    }
+
     void interpolate_branch(Path* old_path, Path* new_path) {
         const bool self_paired = old_path == new_path;
 
@@ -361,8 +371,8 @@ struct InterpolateCtx {
                         case Op::MatrixTranslateRotateZYX:
                             lerp_vec3f(&tmp_vec3f, &old_op.matrix_translate_rotate_zyx.translation,
                                        &new_op.matrix_translate_rotate_zyx.translation);
-                            interpolate_angles(&tmp_vec3s, &old_op.matrix_translate_rotate_zyx.rotation,
-                                               &new_op.matrix_translate_rotate_zyx.rotation);
+                            interpolate_rotation(&tmp_vec3s, &old_op.matrix_translate_rotate_zyx.rotation,
+                                                 &new_op.matrix_translate_rotate_zyx.rotation);
                             Matrix_TranslateRotateZYX(&tmp_vec3f, &tmp_vec3s);
                             break;
 

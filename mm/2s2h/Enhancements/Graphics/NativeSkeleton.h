@@ -21,11 +21,15 @@ void NativeSkel_End(PlayState* play, Gfx** gfx);
 s32 NativeSkel_BeginSkin(PlayState* play, Skin* skin, s32 setTranslation);
 void NativeSkel_EndSkin(PlayState* play, Gfx** gfx);
 
+// The shortest turn between two ZYX rotations. Blending angle by angle can swing the long way around
+void NativeSkel_BlendRot(Vec3s* out, const Vec3s* from, const Vec3s* to, f32 weight);
+
 // mm3d: the 3DS animations of Link, his forms and Kafei
 typedef struct {
     f32 thigh, shin, floorOffset;
 } PlayerLegs;
 void PlayerClips_LoadFrame(PlayState* play, const char* animation, const Vec3s* n64Data, s32 frame, Vec3s* frameTable);
+s32 PlayerClips_Blend(s32 count, Vec3s* out, const Vec3s* from, const Vec3s* to, f32 weight);
 f32 PlayerClips_GetLift(Actor* actor); // how much higher the 3DS body stands
 const PlayerLegs* PlayerClips_GetLegs(Actor* actor);
 void** PlayerClips_GetSkeleton(Actor* actor, void** skeleton); // the same limbs on the joints of the 3DS body

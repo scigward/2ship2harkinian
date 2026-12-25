@@ -148,6 +148,26 @@ static MtxF JointMtx(const NativeJoint& joint) {
     return m;
 }
 
+static NativeJoint RotJoint(const Vec3s& rot) {
+    f32 x = BINANG_TO_RAD(rot.x) * 0.5f, y = BINANG_TO_RAD(rot.y) * 0.5f, z = BINANG_TO_RAD(rot.z) * 0.5f;
+    f32 sx = sinf(x), cx = cosf(x), sy = sinf(y), cy = cosf(y), sz = sinf(z), cz = cosf(z);
+    return { { sx * cy * cz - cx * sy * sz, cx * sy * cz + sx * cy * sz, cx * cy * sz - sx * sy * cz,
+               cx * cy * cz + sx * sy * sz } };
+}
+
+void NativeSkel_BlendRot(Vec3s* out, const Vec3s* from, const Vec3s* to, f32 weight) {
+    if (from->x == to->x && from->y == to->y && from->z == to->z) {
+        *out = *to;
+        return;
+    }
+    NativeJoint joint = RotJoint(*from);
+    Blend(joint, RotJoint(*to), weight);
+    MtxF m = JointMtx(joint);
+    out->x = RAD_TO_BINANG(atan2f(m.zy, m.zz));
+    out->y = RAD_TO_BINANG(asinf(CLAMP(-m.zx, -1.0f, 1.0f)));
+    out->z = RAD_TO_BINANG(atan2f(m.yx, m.xx));
+}
+
 static MtxF Mult(MtxF a, MtxF b) {
     MtxF out;
     SkinMatrix_MtxFMtxFMult(&a, &b, &out);
