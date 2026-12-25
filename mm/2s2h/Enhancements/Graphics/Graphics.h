@@ -47,6 +47,26 @@ bool Hud3DS_DrawClock(PlayState* play, s32 alpha);
 bool Hud3DS_DrawMinigame(PlayState* play);
 bool Hud3DS_DrawTimerIcon(PlayState* play, s32 timer);
 bool Hud3DS_DrawTimerDigits(PlayState* play, s32 timer, const s16* digits, s32 count, u32 color);
+// The 3DS message box. The other functions work only while it is on
+bool TextBox3DS_IsOn(PlayState* play);
+// True while a box covers the lower part of the screen
+bool TextBox3DS_IsLow(PlayState* play);
+Gfx* TextBox3DS_DrawBox(PlayState* play, Gfx* gfx);
+Gfx* TextBox3DS_DrawItem(MessageContext* msgCtx, Gfx* gfx);
+Gfx* TextBox3DS_DrawCross(MessageContext* msgCtx, Gfx* gfx);
+// The numbers that the player enters, and the light behind the current one
+bool TextBox3DS_IsInput(MessageContext* msgCtx, s16 pos);
+Gfx* TextBox3DS_DrawDigit(MessageContext* msgCtx, Gfx* gfx, u8 character);
+Gfx* TextBox3DS_DrawInput(MessageContext* msgCtx, Gfx* gfx);
+Gfx* TextBox3DS_DrawEndIcon(PlayState* play, Gfx* gfx);
+Gfx* TextBox3DS_DrawChoice(PlayState* play, Gfx* gfx, s32 count);
+void TextBox3DS_SetEndIcon(u16 icon);
+s16 TextBox3DS_GetTextX(MessageContext* msgCtx, s16 line);
+s16 TextBox3DS_GetTextY(MessageContext* msgCtx);
+s16 TextBox3DS_GetWidth(u8 character);
+s16 TextBox3DS_GetShift(u8 character);
+s16 TextBox3DS_GetNoteY(s16 y);
+Color_RGB8 TextBox3DS_GetColor(u8 code);
 
 #ifdef __cplusplus
 };

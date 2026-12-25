@@ -1,5 +1,6 @@
 #include "global.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "assets/interface/nes_font_static/nes_font_static.h"
 #include "assets/interface/message_static/message_static.h"
 #include <string.h>
@@ -191,6 +192,7 @@ void Font_LoadCharNES(PlayState* play, u8 codePointIndex, s32 offset) {
 }
 
 void Font_LoadMessageBoxEndIcon(Font* font, u16 icon) {
+    TextBox3DS_SetEndIcon(icon);
     // #region 2S2H [Port]
     // DmaMgr_SendRequest0(&font->iconBuf,
     //                     SEGMENT_ROM_START_OFFSET(message_static, 5 * 0x1000 + icon * FONT_CHAR_TEX_SIZE),

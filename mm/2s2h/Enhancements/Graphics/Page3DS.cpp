@@ -109,6 +109,19 @@ void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, C
     gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sheetW * 2, sheetH * 2);
 }
 
+f32 PageX(f32 x) {
+    return PAGE_W / 2 + (x - SCREEN_WIDTH / 2) * gPageHeight / SCREEN_HEIGHT;
+}
+
+void Put(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {
+    f32 scale = gPageHeight / SCREEN_HEIGHT;
+    Quad(sheet, PageX(x), y * scale, w * scale, h * scale, u, v, du, dv, color);
+}
+
+void PutMiddle(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {
+    Put(sheet, x - w / 2, y - h / 2, w, h, u, v, du, dv, color);
+}
+
 void Fill(f32 x, f32 y, f32 w, f32 h, Color color) {
     Quad(SCHEDULE, x, y, w, h, 503, 243, 0, 0, color);
 }

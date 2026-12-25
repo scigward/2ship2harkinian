@@ -9,6 +9,7 @@
 #include "z64save.h"
 #include "BenPort.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "assets/archives/schedule_dma_static/schedule_dma_static_yar.h"
 #include "assets/archives/icon_item_static/icon_item_static_yar.h"
 #include "assets/archives/icon_item_24_static/icon_item_24_static_yar.h"
@@ -374,6 +375,11 @@ void Message_DrawTextboxIcon(PlayState* play, Gfx** gfxP, s16 x, s16 y) {
     s16 envB;
     u8* iconTexture = msgCtx->font.iconBuf;
 
+    if (TextBox3DS_IsOn(play)) {
+        *gfxP = TextBox3DS_DrawEndIcon(play, *gfxP);
+        return;
+    }
+
     gfx = *gfxP;
 
     if (!msgCtx->textIsCredits) {
@@ -477,6 +483,11 @@ void func_80147F18(PlayState* play, Gfx** gfxP, s16 arg2, s16 arg3) {
     s16 envG;
     s16 envB;
 
+    if (TextBox3DS_IsOn(play)) {
+        *gfxP = TextBox3DS_DrawInput(msgCtx, *gfxP);
+        return;
+    }
+
     gfx = *gfxP;
 
     if (!msgCtx->textIsCredits) {
@@ -574,6 +585,11 @@ void func_80148558(PlayState* play, Gfx** gfxP, s16 arg2, s16 arg3) {
     s16 envR;
     s16 envG;
     s16 envB;
+
+    if (TextBox3DS_IsOn(play)) {
+        *gfxP = TextBox3DS_DrawInput(msgCtx, *gfxP);
+        return;
+    }
 
     gfx = *gfxP;
 
@@ -675,6 +691,11 @@ void Message_HandleChoiceSelection(PlayState* play, u8 numChoices) {
 
 void func_80148CBC(PlayState* play, Gfx** gfxP, u8 arg2) {
     MessageContext* msgCtx = &play->msgCtx;
+
+    if (TextBox3DS_IsOn(play)) {
+        *gfxP = TextBox3DS_DrawChoice(play, *gfxP, arg2 + 1);
+        return;
+    }
 
     msgCtx->textPosX = 48;
     if (arg2 == 1) {
@@ -914,8 +935,9 @@ void Message_DrawTextChar(PlayState* play, TexturePtr texture, Gfx** gfxP) {
     gDPLoadTextureBlock_4b(gfx++, texture, G_IM_FMT_I, 16, 16, 0, G_TX_NOMIRROR | G_TX_CLAMP,
                            G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
-    if ((msgCtx->textBoxType != TEXTBOX_TYPE_5) && (msgCtx->textBoxType != TEXTBOX_TYPE_D) &&
-        !play->pauseCtx.bombersNotebookOpen) {
+    if (((msgCtx->textBoxType != TEXTBOX_TYPE_5) && (msgCtx->textBoxType != TEXTBOX_TYPE_D) &&
+         !play->pauseCtx.bombersNotebookOpen) ||
+        TextBox3DS_IsOn(play)) {
         gDPSetPrimColor(gfx++, 0, 0, 0, 0, 0, msgCtx->textColorAlpha);
         gSPTextureRectangle(gfx++, (x + 1) << 2, (y + 1) << 2, (x + sCharTexSize + 1) << 2, (y + sCharTexSize + 1) << 2,
                             G_TX_RENDERTILE, 0, 0, sCharTexScale, sCharTexScale);
@@ -948,6 +970,10 @@ void Message_GrowTextbox(PlayState* play) {
         msgCtx->textboxY = msgCtx->textboxYTarget + ((64 - sTextboxHeight) / 2);
         msgCtx->textboxColorAlphaCurrent += msgCtx->textboxColorAlphaTarget / 8;
         msgCtx->stateTimer++;
+        // The 3DS box opens faster
+        if ((msgCtx->stateTimer == 3) && TextBox3DS_IsOn(play)) {
+            msgCtx->stateTimer = 8;
+        }
     } else {
         msgCtx->stateTimer = 8;
         sTextboxWidth = 512;
@@ -1080,6 +1106,11 @@ void Message_DrawItemIcon(PlayState* play, Gfx** gfxP) {
 
     if (msgCtx->msgMode == MSGMODE_TEXT_DISPLAYING) {
         Audio_PlaySfx(NA_SE_NONE);
+    }
+
+    if (TextBox3DS_IsOn(play)) {
+        *gfxP = TextBox3DS_DrawItem(msgCtx, gfx);
+        return;
     }
 
     gDPPipeSync(gfx++);
@@ -2194,6 +2225,10 @@ void Message_DecodeHeader(PlayState* play) {
         msgCtx->unk12074 |= font->msgBuf.schar[++msgCtx->msgBufPos];
 
         msgCtx->msgBufPos++;
+        // The 3DS game has no pictures for the items after the keys
+        if ((msgCtx->itemId > ITEM_KEY_SMALL) && (msgCtx->itemId < ITEM_B8) && TextBox3DS_IsOn(play)) {
+            msgCtx->itemId = 0xFE;
+        }
         if (msgCtx->itemId != 0xFE) {
             Message_LoadItemIcon(play, msgCtx->itemId, msgCtx->textboxY + 10);
         }
@@ -3453,6 +3488,14 @@ void Message_OpenText(PlayState* play, u16 textId) {
         msgCtx->textColorAlpha = 0;
     }
 
+    if (TextBox3DS_IsOn(play)) {
+        msgCtx->textCharScale = 1.0f;
+        msgCtx->unk11FFC = 17;
+        msgCtx->unk120CE = msgCtx->unk120D0 = msgCtx->unk120D2 = 0xFF;
+        sCharTexSize = 16;
+        sCharTexScale = 1 << 10;
+    }
+
     if (textId == 0x1467) {
         Message_BombersNotebookQueueEvent(play, BOMBERS_NOTEBOOK_EVENT_MET_KAFEI);
     }
@@ -3926,6 +3969,11 @@ void Message_DrawTextBox(PlayState* play, Gfx** gfxP) {
     MessageContext* msgCtx = &play->msgCtx;
     Gfx* gfx = *gfxP;
 
+    if (TextBox3DS_IsOn(play)) {
+        *gfxP = TextBox3DS_DrawBox(play, gfx);
+        return;
+    }
+
     gDPPipeSync(gfx++);
 
     if (((u32)msgCtx->textBoxType == TEXTBOX_TYPE_0) || (msgCtx->textBoxType == TEXTBOX_TYPE_2) ||
@@ -4217,6 +4265,20 @@ void Message_DrawOcarinaButtons(PlayState* play, Gfx** gfxP) {
     Gfx* gfx = *gfxP;
     u16 i;
     u16 notePosX;
+    u16 noteX = 98;
+    u16 noteStep = 18;
+    s16 noteY[5];
+
+    for (i = 0; i < ARRAY_COUNT(noteY); i++) {
+        noteY[i] = msgCtx->ocarinaButtonsPosY[i];
+    }
+    if (TextBox3DS_IsOn(play)) {
+        noteX = 79;
+        noteStep = 22;
+        for (i = 0; i < ARRAY_COUNT(noteY); i++) {
+            noteY[i] = TextBox3DS_GetNoteY(noteY[i]);
+        }
+    }
 
     if ((play->msgCtx.msgMode >= MSGMODE_OCARINA_PLAYING) && (msgCtx->msgMode <= MSGMODE_40)) {
         if ((msgCtx->ocarinaAction != OCARINA_ACTION_FREE_PLAY) &&
@@ -4245,7 +4307,7 @@ void Message_DrawOcarinaButtons(PlayState* play, Gfx** gfxP) {
                     }
                     sOcarinaButtonStepR = gOcarinaSongButtons[sOcarinaButtonStepG].numButtons;
 
-                    for (notePosX = 98, i = 0; i < sOcarinaButtonStepR; notePosX += 18, i++) {
+                    for (notePosX = noteX, i = 0; i < sOcarinaButtonStepR; notePosX += noteStep, i++) {
                         gDPPipeSync(gfx++);
                         gDPSetPrimColor(gfx++, 0, 0, 150, 150, 150, 150);
                         gDPSetEnvColor(gfx++, 10, 10, 10, 0);
@@ -4257,9 +4319,9 @@ void Message_DrawOcarinaButtons(PlayState* play, Gfx** gfxP) {
 
                         gSPTextureRectangle(
                             gfx++, notePosX << 2,
-                            msgCtx->ocarinaButtonsPosY[gOcarinaSongButtons[sOcarinaButtonStepG].buttonIndex[i]] << 2,
+                            noteY[gOcarinaSongButtons[sOcarinaButtonStepG].buttonIndex[i]] << 2,
                             (notePosX + 16) << 2,
-                            (msgCtx->ocarinaButtonsPosY[gOcarinaSongButtons[sOcarinaButtonStepG].buttonIndex[i]] + 16)
+                            (noteY[gOcarinaSongButtons[sOcarinaButtonStepG].buttonIndex[i]] + 16)
                                 << 2,
                             G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
                     }
@@ -4267,7 +4329,7 @@ void Message_DrawOcarinaButtons(PlayState* play, Gfx** gfxP) {
             }
 
             if (msgCtx->msgMode != MSGMODE_SCARECROW_LONG_RECORDING_START) {
-                for (notePosX = 98, i = 0; i < 8; notePosX += 18, i++) {
+                for (notePosX = noteX, i = 0; i < 8; notePosX += noteStep, i++) {
                     if (sOcarinaButtonIndexBuf[i] == OCARINA_BTN_INVALID) {
                         break;
                     }
@@ -4295,8 +4357,8 @@ void Message_DrawOcarinaButtons(PlayState* play, Gfx** gfxP) {
                                         G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
 
                     gSPTextureRectangle(
-                        gfx++, notePosX << 2, msgCtx->ocarinaButtonsPosY[sOcarinaButtonIndexBuf[i]] << 2,
-                        (notePosX + 16) << 2, (msgCtx->ocarinaButtonsPosY[sOcarinaButtonIndexBuf[i]] + 16) << 2,
+                        gfx++, notePosX << 2, noteY[sOcarinaButtonIndexBuf[i]] << 2,
+                        (notePosX + 16) << 2, (noteY[sOcarinaButtonIndexBuf[i]] + 16) << 2,
                         G_TX_RENDERTILE, 0, 0, 1 << 10, 1 << 10);
                 }
             }
@@ -4434,7 +4496,8 @@ void Message_DrawMain(PlayState* play, Gfx** gfxP) {
                     (msgCtx->msgMode != MSGMODE_3A) && (msgCtx->msgMode != MSGMODE_3D) &&
                     (msgCtx->msgMode != MSGMODE_40) &&
                     (((msgCtx->msgMode >= MSGMODE_TEXT_BOX_GROWING) && (msgCtx->msgMode <= MSGMODE_TEXT_DONE)) ||
-                     ((msgCtx->msgMode >= MSGMODE_NEW_CYCLE_0) && (msgCtx->msgMode <= MSGMODE_OWL_SAVE_2))) &&
+                     ((msgCtx->msgMode >= MSGMODE_NEW_CYCLE_0) && (msgCtx->msgMode <= MSGMODE_OWL_SAVE_2)) ||
+                     ((msgCtx->msgMode == MSGMODE_TEXT_CLOSING) && TextBox3DS_IsOn(play))) &&
                     (D_801CFC78[msgCtx->textBoxType] != 0xE)) {
                     if (GameInteractor_Should(VB_DRAW_OCARINA_STAFF, true)) {
                         Message_DrawTextBox(play, &gfx);

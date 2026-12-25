@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <libultraship/bridge/consolevariablebridge.h>
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 f32 sNESFontWidths[160] = {
     8.0f,  8.0f,  6.0f,  9.0f,  9.0f,  14.0f, 12.0f, 3.0f,  7.0f,  7.0f,  7.0f,  9.0f,  4.0f,  6.0f,  4.0f,  9.0f,
@@ -442,8 +443,9 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
     s16 prevR;
     s16 prevG;
     s16 prevB;
+    bool is3DS = TextBox3DS_IsOn(play);
 
-    msgCtx->textPosX = msgCtx->unk11F1A[0] + msgCtx->unk11FF8;
+    msgCtx->textPosX = is3DS ? TextBox3DS_GetTextX(msgCtx, 0) : msgCtx->unk11F1A[0] + msgCtx->unk11FF8;
     msgCtx->textPosY = msgCtx->unk11FFA;
 
     sp130 = 0;
@@ -468,7 +470,7 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
 
         switch ((u8)character) {
             case MESSAGE_COLOR_DEFAULT:
-                if (play->pauseCtx.bombersNotebookOpen || (msgCtx->textBoxType == TEXTBOX_TYPE_D)) {
+                if (play->pauseCtx.bombersNotebookOpen || ((msgCtx->textBoxType == TEXTBOX_TYPE_D) && !is3DS)) {
                     msgCtx->textColorR = msgCtx->textColorG = msgCtx->textColorB = 0;
                 } else if (msgCtx->textBoxType == TEXTBOX_TYPE_5) {
                     msgCtx->textColorR = msgCtx->textColorG = msgCtx->textColorB = 0;
@@ -525,6 +527,12 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
                         msgCtx->textColorB = D_801D07DC[(s16)((u8)character - 1)].b + msgCtx->unk120D4;
                     }
 
+                } else if (is3DS) {
+                    Color_RGB8 color = TextBox3DS_GetColor(character);
+
+                    msgCtx->textColorR = color.r;
+                    msgCtx->textColorG = color.g;
+                    msgCtx->textColorB = color.b;
                 } else if (play->pauseCtx.bombersNotebookOpen) {
                     msgCtx->textColorR = sColorsBombersNotebookNES[(s16)((u8)character - 1)].r;
                     msgCtx->textColorG = sColorsBombersNotebookNES[(s16)((u8)character - 1)].g;
@@ -550,7 +558,12 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
                 break;
 
             case ' ':
-                msgCtx->textPosX += 6;
+                msgCtx->textPosX += is3DS ? TextBox3DS_GetWidth(' ') : 6;
+                break;
+
+            case MESSAGE_SHIFT:
+                // Only the 3DS box keeps this code, see TextBox3DS_GetTextX
+                i++;
                 break;
 
             case MESSAGE_NEWLINE:
@@ -560,7 +573,9 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
                 sp130++;
 
                 msgCtx->textPosX = msgCtx->unk11F1A[sp130] + msgCtx->unk11FF8;
-                if (msgCtx->choiceNum == 1) {
+                if (is3DS) {
+                    msgCtx->textPosX = TextBox3DS_GetTextX(msgCtx, sp130);
+                } else if (msgCtx->choiceNum == 1) {
                     if (!play->pauseCtx.bombersNotebookOpen) {
                         msgCtx->textPosX += 16;
                     } else {
@@ -726,6 +741,11 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
 
                 if (msgCtx->msgMode == MSGMODE_TEXT_DISPLAYING) {
                     Audio_PlaySfx(NA_SE_NONE);
+                }
+
+                if (is3DS) {
+                    gfx = TextBox3DS_DrawCross(msgCtx, gfx);
+                    break;
                 }
 
                 gDPPipeSync(gfx++);
@@ -917,7 +937,14 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
                     Audio_PlaySfx(NA_SE_NONE);
                 }
 
-                if (((u8)character >= MESSAGE_BTN_A) && ((u8)character <= MESSAGE_CONTROL_PAD)) {
+                bool is3DSDigit = is3DS && TextBox3DS_IsInput(msgCtx, i);
+                if (is3DS && !is3DSDigit) {
+                    msgCtx->textPosX += TextBox3DS_GetShift(character);
+                }
+
+                if (is3DSDigit) {
+                    gfx = TextBox3DS_DrawDigit(msgCtx, gfx, character);
+                } else if (((u8)character >= MESSAGE_BTN_A) && ((u8)character <= MESSAGE_CONTROL_PAD)) {
                     prevR = msgCtx->textColorR;
                     prevG = msgCtx->textColorG;
                     prevB = msgCtx->textColorB;
@@ -975,6 +1002,8 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
                             ((msgCtx->textboxEndType == TEXTBOX_ENDTYPE_INPUT_DOGGY_RACETRACK_BET) &&
                              (i >= msgCtx->unk120C0) && ((msgCtx->unk120C0 + 1) >= i))) {
                             msgCtx->textPosX += (s32)(16.0f * msgCtx->textCharScale);
+                        } else if (is3DS) {
+                            msgCtx->textPosX += TextBox3DS_GetWidth(character) - TextBox3DS_GetShift(character);
                         } else {
                             msgCtx->textPosX += (s32)(sNESFontWidths[(u8)character - ' '] * msgCtx->textCharScale);
                         }
@@ -1123,6 +1152,9 @@ void Message_DecodeNES(PlayState* play) {
 
             msgCtx->decodedTextLen = decodedBufPos;
             msgCtx->unk120D8 = numLines;
+            if (TextBox3DS_IsOn(play)) {
+                msgCtx->unk11FFA = TextBox3DS_GetTextY(msgCtx);
+            }
             if (msgCtx->textboxSkipped || (msgCtx->textBoxType == TEXTBOX_TYPE_1) ||
                 (msgCtx->textBoxType == TEXTBOX_TYPE_3) || (msgCtx->textBoxType == TEXTBOX_TYPE_6) ||
                 (msgCtx->textBoxType == TEXTBOX_TYPE_8) || (msgCtx->textBoxType == TEXTBOX_TYPE_9) ||
@@ -1950,9 +1982,12 @@ void Message_DecodeNES(PlayState* play) {
                 }
             }
             decodedBufPos--;
+        } else if ((curChar == MESSAGE_SHIFT) && TextBox3DS_IsOn(play)) {
+            msgCtx->decodedBuffer.schar[++decodedBufPos] = font->msgBuf.schar[++msgCtx->msgBufPos];
         } else if (curChar == MESSAGE_SHIFT) {
             decodedBufPos--;
-            for (i = 0; i < font->msgBuf.schar[msgCtx->msgBufPos + 1]; i++) {
+            // The upper two bits are for the 3DS box
+            for (i = 0; i < (font->msgBuf.schar[msgCtx->msgBufPos + 1] & 0x3F); i++) {
                 msgCtx->decodedBuffer.schar[++decodedBufPos] = ' ';
                 spA4 += 6.0f;
             }

@@ -1430,6 +1430,11 @@ void BenMenu::AddEnhancements() {
         .Options(CheckboxOptions()
                      .Tooltip("Puts the hint stone of the 3DS game in the Clock Tower. This needs the 3DS mod file.")
                      .DefaultValue(true));
+    AddWidget(path, "3DS Text Box", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.3DSTextBox")
+        .Options(CheckboxOptions()
+                     .Tooltip("Shows messages in the text box of the 3DS game. This needs the 3DS mod file.")
+                     .DefaultValue(true));
     AddWidget(path, "3DS HUD", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.3DSHud")
         .Options(CheckboxOptions()

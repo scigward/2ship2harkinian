@@ -40,19 +40,6 @@ static void End(PlayState* play) {
     Gfx_SetupDL39_Overlay(play->state.gfxCtx);
 }
 
-static f32 PageX(f32 x) {
-    return PAGE_W / 2 + (x - SCREEN_WIDTH / 2) * sScale;
-}
-
-static void Put(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE) {
-    Quad(sheet, PageX(x), y * sScale, w * sScale, h * sScale, u, v, du, dv, color);
-}
-
-// x and y are the middle
-static void PutMiddle(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE) {
-    Put(sheet, x - w / 2, y - h / 2, w, h, u, v, du, dv, color);
-}
-
 extern "C" bool Hud3DS_DrawHearts(PlayState* play) {
     if (!IsOn()) {
         return false;
@@ -137,15 +124,17 @@ extern "C" bool Hud3DS_DrawCounters(PlayState* play) {
             break;
     }
 
+    // The 3DS game has its rupees on the lower screen, so they never stand behind a message
+    f32 up = TextBox3DS_IsLow(play) ? 72 : 0;
     Begin(play, play->interfaceCtx.magicAlpha);
-    Put(HUD, 25, 206, 16, 16, 456, sRupeeV[GET_CUR_UPG_VALUE(UPG_WALLET)], 18, 18);
-    PutNumber(rupees, GET_CUR_UPG_VALUE(UPG_WALLET) == 0 ? 2 : 3, 42, 204.5f,
+    Put(HUD, 25, 206 - up, 16, 16, 456, sRupeeV[GET_CUR_UPG_VALUE(UPG_WALLET)], 18, 18);
+    PutNumber(rupees, GET_CUR_UPG_VALUE(UPG_WALLET) == 0 ? 2 : 3, 42, 204.5f - up,
               rupees == CUR_CAPACITY(UPG_WALLET) ? 0x00FF00FF
               : rupees == 0                      ? 0x808080FF
                                                  : WHITE);
     if (count >= 0) {
-        Put(HUD, 22, 184, 20, 20, iconU, 96, 24, 24);
-        PutNumber(count, count >= 10 ? 2 : 1, 42, 186, WHITE);
+        Put(HUD, 22, 184 - up, 20, 20, iconU, 96, 24, 24);
+        PutNumber(count, count >= 10 ? 2 : 1, 42, 186 - up, WHITE);
     }
     End(play);
     return true;

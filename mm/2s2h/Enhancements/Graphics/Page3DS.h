@@ -62,7 +62,8 @@ enum {
     PART_TEXT,
     PART_ITEMS,
     PART_HINTS,
-    PART_HINT_WORDS
+    PART_HINT_WORDS,
+    PART_FONT
 };
 
 // The page is this large in 3DS pixels. A window that is wider or higher shows more at the edges
@@ -77,6 +78,10 @@ f32 BeginPage(Gfx* gfx, s32 alpha = 255);
 Gfx* EndPage();
 
 void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
+// The same with a place on the N64 screen of 320 x 240. PutMiddle takes the middle of the picture
+f32 PageX(f32 x);
+void Put(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
+void PutMiddle(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
 void Fill(f32 x, f32 y, f32 w, f32 h, Color color);
 void DrawGroup(s32 group, f32 x, f32 y, Color tint = WHITE, f32 shiftU = 0, f32 shiftV = 0);
 void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE, f32 size = 42);
