@@ -1415,6 +1415,11 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "3D Item Drops", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.3DItemDrops")
         .Options(CheckboxOptions().Tooltip("Makes item drops 3D"));
+    AddWidget(path, "3DS Bombers' Notebook", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.3DSNotebook")
+        .Options(CheckboxOptions()
+                     .Tooltip("Uses the event notes and the schedule of the 3DS game. This needs the 3DS mod file.")
+                     .DefaultValue(true));
     AddWidget(path, "Authentic Logo", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.AuthenticLogo")
         .Options(CheckboxOptions().Tooltip("Hide the game version and build details and display the authentic "

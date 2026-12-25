@@ -405,6 +405,7 @@ typedef struct ShipSaveInfo {
     char commitHash[8];
     RandoSaveInfo rando;
     u8 bombArrowsEquipped;
+    u8 notebook[214]; // Marks for the 122 entries, 28 people and 64 quests of the 3DS notebook
 } ShipSaveInfo;
 // #endregion
 

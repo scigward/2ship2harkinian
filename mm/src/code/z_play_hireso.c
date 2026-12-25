@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define BOMBERS_NOTEBOOK_ENTRY_SIZE 3
 #define BOMBERS_NOTEBOOK_ENTRY_MAX 10
@@ -1071,6 +1072,10 @@ void BombersNotebook_Draw(BombersNotebook* this, GraphicsContext* gfxCtx) {
     Gfx* gfx;
     s32 pad[2];
 
+    if (Notebook3DS_Draw(gfxCtx)) {
+        return;
+    }
+
     func_8012CF0C(gfxCtx, this->loadState != BOMBERS_NOTEBOOK_LOAD_STATE_DONE, false, 0, 0, 0);
 
     OPEN_DISPS(gfxCtx);
@@ -1165,6 +1170,10 @@ void BombersNotebook_Update(PlayState* play, BombersNotebook* this, Input* input
     s32 stickAdjX = input->rel.stick_x;
     s32 stickAdjY = input->rel.stick_y;
     s32 cursorEntryScan;
+
+    if (Notebook3DS_Update(input)) {
+        return;
+    }
 
 // #region 2S2H [Port] We don't need to allocate anything because we don't use these segments.
 // We also want to avoid using malloc here because using a size of zero still allocates some data.

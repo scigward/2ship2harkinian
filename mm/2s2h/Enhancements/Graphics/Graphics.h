@@ -26,6 +26,8 @@ s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags);
 s32 RoomMesh_BindActorLights(PlayState* play, Actor* actor);
 void RoomMesh_UpdateSky(EnvironmentContext* envCtx);
 s32 RoomMesh_DrawSky(Gfx** gfx);
+bool Notebook3DS_Draw(GraphicsContext* gfxCtx);
+bool Notebook3DS_Update(Input* input);
 
 #ifdef __cplusplus
 };
