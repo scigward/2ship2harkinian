@@ -44,6 +44,10 @@ enum {
     POPUP,
     HUD,
     TOUCH,
+    HINTS,
+    GOT,
+    PLATE,
+    MOVIE,
     LETTERS
 };
 enum {
@@ -56,7 +60,9 @@ enum {
     PART_WORDS,
     PART_WIDTHS,
     PART_TEXT,
-    PART_ITEMS
+    PART_ITEMS,
+    PART_HINTS,
+    PART_HINT_WORDS
 };
 
 // The page is this large in 3DS pixels. A window that is wider or higher shows more at the edges
@@ -74,12 +80,16 @@ void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, C
 void Fill(f32 x, f32 y, f32 w, f32 h, Color color);
 void DrawGroup(s32 group, f32 x, f32 y, Color tint = WHITE, f32 shiftU = 0, f32 shiftV = 0);
 void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE, f32 size = 42);
+// A space in number parts the values of a text with more than one
 void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number = "");
 s32 CountLines(u16 text);
 // Returns false for an item without a number
 bool GetAmmo(s32 item, s32* ammo, s32* most);
 Color GetAmmoColor(s32 ammo, s32 most);
-// The bar at the top with the name of the page and the clock. u and v are the place of the name in the menu sheet
-void DrawTitle(f32 u, f32 v, f32 margin);
+// The bar at the top with the name of the page and the clock. u and v are the place of the name in the sheet
+void DrawTitle(f32 u, f32 v, f32 margin, s32 sheet = MENU);
+// The gold frame of a selection
+void DrawFrame(f32 x, f32 y, f32 w, f32 h, s32 frames);
+s32 StickStep(s8 value, u16 buttons, u16 lessButton, u16 moreButton, s32* timer);
 
 #endif // PAGE_3DS_H

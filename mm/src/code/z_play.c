@@ -1112,6 +1112,9 @@ void Play_UpdateMain(PlayState* this) {
 }
 
 void Play_Update(PlayState* this) {
+    if (HintPage3DS_Update(this)) {
+        return;
+    }
     if (!sBombersNotebookOpen) {
         if (this->pauseCtx.bombersNotebookOpen) {
             sBombersNotebookOpen = true;
@@ -1591,6 +1594,10 @@ SkipPostWorldDraw:
 
 void Play_Draw(PlayState* this) {
     GraphicsContext* gfxCtx = this->state.gfxCtx;
+
+    if (HintPage3DS_Draw(gfxCtx)) {
+        return;
+    }
 
     {
         GraphicsContext* gfxCtx2 = this->state.gfxCtx;

@@ -59,24 +59,6 @@ static const Color sSongColors[] = {
 static s32 sFrames;
 static f32 sPanelY;
 
-// Nine parts of the sheet around the middle, with a glow that comes and goes
-static void DrawFrame(f32 x, f32 y, f32 w, f32 h) {
-    static const f32 CORNER = 12;
-    s32 glow = lroundf(127.5f + 127.5f * cosf(sFrames * (f32)M_PI / 10));
-    f32 xs[] = { x - CORNER / 2, x + CORNER / 2, x + w - CORNER / 2 }, ws[] = { CORNER, w - CORNER, CORNER };
-    f32 ys[] = { y - CORNER / 2, y + CORNER / 2, y + h - CORNER / 2 }, hs[] = { CORNER, h - CORNER, CORNER };
-    for (s32 light = 0; light < 2; light++) {
-        for (s32 i = 0; i < 9; i++) {
-            s32 col = i % 3, row = i / 3;
-            if (i == 4) {
-                continue;
-            }
-            Quad(BUTTONS, xs[col], ys[row], ws[col], hs[row], light * 24 + (col > 0 ? 12 : 0), row > 0 ? 12 : 0,
-                 col == 1 ? 0 : 12, row == 1 ? 0 : 12, 0xFFFFFF00 | (light ? glow : 255 - glow));
-        }
-    }
-}
-
 static void DrawNumber(s32 number, f32 x, f32 y, Color color) {
     if (number >= 10) {
         Quad(NUMBERS, x + 18, y + 26, 11, 12, number / 10 % 10 * 11, 0, 11, 12, color);
@@ -438,7 +420,7 @@ static void DrawDungeon(PlayState* play, f32 margin) {
     draw(left, 6, 130, 32, 32, 72, 112);
     if (cursor >= DUNGEON_BOSS_KEY && cursor <= DUNGEON_STRAY_FAIRIES) {
         const auto& item = sItems[cursor];
-        DrawFrame(left + item.x * SCALE, TOP + item.y * SCALE, item.size * SCALE, item.size * SCALE);
+        DrawFrame(left + item.x * SCALE, TOP + item.y * SCALE, item.size * SCALE, item.size * SCALE, sFrames);
     }
     s32 keys = DUNGEON_KEY_COUNT(dungeon);
     if (keys > 0) {
@@ -492,7 +474,7 @@ static void DrawDungeon(PlayState* play, f32 margin) {
         draw(right, 290, y + 35, 13, 12, 240, 232, WHITE, GEAR);
     }
     if (cursor >= DUNGEON_FLOOR_INDEX_4) {
-        DrawFrame(right + 265 * SCALE, TOP + (y + 2) * SCALE, 53 * SCALE, 32 * SCALE);
+        DrawFrame(right + 265 * SCALE, TOP + (y + 2) * SCALE, 53 * SCALE, 32 * SCALE, sFrames);
     }
 
     Quad(DUNGEON, PAGE_W / 2 - 98, 48, 196, 40, 0, 216, 196, 40, 0xFF8080FF);
@@ -512,9 +494,9 @@ static void DrawNeighbors(PauseContext* pauseCtx, s32 page) {
     Quad(MENU, end - 14, y, 14, 24, 432, 104, 14, 24);
     Quad(MENU, end - 18 - right.w, y, right.w, 24, right.u, right.v, right.w, 24);
     if (pauseCtx->cursorSpecialPos == PAUSE_CURSOR_PAGE_LEFT) {
-        DrawFrame(PANEL_X - 4, y - 1, left.w + 26, 26);
+        DrawFrame(PANEL_X - 4, y - 1, left.w + 26, 26, sFrames);
     } else if (pauseCtx->cursorSpecialPos == PAUSE_CURSOR_PAGE_RIGHT) {
-        DrawFrame(end - right.w - 22, y - 1, right.w + 26, 26);
+        DrawFrame(end - right.w - 22, y - 1, right.w + 26, 26, sFrames);
     }
 }
 
@@ -542,7 +524,7 @@ static void DrawPrompt(PauseContext* pauseCtx, f32 margin) {
     DrawString(words[8], PAGE_W / 2, y + 101, WHITE, true);
     Quad(POPUP, x + 32, y + 148, 120, 34, 16, 0, 120, 34);
     Quad(POPUP, x + 168, y + 148, 120, 34, 16, 36, 120, 34);
-    DrawFrame(x + (pauseCtx->promptChoice == PAUSE_PROMPT_YES ? 34 : 170), y + 149, 116, 32);
+    DrawFrame(x + (pauseCtx->promptChoice == PAUSE_PROMPT_YES ? 34 : 170), y + 149, 116, 32, sFrames);
 }
 
 // The icon that flies to a C button starts where the N64 menu has its corners, so they move to the cells of this page
@@ -624,10 +606,10 @@ extern "C" void PausePages3DS_Draw(PlayState* play) {
             s32 slot = pauseCtx->cursorSlot[page];
             if (page == PAUSE_QUEST) {
                 f32 size = sGear[slot].size + (sGear[slot].size > 22 ? 0 : 2);
-                DrawFrame(PANEL_X - 4 + sGear[slot].x, sPanelY + sGear[slot].y, size, size);
+                DrawFrame(PANEL_X - 4 + sGear[slot].x, sPanelY + sGear[slot].y, size, size, sFrames);
             } else {
                 slot += page == PAUSE_MASK ? ITEM_NUM_SLOTS : 0;
-                DrawFrame(CellX(slot) - 1, CellY(slot) - 1, 44, 44);
+                DrawFrame(CellX(slot) - 1, CellY(slot) - 1, 44, 44, sFrames);
             }
         }
     }

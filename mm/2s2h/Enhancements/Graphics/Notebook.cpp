@@ -506,17 +506,6 @@ extern "C" bool Notebook3DS_Draw(GraphicsContext* gfxCtx) {
     return true;
 }
 
-// True on the first frame of a push of the stick, and again while it stays there
-static s32 StickStep(s8 value, u16 buttons, u16 lessButton, u16 moreButton, s32* timer) {
-    s32 step = value < -30 || (buttons & lessButton) ? -1 : value > 30 || (buttons & moreButton) ? 1 : 0;
-    if (step == 0) {
-        *timer = 0;
-        return 0;
-    }
-    s32 held = (*timer)++;
-    return held == 0 || (held >= 10 && held % 3 == 0) ? step : 0;
-}
-
 static void OpenSchedule(s32 event) {
     for (s32 i = 0; i < (s32)sShownPeople.size(); i++) {
         std::vector<Slot> slots = SlotsOf(sShownPeople[i]);

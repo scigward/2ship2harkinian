@@ -406,6 +406,7 @@ typedef struct ShipSaveInfo {
     RandoSaveInfo rando;
     u8 bombArrowsEquipped;
     u8 notebook[214]; // Marks for the 122 entries, 28 people and 64 quests of the 3DS notebook
+    u8 hints[201];    // States of the 200 hints of the Sheikah Stone, and the region to start with
 } ShipSaveInfo;
 // #endregion
 

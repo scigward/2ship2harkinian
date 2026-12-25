@@ -130,6 +130,7 @@ inline void to_json(json& j, const ShipSaveInfo& shipSaveInfo) {
         { "respawn", shipSaveInfo.respawn },
         { "commitHash", commitHash },
         { "notebook", shipSaveInfo.notebook },
+        { "hints", shipSaveInfo.hints },
     };
 
     if (shipSaveInfo.saveType == SAVETYPE_RANDO) {
@@ -148,6 +149,9 @@ inline void from_json(const json& j, ShipSaveInfo& shipSaveInfo) {
     j.at("commitHash").get_to(shipSaveInfo.commitHash);
     if (j.contains("notebook")) {
         j.at("notebook").get_to(shipSaveInfo.notebook);
+    }
+    if (j.contains("hints")) {
+        j.at("hints").get_to(shipSaveInfo.hints);
     }
 
     if (shipSaveInfo.saveType == SAVETYPE_RANDO) {

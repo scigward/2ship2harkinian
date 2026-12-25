@@ -1425,6 +1425,11 @@ void BenMenu::AddEnhancements() {
         .Options(CheckboxOptions()
                      .Tooltip("Uses the pause menu of the 3DS game. This needs the 3DS mod file.")
                      .DefaultValue(true));
+    AddWidget(path, "3DS Sheikah Stone", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.3DSSheikahStone")
+        .Options(CheckboxOptions()
+                     .Tooltip("Puts the hint stone of the 3DS game in the Clock Tower. This needs the 3DS mod file.")
+                     .DefaultValue(true));
     AddWidget(path, "3DS HUD", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.3DSHud")
         .Options(CheckboxOptions()

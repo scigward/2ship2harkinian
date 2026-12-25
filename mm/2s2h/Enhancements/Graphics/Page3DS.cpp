@@ -32,6 +32,8 @@ static const struct {
     { "__OTR__mm3d/ui/items", 256, 256 },    { "__OTR__mm3d/ui/world", 512, 256 },
     { "__OTR__mm3d/ui/dungeon", 256, 256 }, { "__OTR__mm3d/ui/popup", 256, 256 },
     { "__OTR__mm3d/ui/hud", 512, 256 },      { "__OTR__mm3d/ui/touch", 256, 128 },
+    { "__OTR__mm3d/ui/hints", 512, 128 },    { "__OTR__mm3d/ui/got", 64, 32 },
+    { "__OTR__mm3d/ui/plate", 256, 256 },    { "__OTR__mm3d/ui/movie", 400, 240 },
     { "__OTR__mm3d/ui/letters", 320, 320 },
 };
 
@@ -131,20 +133,22 @@ void DrawIcon(s32 icon, f32 x, f32 y, Color color, f32 size) {
 
 enum { CODE_NORMAL = 0xF0, CODE_NUMBER = 0xF4, CODE_LINE, CODE_LOTTERY, CODE_BOMBERS = 0xF9 };
 enum { FIRST_PICTURE = 0xD8, FIRST_DIGIT = 0xE0 };
-// By code: normal, red, blue, pink, then green, yellow and light blue
-static const Color sTextColors[] = { 0, 0xFF3F00FF, 0x005EFFFF, 0xDF00FFFF, 0,         0,         0,
-                                     0, 0,          0,          0x3FBF3FFF, 0xFFBE00FF, 0x00BFFFFF };
+// By code: normal, red, blue, pink, then green, yellow, light blue and orange
+static const Color sTextColors[] = { 0, 0xFF3F00FF, 0x005EFFFF, 0xDF00FFFF, 0,          0,          0,
+                                     0, 0,          0,          0x3FBF3FFF, 0xFFBE00FF, 0x00BFFFFF, 0xFF7F00FF };
 
 // The line starts at x, or has its middle there. y is the middle of the first line
 void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number) {
     Color color = normal;
     std::string all;
+    size_t next = 0;
     for (const u8* c = GetPart(PART_TEXT) + text; *c != 0; c++) {
         if (*c == CODE_NUMBER) {
             // The numbers follow the letters in the last cells of the sheet
-            for (char digit : number) {
-                all += (char)(FIRST_DIGIT + digit - '0');
+            for (; next < number.size() && number[next] != ' '; next++) {
+                all += (char)(FIRST_DIGIT + number[next] - '0');
             }
+            next++;
         } else if (*c >= CODE_LOTTERY && *c <= CODE_BOMBERS) {
             const SaveInfo& save = gSaveContext.save.saveInfo;
             bool isLottery = *c < CODE_BOMBERS;
@@ -186,10 +190,39 @@ s32 CountLines(u16 text) {
     return 1 + (s32)std::count(first, first + strlen(first), (char)CODE_LINE);
 }
 
-void DrawTitle(f32 u, f32 v, f32 margin) {
+// Nine parts of the sheet around the middle, with a glow that comes and goes
+void DrawFrame(f32 x, f32 y, f32 w, f32 h, s32 frames) {
+    static const f32 CORNER = 12;
+    s32 glow = lroundf(127.5f + 127.5f * cosf(frames * (f32)M_PI / 10));
+    f32 xs[] = { x - CORNER / 2, x + CORNER / 2, x + w - CORNER / 2 }, ws[] = { CORNER, w - CORNER, CORNER };
+    f32 ys[] = { y - CORNER / 2, y + CORNER / 2, y + h - CORNER / 2 }, hs[] = { CORNER, h - CORNER, CORNER };
+    for (s32 light = 0; light < 2; light++) {
+        for (s32 i = 0; i < 9; i++) {
+            s32 col = i % 3, row = i / 3;
+            if (i == 4) {
+                continue;
+            }
+            Quad(BUTTONS, xs[col], ys[row], ws[col], hs[row], light * 24 + (col > 0 ? 12 : 0), row > 0 ? 12 : 0,
+                 col == 1 ? 0 : 12, row == 1 ? 0 : 12, 0xFFFFFF00 | (light ? glow : 255 - glow));
+        }
+    }
+}
+
+// True on the first frame of a push of the stick, and again while it stays there
+s32 StickStep(s8 value, u16 buttons, u16 lessButton, u16 moreButton, s32* timer) {
+    s32 step = value < -30 || (buttons & lessButton) ? -1 : value > 30 || (buttons & moreButton) ? 1 : 0;
+    if (step == 0) {
+        *timer = 0;
+        return 0;
+    }
+    s32 held = (*timer)++;
+    return held == 0 || (held >= 10 && held % 3 == 0) ? step : 0;
+}
+
+void DrawTitle(f32 u, f32 v, f32 margin, s32 sheet) {
     Quad(MENU, -margin, 0, PAGE_W + 2 * margin, 32, 0, 0, 400, 32);
     Quad(MENU, -margin, 32, PAGE_W + 2 * margin, 8, 404, 24, 0, 8);
-    Quad(MENU, 6, 4, 144, 24, u, v, 144, 24);
+    Quad(sheet, 6, 4, 144, 24, u, v, 144, 24);
     f32 x = PAGE_W - 400;
     DrawGroup(NB_CLOCK, x, 0);
     Quad(MENU, x + 400, 0, margin, 28, 445, 24, 0, 28);
