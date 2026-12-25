@@ -5,6 +5,7 @@
  */
 
 #include "z_en_light.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 
 #define FLAGS 0x00000000
@@ -158,11 +159,64 @@ void func_80865F38(Actor* thisx, PlayState* play) {
     }
 }
 
+// The 3DS game has a model for each flame type
+#define FLAME(type) "mm3d/objects/gameplay_keep/flame_" #type
+static const char* s3DSFlames[] = {
+    FLAME(0), FLAME(1), FLAME(2),  FLAME(3),  FLAME(4),  FLAME(5),  FLAME(6),  FLAME(7),
+    FLAME(8), FLAME(9), FLAME(10), FLAME(11), FLAME(12), FLAME(13), FLAME(14), FLAME(15),
+};
+static u8 s3DSFlameScales[] = { 75, 75, 75, 65, 40, 75, 75, 75, 75, 25, 75, 75, 75, 75, 75, 37 };
+
+// The 3DS game places another type in the fireplaces and in the throne room of the Deku King
+static s32 EnLight_Get3DSType(EnLight* this, PlayState* play) {
+    s32 type = ENLIGHT_GET_F(&this->actor);
+
+    if ((type == 4) || (type == 5)) {
+        switch (play->sceneId) {
+            case SCENE_YADOYA:
+            case SCENE_SONCHONOIE:
+            case SCENE_OMOYA:
+            case SCENE_KAKUSIANA:
+                return 9;
+            case SCENE_DEKU_KING:
+                return 3;
+        }
+    }
+    return type;
+}
+
+static s32 EnLight_Draw3DS(EnLight* this, PlayState* play) {
+    s32 type = EnLight_Get3DSType(this, play);
+    f32 scale = s3DSFlameScales[type] / (f32)D_808666D0[ENLIGHT_GET_F(&this->actor)].unk_07;
+
+    if ((this->actor.params < 0) || !RoomMesh_HasModel(s3DSFlames[type])) {
+        return false;
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    if (type != 12) {
+        Matrix_RotateYS(BINANG_ROT180(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)) - this->actor.shape.rot.y),
+                        MTXMODE_APPLY);
+    }
+    Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_XLU_DISP++, s3DSFlames[type], G_MODEL_PLAIN);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 void EnLight_Draw(Actor* thisx, PlayState* play) {
     s32 pad;
     EnLight* this = (EnLight*)thisx;
     EnLightStruct* sp6C = &D_808666D0[ENLIGHT_GET_F(&this->actor)];
     Gfx* sp68;
+
+    if (EnLight_Draw3DS(this, play)) {
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 

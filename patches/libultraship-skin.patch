@@ -77,10 +77,10 @@ index d5215c2..169c14d 100644
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..3f84ec6 100644
+index 3eb0996..053d52a 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
-@@ -27,6 +27,29 @@ struct hash_pair_ff {
+@@ -27,6 +27,30 @@ struct hash_pair_ff {
      }
  };
  
@@ -89,7 +89,7 @@ index 3eb0996..3f84ec6 100644
 +
 +// What a 3DS model needs to know about the scene. Colors from 0 to 1, positions in the world
 +// Colors that the game gives to a model
-+enum ModelTint { MODEL_TINT_NONE, MODEL_TINT_PRIM, MODEL_TINT_PRIM_ALPHA, MODEL_TINT_ENV_ALPHA, MODEL_TINT_SETS, MODEL_TINT_GLOW };
++enum ModelTint { MODEL_TINT_NONE, MODEL_TINT_PRIM, MODEL_TINT_PRIM_ALPHA, MODEL_TINT_ENV_ALPHA, MODEL_TINT_SETS, MODEL_TINT_GLOW, MODEL_TINT_FLAME, MODEL_TINT_FLASH };
 +
 +struct ModelFrame {
 +    float clip[4][4]; // model to screen, depth from -1 to 1
@@ -105,12 +105,13 @@ index 3eb0996..3f84ec6 100644
 +    uint32_t set[2]; // a model can hold its vertices once per color set, these two are mixed
 +    float mix;
 +    float day[4]; // the frame of the three days, the strength of the glow
++    float flame[4]; // a color for the first material. The last value picks its constant: 1 the first, 2 the last, 0 none
 +};
 +
  class GfxRenderingAPI {
    public:
      virtual ~GfxRenderingAPI() = default;
-@@ -67,6 +90,17 @@ class GfxRenderingAPI {
+@@ -67,6 +91,17 @@ class GfxRenderingAPI {
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
@@ -781,10 +782,10 @@ index bf29f83..e24830c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..f9b95a0
+index 0000000..617ea9b
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,503 @@
+@@ -0,0 +1,506 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -1090,7 +1091,7 @@ index 0000000..f9b95a0
 +}
 +
 +// The material values of this moment
-+static void AnimateMaterial(const DX11Model& model, uint32_t index, float time, const float day[2], float cb[72]) {
++static void AnimateMaterial(const DX11Model& model, uint32_t index, float time, const ModelFrame& frame, float cb[72]) {
 +    memcpy(cb, model.materials[index].cb, sizeof(model.materials[index].cb));
 +    float move[3][5] = { { 0, 0, 0, 1, 1 }, { 0, 0, 0, 1, 1 }, { 0, 0, 0, 1, 1 } };
 +    bool moved[3] = {};
@@ -1101,7 +1102,7 @@ index 0000000..f9b95a0
 +        }
 +        // the last value is the end of the round, so it never blends into the first
 +        const float end = (float)(t.frames - 1);
-+        const float at = t.loop == 2 ? std::min(day[0], end) : t.loop ? fmodf(time, end) : std::min(time, end);
++        const float at = t.loop == 2 ? std::min(frame.day[0], end) : t.loop ? fmodf(time, end) : std::min(time, end);
 +        const uint32_t low = std::min((uint32_t)at, t.frames - 2);
 +        const float* v = model.values + t.first + low;
 +        const float value = v[0] + (v[1] - v[0]) * (at - low);
@@ -1112,7 +1113,10 @@ index 0000000..f9b95a0
 +            cb[t.channel - 16] = value;
 +        }
 +    }
-+    cb[16 + 3] *= day[1]; // the alpha of the first constant color
++    cb[16 + 3] *= frame.day[1]; // the alpha of the first constant color
++    if (frame.flame[3] > 0.0f && index == 0) {
++        std::copy_n(frame.flame, 3, cb + (frame.flame[3] > 1.0f ? 32 : 16));
++    }
 +    for (int i = 0; i < 3; i++) {
 +        if (!moved[i]) {
 +            continue;
@@ -1227,7 +1231,7 @@ index 0000000..f9b95a0
 +        if (mesh.material != last) {
 +            last = mesh.material;
 +            float cb[72];
-+            AnimateMaterial(model, last, time, frame.day, cb);
++            AnimateMaterial(model, last, time, frame, cb);
 +            mContext->UpdateSubresource(mModelMaterialCb.Get(), 0, nullptr, cb, 0, 0);
 +            ID3D11ShaderResourceView* views[4] = {};
 +            ID3D11SamplerState* samplers[4] = {};
@@ -1289,7 +1293,7 @@ index 0000000..f9b95a0
 +} // namespace Fast
 +#endif
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..6f0f7fd 100644
+index 01883c8..c773d41 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -1378,7 +1382,7 @@ index 01883c8..6f0f7fd 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,7 +1592,278 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1592,292 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
@@ -1628,6 +1632,20 @@ index 01883c8..6f0f7fd 100644
 +        std::swap(f.day[1], f.tint[3]);
 +    }
 +
++    // The 3DS has one color per flame: 60 percent of the way from the outer to the inner N64 color, never below 0.3
++    const auto& env = mRdp->env_color;
++    f.flame[0] = std::max(env.r + (prim.r - env.r) * 0.6f, 76.5f) / 255.0f;
++    f.flame[1] = std::max(env.g + (prim.g - env.g) * 0.6f, 76.5f) / 255.0f;
++    f.flame[2] = std::max(env.b + (prim.b - env.b) * 0.6f, 76.5f) / 255.0f;
++    f.flame[3] = tint == MODEL_TINT_FLAME;
++    if (tint == MODEL_TINT_FLASH) {
++        f.flame[0] = env.r / 255.0f;
++        f.flame[1] = env.g / 255.0f;
++        f.flame[2] = env.b / 255.0f;
++        f.flame[3] = 2.0f;
++        f.tint[3] = 1.0f;
++    }
++
 +    // The sky has nothing behind it, so its clouds never wait
 +    const bool isSky = tint == MODEL_TINT_SETS;
 +    if (isSky) {
@@ -1658,7 +1676,7 @@ index 01883c8..6f0f7fd 100644
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
          const F3DVtx_tn* vn = &vertices[i].n;
-@@ -1594,21 +1873,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1594,21 +1887,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
              return;
          }
  
@@ -1696,7 +1714,7 @@ index 01883c8..6f0f7fd 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -1634,7 +1917,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1634,7 +1931,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
  
              for (int i = 0; i < mRsp->current_num_lights - 1; i++) {
                  float intensity = 0;
@@ -1716,7 +1734,7 @@ index 01883c8..6f0f7fd 100644
                      // Calculate distance from the light to the vertex
                      float dist_vec[3] = { mRsp->current_lights[i].p.pos[0] - world_pos[0],
                                            mRsp->current_lights[i].p.pos[1] - world_pos[1],
-@@ -1728,6 +2022,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1728,6 +2036,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          d->u = U;
          d->v = V;
  
@@ -1739,7 +1757,7 @@ index 01883c8..6f0f7fd 100644
          // trivial clip rejection
          d->clip_rej = 0;
          if (x < -w) {
-@@ -1763,7 +2073,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1763,7 +2087,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
                  winv = std::numeric_limits<int16_t>::max();
              }
  
@@ -1749,7 +1767,7 @@ index 01883c8..6f0f7fd 100644
              fog_z = Ship::Math::clamp(fog_z, 0.0f, 255.0f);
              d->color.a = fog_z; // Use alpha variable to store fog factor
          } else {
-@@ -1855,19 +2166,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -1855,19 +2180,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
          mRenderingState.decal_mode = zmode_decal;
      }
  
@@ -1770,7 +1788,7 @@ index 01883c8..6f0f7fd 100644
  
      uint64_t cc_id = mRdp->combine_mode;
      uint64_t cc_options = 0;
-@@ -2115,8 +2414,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2115,8 +2428,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
              if (!usedTextures[t]) {
                  continue;
              }
@@ -1782,7 +1800,7 @@ index 01883c8..6f0f7fd 100644
  
              uint32_t uv_tile = effective_tile[t];
              int shifts = mRdp->texture_tile[uv_tile].shifts;
-@@ -2141,7 +2441,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2141,7 +2455,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
  
              if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
                  // Linear filter adds 0.5f to the coordinates
@@ -1791,7 +1809,7 @@ index 01883c8..6f0f7fd 100644
                      u += 0.5f;
                      v += 0.5f;
                  }
-@@ -2395,6 +2695,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
+@@ -2395,6 +2709,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
          case G_MW_FOG:
              mRsp->fog_mul = (int16_t)(data >> 16);
              mRsp->fog_offset = (int16_t)data;
@@ -1803,7 +1821,7 @@ index 01883c8..6f0f7fd 100644
              break;
          case G_MW_SEGMENT: {
              int segNumber = offset / 4;
-@@ -3313,6 +3618,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
+@@ -3313,6 +3632,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
      Interpreter* gfx = mInstance.lock().get();
      gfx->mRsp->fog_mul = 0;
      gfx->mRsp->fog_offset = 0;
@@ -1811,7 +1829,7 @@ index 01883c8..6f0f7fd 100644
      return false;
  }
  
-@@ -3681,6 +3987,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +4001,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -1900,7 +1918,7 @@ index 01883c8..6f0f7fd 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +5120,10 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +5134,10 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -1911,7 +1929,7 @@ index 01883c8..6f0f7fd 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4864,6 +5256,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
+@@ -4864,6 +5270,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
          case ucode_f3dex2:
              gfx->mRsp->fog_mul = 0;
              gfx->mRsp->fog_offset = 0;
@@ -1919,7 +1937,7 @@ index 01883c8..6f0f7fd 100644
              break;
          default:
              break;
-@@ -4899,8 +5292,9 @@ static void gfx_step() {
+@@ -4899,8 +5306,9 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -1931,7 +1949,7 @@ index 01883c8..6f0f7fd 100644
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
  #if UINTPTR_MAX > 0xFFFFFFFFu
-@@ -4939,6 +5333,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5347,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }

@@ -5,6 +5,7 @@
  */
 
 #include "z_en_rat.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "overlays/actors/ovl_En_Bom/z_en_bom.h"
 
@@ -942,8 +943,12 @@ void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
             currentMatrixState->mf[3][2] = this->smokePos.z;
         }
 
-        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-        gSPDisplayList(POLY_OPA_DISP++, gBombCapDL);
+        s32 is3DSBomb = RoomMesh_HasModel("mm3d/objects/gameplay_keep/gBombBodyDL");
+
+        if (!is3DSBomb) {
+            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+            gSPDisplayList(POLY_OPA_DISP++, gBombCapDL);
+        }
         if (EN_RAT_GET_TYPE(&this->actor) == EN_RAT_TYPE_DUNGEON) {
             redModifier = fabsf(Math_CosF(this->timer * (M_PIf / 30.f)));
         } else {
@@ -958,7 +963,9 @@ void EnRat_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
 
         gDPSetEnvColor(POLY_OPA_DISP++, (s32)((1.0f - redModifier) * 255.0f), 0, 40, 255);
         gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, (s32)((1.0f - redModifier) * 255.0f), 0, 40, 255);
-        Matrix_RotateZYX(0x4000, 0, 0, MTXMODE_APPLY);
+        if (!is3DSBomb) {
+            Matrix_RotateZYX(0x4000, 0, 0, MTXMODE_APPLY);
+        }
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, gBombBodyDL);
 

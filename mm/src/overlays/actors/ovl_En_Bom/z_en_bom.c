@@ -612,6 +612,7 @@ static Vec3f D_80872EF8 = { -800.0f, 0.0f, 0.0f };
 static Vec3f D_80872F04 = { 0.0f, 0.0f, 0.0f };
 
 #include "overlays/ovl_En_Bom/ovl_En_Bom.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 void EnBom_Draw(Actor* thisx, PlayState* play) {
     s32 pad;
@@ -628,13 +629,16 @@ void EnBom_Draw(Actor* thisx, PlayState* play) {
             func_800B8050(&this->actor, play, 0);
             Matrix_MultVec3f(&D_80872EE0, &this->actor.home.pos);
 
-            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-            gSPDisplayList(POLY_OPA_DISP++, gBombCapDL);
+            // The 3DS bomb is a whole ball with its cap, the N64 one a picture that faces the camera
+            if (!RoomMesh_HasModel("mm3d/objects/gameplay_keep/gBombBodyDL")) {
+                MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+                gSPDisplayList(POLY_OPA_DISP++, gBombCapDL);
 
-            if (GameInteractor_Should(VB_APPLY_BOMB_BILLBOARDING, true, this->actor.id)) {
-                Matrix_ReplaceRotation(&play->billboardMtxF);
+                if (GameInteractor_Should(VB_APPLY_BOMB_BILLBOARDING, true, this->actor.id)) {
+                    Matrix_ReplaceRotation(&play->billboardMtxF);
+                }
+                Matrix_RotateXS(0x4000, MTXMODE_APPLY);
             }
-            Matrix_RotateXS(0x4000, MTXMODE_APPLY);
 
             MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
             gDPPipeSync(POLY_OPA_DISP++);
