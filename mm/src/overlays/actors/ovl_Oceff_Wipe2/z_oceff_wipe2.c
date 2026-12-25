@@ -6,6 +6,7 @@
 
 #include "z_oceff_wipe2.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
@@ -65,6 +66,10 @@ void OceffWipe2_Draw(Actor* thisx, PlayState* play) {
     Vec3f eye = GET_ACTIVE_CAM(play)->eye;
     Vtx* vtxPtr;
     Vec3f quakeOffset;
+
+    if (SongEffect_Draw(play, "mm3d/extra/song_epona", this->timer)) {
+        return;
+    }
 
     quakeOffset = Camera_GetQuakeOffset(GET_ACTIVE_CAM(play));
 

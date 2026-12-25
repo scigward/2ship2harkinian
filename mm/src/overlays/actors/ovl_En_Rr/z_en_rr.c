@@ -5,6 +5,7 @@
  */
 
 #include "z_en_rr.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "z64rumble.h"
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
 #include "objects/object_rr/object_rr.h"
@@ -880,7 +881,8 @@ void EnRr_Update(Actor* thisx, PlayState* play) {
 void EnRr_Draw(Actor* thisx, PlayState* play2) {
     PlayState* play = play2;
     EnRr* this = (EnRr*)thisx;
-    Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, 4 * sizeof(Mtx));
+    Mtx* mtx = GRAPH_ALLOC(play->state.gfxCtx, ARRAY_COUNT(this->unk_324) * sizeof(Mtx));
+    Mtx* rings = mtx;
     Vec3f* bodyPartPos;
     s32 i;
     EnRrStruct* ptr;
@@ -891,7 +893,7 @@ void EnRr_Draw(Actor* thisx, PlayState* play2) {
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
 
-    gSPSegment(POLY_OPA_DISP++, 0x0C, mtx);
+    gSPSegment(POLY_OPA_DISP++, 0x0C, mtx + 1);
     gSPSegment(POLY_OPA_DISP++, 0x08,
                Gfx_TwoTexScrollEx(play->state.gfxCtx, 0, (this->unk_1E8 * 0) & 0x7F, (this->unk_1E8 * 0) & 0x3F, 0x20,
                                   0x10, 1, (this->unk_1E8 * 0) & 0x3F, (this->unk_1E8 * -6) & 0x7F, 0x20, 0x10, 0, 0, 0,
@@ -903,6 +905,7 @@ void EnRr_Draw(Actor* thisx, PlayState* play2) {
 
     bodyPartPos = &this->bodyPartsPos[0];
 
+    Matrix_ToMtx(mtx++);
     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
 
     // LIKE_LIKE_BODYPART_0 - LIKE_LIKE_BODYPART_3
@@ -946,7 +949,13 @@ void EnRr_Draw(Actor* thisx, PlayState* play2) {
     this->collider2.dim.pos.y = LERPIMP(spA4.y, this->unk_228.y, 0.85f);
     this->collider2.dim.pos.z = LERPIMP(spA4.z, this->unk_228.z, 0.85f);
 
-    gSPDisplayList(POLY_OPA_DISP++, gLikeLikeDL);
+    if (RoomMesh_HasModel("mm3d/extra/likelike")) {
+        gSPSkinMatrices(POLY_OPA_DISP++, rings, ARRAY_COUNT(this->unk_324));
+        gSPModel(POLY_OPA_DISP++, "mm3d/extra/likelike", G_MODEL_PLAIN);
+        gSPSkinMatrices(POLY_OPA_DISP++, NULL, 0);
+    } else {
+        gSPDisplayList(POLY_OPA_DISP++, gLikeLikeDL);
+    }
 
     Actor_DrawDamageEffects(play, &this->actor, this->bodyPartsPos, LIKE_LIKE_BODYPART_MAX,
                             this->actor.scale.y * 66.66667f * this->drawDmgEffScale, this->drawDmgEffFrozenSteamScale,

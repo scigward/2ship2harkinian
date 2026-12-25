@@ -188,6 +188,30 @@ extern "C" s32 RoomMesh_HasModel(const char* path) {
     return IsOn() && HasFile(path);
 }
 
+// The light tunnel in front of the camera while a song plays, 100 game frames long
+extern "C" s32 SongEffect_Draw(PlayState* play, const char* path, s32 counter) {
+    if (!RoomMesh_HasModel(path)) {
+        return false;
+    }
+    Camera* camera = GET_ACTIVE_CAM(play);
+    const Vec3f quake = Camera_GetQuakeOffset(camera);
+    f32 distance = 1292.0f - 87.0f * std::clamp((play->view.fovy - 45.0f) / 15.0f, 0.0f, 1.0f);
+    if (counter < 16) {
+        distance *= Math_SinS(counter << 10);
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    Matrix_Translate(camera->eye.x + quake.x, camera->eye.y + quake.y, camera->eye.z + quake.z, MTXMODE_NEW);
+    Matrix_Scale(0.1f, 0.1f, 0.1f, MTXMODE_APPLY);
+    Matrix_ReplaceRotation(&play->billboardMtxF);
+    Matrix_Translate(0.0f, 0.0f, -distance, MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_XLU_DISP++, path, counter * 3);
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 extern "C" s32 RoomMesh_HasOwnFloor(void) {
     return sOwnFloor && sStartedWithMod;
 }

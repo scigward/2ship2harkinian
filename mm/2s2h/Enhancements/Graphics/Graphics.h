@@ -17,6 +17,7 @@ void Glow_Draw(PlayState* play);
 void RoomMesh_SceneStart(PlayState* play);
 s32 RoomMesh_HasModel(const char* path);
 s32 RoomMesh_HasOwnFloor(void);
+s32 SongEffect_Draw(PlayState* play, const char* path, s32 counter);
 void RoomMesh_UpdateLights(PlayState* play);
 void RoomMesh_ApplyLights(PlayState* play);
 void RoomMesh_DrawBloom(PlayState* play);

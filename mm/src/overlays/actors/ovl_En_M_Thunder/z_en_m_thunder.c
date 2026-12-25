@@ -5,6 +5,7 @@
  */
 
 #include "z_en_m_thunder.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "z64rumble.h"
 #include "overlays/actors/ovl_Eff_Dust/z_eff_dust.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
@@ -573,6 +574,9 @@ void EnMThunder_Draw(Actor* thisx, PlayState* play2) {
         y2Scroll = 20;
     }
 
+    if (RoomMesh_HasModel("mm3d/extra/charge_red")) {
+        Matrix_RotateYF(M_PIf / 32.0f, MTXMODE_APPLY);
+    }
     Matrix_Scale(1.0f, scale, scale, MTXMODE_APPLY);
 
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
@@ -580,7 +584,12 @@ void EnMThunder_Draw(Actor* thisx, PlayState* play2) {
                Gfx_TwoTexScrollEx(play->state.gfxCtx, 0, (play->gameplayFrames * 5) & 0xFF, 0, 32, 32, 1,
                                   (play->gameplayFrames * 20) & 0xFF, (play->gameplayFrames * y2Scroll) & 0xFF, 8, 8, 5,
                                   0, 20, y2Scroll));
-    gSPDisplayList(POLY_XLU_DISP++, gSpinAttackChargingDL);
+    if (RoomMesh_HasModel("mm3d/extra/charge_red")) {
+        gSPModel(POLY_XLU_DISP++, this->unk1B0 >= 0.85f ? "mm3d/extra/charge_red" : "mm3d/extra/charge_blue",
+                 G_MODEL_PLAIN);
+    } else {
+        gSPDisplayList(POLY_XLU_DISP++, gSpinAttackChargingDL);
+    }
 
     CLOSE_DISPS(play->state.gfxCtx);
 }

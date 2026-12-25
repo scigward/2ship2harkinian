@@ -7,6 +7,7 @@
 #include "z_oceff_wipe5.h"
 #include "assets/overlays/ovl_Oceff_Wipe5/ovl_Oceff_Wipe5.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
@@ -66,6 +67,9 @@ static u8 sEnvColors[] = {
     50, 200, 0, 255, 50, 0, 0, 100, 255, 255, 150, 0, 255, 0, 200,
 };
 
+static const char* sSongModels[] = { "mm3d/extra/song_sonata", "mm3d/extra/song_lullaby", "mm3d/extra/song_bossa_nova",
+                                     "mm3d/extra/song_elegy", "mm3d/extra/song_oath" };
+
 void OceffWipe5_Draw(Actor* thisx, PlayState* play) {
     OceffWipe5* this = (OceffWipe5*)thisx;
     f32 z;
@@ -78,6 +82,11 @@ void OceffWipe5_Draw(Actor* thisx, PlayState* play) {
     u8 alpha;
     s32 colorIndex = OCEFF_WIPE5_GET_SONG_TYPE(thisx) * 3;
     f32 phi_fv1 = 1220.0f;
+
+    if (OCEFF_WIPE5_GET_SONG_TYPE(thisx) < ARRAY_COUNT(sSongModels) &&
+        SongEffect_Draw(play, sSongModels[OCEFF_WIPE5_GET_SONG_TYPE(thisx)], this->counter)) {
+        return;
+    }
 
     // #region 2S2H [Widescreen] Ocarina Effects
     s32 x = OTRGetRectDimensionFromLeftEdge(0) << 2;

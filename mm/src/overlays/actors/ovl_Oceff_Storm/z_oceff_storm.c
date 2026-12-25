@@ -6,6 +6,7 @@
 
 #include "z_oceff_storm.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
@@ -140,7 +141,7 @@ void OceffStorm_DefaultAction(OceffStorm* this, PlayState* play) {
         this->vtxAlpha = -1;
     }
 
-    if (this->counter > 40) {
+    if (this->counter > 40 && !RoomMesh_HasModel("mm3d/extra/song_storms")) {
         this->actor.world.pos.y += this->posYOff * 0.01f;
         this->posYOff += this->posYOffAdd;
         this->posYOffAdd += 10;
@@ -182,7 +183,11 @@ void OceffStorm_Draw2(Actor* thisx, PlayState* play) {
     gDPSetAlphaDither(POLY_XLU_DISP++, G_AD_NOISE);
     gDPSetColorDither(POLY_XLU_DISP++, G_CD_NOISE);
 
-    gDPSetPrimColor(POLY_XLU_DISP++, 0x80, 0x80, 200, 200, 150, this->primColorAlpha);
+    if (RoomMesh_HasModel("mm3d/extra/song_storms")) {
+        gDPSetPrimColor(POLY_XLU_DISP++, 0x80, 0x80, 50, 50, 75, this->primColorAlpha / 2);
+    } else {
+        gDPSetPrimColor(POLY_XLU_DISP++, 0x80, 0x80, 200, 200, 150, this->primColorAlpha);
+    }
 
     gSPDisplayList(POLY_XLU_DISP++, &sSongOfStormsMaterialDL);
     gSPDisplayList(POLY_XLU_DISP++, Gfx_TwoTexScrollEx(play->state.gfxCtx, G_TX_RENDERTILE, scroll * 8, scroll * 4, 64,
@@ -202,6 +207,16 @@ void OceffStorm_Draw(Actor* thisx, PlayState* play) {
     // it's actual address
     Vtx* vtxPtr = ResourceMgr_LoadVtxByName(sSongOfStormsCylinderVtx);
     // #endregion
+
+    if (RoomMesh_HasModel("mm3d/extra/song_storms")) {
+        OPEN_DISPS(play->state.gfxCtx);
+        Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, "mm3d/extra/song_storms", this->counter * 3);
+        CLOSE_DISPS(play->state.gfxCtx);
+        OceffStorm_Draw2(&this->actor, play);
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 

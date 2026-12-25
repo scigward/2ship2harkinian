@@ -5,6 +5,7 @@
  */
 
 #include "z_en_slime.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
 
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
@@ -1165,13 +1166,19 @@ static Vec3f sBodyPartPosOffsets[EN_SLIME_BODYPART_MAX] = {
     { 0.0f, 2000.0f, -2000.0f },    // EN_SLIME_BODYPART_4
 };
 
+// mm3d: the 3DS game has one model for each kind, with the eyes on it
+static const char* sBodyModels[] = { "mm3d/extra/chuchu_0", "mm3d/extra/chuchu_1", "mm3d/extra/chuchu_2",
+                                     "mm3d/extra/chuchu_3" };
+static const char* sPuddleModels[] = { "mm3d/extra/chuchu_base_0", "mm3d/extra/chuchu_base_1",
+                                       "mm3d/extra/chuchu_base_2", "mm3d/extra/chuchu_base_3" };
+
 void EnSlime_Draw(Actor* thisx, PlayState* play) {
     s32 i;
     EnSlime* this = (EnSlime*)thisx;
     Vec3f wobbleScale;
     Color_RGBA8* primColor;
     Color_RGBA8* envColor;
-    s32 pad;
+    const s32 is3DS = RoomMesh_HasModel(sBodyModels[thisx->params]);
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -1219,9 +1226,16 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
     }
 
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-    gSPDisplayList(POLY_XLU_DISP++, gChuchuBodyDL);
+    if (is3DS) {
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, this->iceBlockTimer);
+        gSPModel(POLY_XLU_DISP++, sBodyModels[this->actor.params], G_MODEL_FADE);
+    } else {
+        gSPDisplayList(POLY_XLU_DISP++, gChuchuBodyDL);
+    }
 
-    if (this->iceBlockTimer == ICE_BLOCK_UNUSED) {
+    if (is3DS) {
+        // the eyes are drawn
+    } else if (this->iceBlockTimer == ICE_BLOCK_UNUSED) {
         // Ice block is not active
         Scene_SetRenderModeXlu(play, 0, 1);
 
@@ -1250,7 +1264,11 @@ void EnSlime_Draw(Actor* thisx, PlayState* play) {
         Matrix_Scale(this->reviveScale.x, this->reviveScale.y, this->reviveScale.z, MTXMODE_APPLY);
 
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-        gSPDisplayList(POLY_XLU_DISP++, gChuchuPuddleDL);
+        if (is3DS) {
+            gSPModel(POLY_XLU_DISP++, sPuddleModels[this->actor.params], G_MODEL_PLAIN);
+        } else {
+            gSPDisplayList(POLY_XLU_DISP++, gChuchuPuddleDL);
+        }
 
         FrameInterpolation_RecordCloseChild();
     }
