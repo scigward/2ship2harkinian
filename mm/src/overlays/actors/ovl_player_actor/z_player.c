@@ -48,6 +48,7 @@
 #include "2s2h/BenPort.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/CustomMessage/CustomMessage.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
 void Player_Init(Actor* thisx, PlayState* play);
@@ -12640,7 +12641,8 @@ void Player_UpdateCommon(Player* this, PlayState* play, Input* input) {
     Player_UpdateZTargeting(this, play);
 
     if (play->roomCtx.curRoom.enablePosLights) {
-        Lights_PointSetColorAndRadius(&this->lightInfo, 255, 255, 255, 60);
+        // 2S2H [Port] The light of Link reaches further in the 3DS version
+        Lights_PointSetColorAndRadius(&this->lightInfo, 255, 255, 255, RoomMesh_HasOwnFloor() ? 200 : 60);
     } else {
         this->lightInfo.params.point.radius = -1;
     }

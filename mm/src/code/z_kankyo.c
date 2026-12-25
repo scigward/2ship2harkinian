@@ -2258,8 +2258,10 @@ void Environment_DrawSkyboxFilters(PlayState* play) {
             gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, play->lightCtx.fogColor[0], play->lightCtx.fogColor[1],
                             play->lightCtx.fogColor[2], 255.0f * alpha);
         } else {
-            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, play->lightCtx.fogColor[0] + 16, play->lightCtx.fogColor[1] + 16,
-                            play->lightCtx.fogColor[2] + 16, 255.0f * D_801F4E74);
+            // 2S2H [Port] The fog colors of the 3DS game go up to 255
+            gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, MIN(play->lightCtx.fogColor[0] + 16, 255),
+                            MIN(play->lightCtx.fogColor[1] + 16, 255), MIN(play->lightCtx.fogColor[2] + 16, 255),
+                            255.0f * D_801F4E74);
         }
         gSPDisplayList(POLY_OPA_DISP++, D_0E000000_TO_SEGMENTED(clearFillRect));
 

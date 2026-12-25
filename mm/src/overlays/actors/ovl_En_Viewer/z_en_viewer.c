@@ -5,6 +5,7 @@
  */
 
 #include "z_en_viewer.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS                                                                \
     (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | \
@@ -154,6 +155,10 @@ void func_8089F2C4(EnViewer* this, PlayState* play) {
 void EnViewer_Update(Actor* thisx, PlayState* play2) {
     PlayState* play = play2;
     EnViewer* this = (EnViewer*)thisx;
+
+    if (RoomMesh_HasOwnFloor()) { // 2S2H [Port] the 3DS scenes have no such light zones
+        return;
+    }
 
     if (D_8089F4D0 != play->state.frames) {
         D_8089F4D0 = play->state.frames;

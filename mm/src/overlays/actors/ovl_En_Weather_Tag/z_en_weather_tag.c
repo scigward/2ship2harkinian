@@ -5,6 +5,7 @@
  */
 
 #include "z_en_weather_tag.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -70,7 +71,10 @@ void EnWeatherTag_Init(Actor* thisx, PlayState* play) {
             break;
 
         case WEATHERTAG_TYPE_UNK1:
-            if (CHECK_WEEKEVENTREG(WEEKEVENTREG_CLEARED_STONE_TOWER_TEMPLE)) {
+            // 2S2H [Port] The 3DS game has a clear sky in Stone Tower Temple
+            if (CHECK_WEEKEVENTREG(WEEKEVENTREG_CLEARED_STONE_TOWER_TEMPLE) ||
+                (RoomMesh_HasOwnFloor() &&
+                 ((play->sceneId == SCENE_INISIE_N) || (play->sceneId == SCENE_INISIE_R)))) {
                 Actor_Kill(&this->actor);
             }
             EnWeatherTag_SetupAction(this, func_80966B08);

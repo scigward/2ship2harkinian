@@ -8,6 +8,7 @@
 #include "z_door_warp1.h"
 #include "objects/object_warp1/object_warp1.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS 0x00000000
 
@@ -69,6 +70,97 @@ static InitChainEntry sInitChain[] = {
     ICHAIN_F32(cullingVolumeScale, 800, ICHAIN_CONTINUE),
     ICHAIN_F32(cullingVolumeDownward, 4000, ICHAIN_STOP),
 };
+
+// #region 2S2H [Port] Models and rules of the 3DS version
+static const char sPlateModel[] = "mm3d/warp/plate";
+
+// Three parts: the first and the last grow when the portal opens, and the last one turns once in two seconds
+static s32 DoorWarp1_DrawPortalModel(DoorWarp1* this, PlayState* play) {
+    static const char* sParts[] = { "mm3d/warp/portal0", "mm3d/warp/portal1", "mm3d/warp/portal2" };
+    f32 open = CLAMP((this->unk_1C8 + 80) / 310.0f, 0.0f, 1.0f);
+    f32 leave = MIN(this->unk_1D0 / 80.0f, 1.0f);
+    f32 size = (this->unk_203 != 0) ? this->unk_204 : 1.0f;
+    s32 i;
+
+    if (!RoomMesh_HasModel(sParts[0])) {
+        return false;
+    }
+    open = SQ(open) * (3.0f - 2.0f * open);
+    f32 height[] = { 0.3f + 1.049f * open + 1.651f * leave * (2.0f - leave), 1.0f, 0.5f + 0.388f * open };
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    for (i = 0; i < ARRAY_COUNT(sParts); i++) {
+        Matrix_Translate(this->dyna.actor.world.pos.x, this->dyna.actor.world.pos.y + 1.0f,
+                         this->dyna.actor.world.pos.z, MTXMODE_NEW);
+        Matrix_Scale(size, size, size, MTXMODE_APPLY);
+        if (i == 2) {
+            Matrix_Translate(0.0f, 40.0f * SQ(leave) * (3.0f - 2.0f * leave), 0.0f, MTXMODE_APPLY);
+            Matrix_RotateYS((play->gameplayFrames % 40) * 0x10000 / 40, MTXMODE_APPLY);
+        }
+        Matrix_Scale(1.0f, height[i], 1.0f, MTXMODE_APPLY);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, 255, 255, 255, (u8)(i == 1 ? this->unk_1B4 : this->unk_1B0));
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, sParts[i], G_MODEL_FADE);
+    }
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
+// The beam that falls on the plate, then the light around it. Each temple has its own color
+static s32 DoorWarp1_DrawBeamModel(DoorWarp1* this, PlayState* play) {
+    static const char* sBeams[] = { "mm3d/warp/beam1", "mm3d/warp/beam2", "mm3d/warp/beam3", "mm3d/warp/beam4" };
+    static const char* sShafts[] = { "mm3d/warp/shafts1", "mm3d/warp/shafts2", "mm3d/warp/shafts3",
+                                     "mm3d/warp/shafts4" };
+    static const char* sGlow = "mm3d/warp/glow";
+    Vec3f* pos = &this->dyna.actor.world.pos;
+    s32 temple = (play->sceneId == SCENE_HAKUGIN)     ? 1
+                 : (play->sceneId == SCENE_SEA)       ? 2
+                 : (play->sceneId == SCENE_INISIE_R) ? 3
+                                                      : 0;
+
+    if (!RoomMesh_HasModel(sBeams[0])) {
+        return false;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    if (this->unk_1D4 != 0) {
+        Matrix_Translate(pos->x, pos->y + this->unk_1A4, pos->z, MTXMODE_NEW);
+        Matrix_Scale(4.0f, this->unk_1AC, 4.0f, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, sBeams[temple], G_MODEL_PLAIN);
+    } else {
+        Matrix_Translate(pos->x, pos->y + 8.0f, pos->z, MTXMODE_NEW);
+        Matrix_RotateYS(this->dyna.actor.world.rot.y, MTXMODE_APPLY);
+        Matrix_Scale(1.0f, this->unk_1A8, 1.0f, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, sShafts[temple], G_MODEL_PLAIN);
+        Matrix_Translate(pos->x, pos->y, pos->z, MTXMODE_NEW);
+        Matrix_RotateYS(this->dyna.actor.world.rot.y, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, sGlow, G_MODEL_PLAIN);
+    }
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
+// The pattern of the plate glows after the beam hit it
+static s32 DoorWarp1_DrawPlateModel(DoorWarp1* this, PlayState* play) {
+    DoorWarp1* beam = (DoorWarp1*)this->dyna.actor.child;
+
+    if (!RoomMesh_HasModel(sPlateModel)) {
+        return false;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Opa(play->state.gfxCtx);
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0x80, 255, 255, 255,
+                    (u8)((beam != NULL) ? CLAMP(beam->unk_1A8, 0.0f, 1.0f) * 255.0f : 0.0f));
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_OPA_DISP++, sPlateModel, G_MODEL_GLOW);
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+// #endregion
 
 void DoorWarp1_SetupAction(DoorWarp1* this, DoorWarp1ActionFunc actionFunc) {
     this->actionFunc = actionFunc;
@@ -238,10 +330,12 @@ void func_808B8A7C(DoorWarp1* this, PlayState* play) {
 void func_808B8C48(DoorWarp1* this, PlayState* play) {
     this->dyna.actor.shape.yOffset = 0.0f;
     Actor_SetScale(&this->dyna.actor, 0.1f);
+    // 2S2H [Port] The 3DS plate has no lamps
+    s16 radius = RoomMesh_HasModel(sPlateModel) ? 0 : 255;
     Lights_PointNoGlowSetInfo(&this->unk_1E0, this->dyna.actor.world.pos.x, this->dyna.actor.world.pos.y,
-                              this->dyna.actor.world.pos.z, 200, 255, 255, 255);
+                              this->dyna.actor.world.pos.z, 200, 255, 255, radius);
     Lights_PointNoGlowSetInfo(&this->unk_1F4, this->dyna.actor.world.pos.x, this->dyna.actor.world.pos.y,
-                              this->dyna.actor.world.pos.z, 200, 255, 255, 255);
+                              this->dyna.actor.world.pos.z, 200, 255, 255, radius);
     bool vanillaCondition =
         ((DOORWARP1_GET_FF(&this->dyna.actor) == ENDOORWARP1_FF_2) && CHECK_QUEST_ITEM(QUEST_REMAINS_ODOLWA)) ||
         ((DOORWARP1_GET_FF(&this->dyna.actor) == ENDOORWARP1_FF_3) && CHECK_QUEST_ITEM(QUEST_REMAINS_GOHT)) ||
@@ -1099,23 +1193,31 @@ void DoorWarp1_Draw(Actor* thisx, PlayState* play) {
 
     switch (DOORWARP1_GET_FF(&this->dyna.actor)) {
         case ENDOORWARP1_FF_0:
-            func_808BAE9C(this, play);
+            if (!DoorWarp1_DrawPortalModel(this, play)) { // 2S2H [Port]
+                func_808BAE9C(this, play);
+            }
             break;
 
         case ENDOORWARP1_FF_1:
             func_808BACCC(this, play);
-            func_808BAE9C(this, play);
+            if (!DoorWarp1_DrawPortalModel(this, play)) { // 2S2H [Port]
+                func_808BAE9C(this, play);
+            }
             break;
 
         case ENDOORWARP1_FF_2:
         case ENDOORWARP1_FF_3:
         case ENDOORWARP1_FF_4:
         case ENDOORWARP1_FF_5:
-            func_808BB4C4(this, play);
+            if (!DoorWarp1_DrawPlateModel(this, play)) { // 2S2H [Port]
+                func_808BB4C4(this, play);
+            }
             break;
 
         case ENDOORWARP1_FF_6:
-            func_808BB4F4(this, play);
+            if (!DoorWarp1_DrawBeamModel(this, play)) { // 2S2H [Port]
+                func_808BB4F4(this, play);
+            }
             break;
     }
 }

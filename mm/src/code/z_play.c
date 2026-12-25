@@ -1218,8 +1218,13 @@ void Play_DrawMain(PlayState* this) {
         if (this->skyboxCtx.shouldDraw || (this->roomCtx.curRoom.roomShape->base.type == ROOM_SHAPE_TYPE_IMAGE)) {
             func_8012CF0C(gfxCtx, false, true, 0, 0, 0);
         } else {
-            func_8012CF0C(gfxCtx, true, true, this->lightCtx.fogColor[0], this->lightCtx.fogColor[1],
-                          this->lightCtx.fogColor[2]);
+            // #region 2S2H [Port] The 3DS game has black behind its rooms
+            if (RoomMesh_HasOwnFloor()) {
+                func_8012CF0C(gfxCtx, true, true, 0, 0, 0);
+            } else
+                // #endregion
+                func_8012CF0C(gfxCtx, true, true, this->lightCtx.fogColor[0], this->lightCtx.fogColor[1],
+                              this->lightCtx.fogColor[2]);
         }
     } else {
         func_8012CF0C(gfxCtx, false, false, 0, 0, 0);
@@ -1488,6 +1493,7 @@ void Play_DrawMain(PlayState* this) {
             }
 
             Glow_Draw(this);
+            RoomMesh_DrawBloom(this);
             DepthOfField_Draw(this);
             Play_DrawMotionBlur(this);
 

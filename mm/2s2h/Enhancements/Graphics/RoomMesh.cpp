@@ -29,6 +29,8 @@ static bool sStartedWithMod = false;
 // and the light that the game makes from them for this frame
 static std::shared_ptr<Ship::Blob> sLightSettings;
 static bool sLightReady = false;
+// limit and strength of the bloom for each layer of the scene
+static std::shared_ptr<Ship::Blob> sBloom;
 static LightContext sRoomLight, sActorLight;
 static LightInfo sSun[2];
 
@@ -51,11 +53,16 @@ extern "C" void RoomMesh_SceneStart(PlayState* play) {
 
     const std::string light = std::string("mm3d/scenes/") + play->loadedScene->segment.fileName + "/light";
     const std::string layer = light + std::to_string(gSaveContext.sceneLayer);
+    const std::string bloom = std::string("mm3d/scenes/") + play->loadedScene->segment.fileName + "/bloom";
     sLightReady = false;
-    sLightSettings = nullptr;
+    sLightSettings = sBloom = nullptr;
+    auto resources = Ship::Context::GetRawInstance()->GetResourceManager();
     if (HasFile(light + "0")) {
-        sLightSettings = std::static_pointer_cast<Ship::Blob>(
-            Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(HasFile(layer) ? layer : light + "0"));
+        sLightSettings =
+            std::static_pointer_cast<Ship::Blob>(resources->LoadResource(HasFile(layer) ? layer : light + "0"));
+    }
+    if (HasFile(bloom)) {
+        sBloom = std::static_pointer_cast<Ship::Blob>(resources->LoadResource(bloom));
     }
 }
 
@@ -64,7 +71,14 @@ extern "C" void RoomMesh_UpdateLights(PlayState* play) {
     if (sLightSettings == nullptr) {
         return;
     }
+    // The 3DS floors use light numbers that the shorter N64 list does not have
+    static std::vector<EnvLightSettings> sPadded;
     auto* own = play->envCtx.lightSettingsList;
+    if (own != sPadded.data()) {
+        sPadded.assign(own, own + play->envCtx.numLightSettings);
+        sPadded.resize(LIGHT_SETTING_MAX + 1, own[0]);
+        own = sPadded.data();
+    }
     const int count = sLightSettings->Data.size() / sizeof(EnvLightSettings) / 2;
     auto* settings = (EnvLightSettings*)sLightSettings->Data.data();
     for (LightContext* light : { &sRoomLight, &sActorLight }) {
@@ -94,8 +108,25 @@ extern "C" void RoomMesh_ApplyLights(PlayState* play) {
     play->envCtx.dirLight2 = sSun[1];
 }
 
+extern "C" void RoomMesh_DrawBloom(PlayState* play) {
+    const size_t at = gSaveContext.sceneLayer * 2;
+    if (sBloom == nullptr || !IsOn() || at + 1 >= sBloom->Data.size() || sBloom->Data[at + 1] == 0) {
+        return;
+    }
+    f32* params = (f32*)GRAPH_ALLOC(play->state.gfxCtx, 12 * sizeof(f32));
+    std::fill_n(params, 12, 0.0f);
+    params[2] = (u8)sBloom->Data[at] / 255.0f;
+    params[11] = std::min((u8)sBloom->Data[at + 1] / 255.0f / 0.7f, 1.0f);
+    OPEN_DISPS(play->state.gfxCtx);
+    gSPEffect(OVERLAY_DISP++, G_FX_BLOOM, params);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 extern "C" Gfx* RoomMesh_SetFog(PlayState* play, Gfx* gfx) {
     gSPModel(gfx++, NULL, play->gameplayFrames * 3);
+    // a day has 2400 frames and starts at 6:00
+    const u32 day = CLAMP(CURRENT_DAY, 1, 3) - 1;
+    gSPModel(gfx++, NULL, G_MODEL_DAY + day * 2400 + (u16)(CURRENT_TIME - CLOCK_TIME(6, 0)) * 2400 / DAY_LENGTH);
     if (sLightReady && IsOn()) {
         // the file has the end of the fog and the far plane in 1/8 units
         gSPFogRange(gfx++, sRoomLight.fogNear, sRoomLight.zFar * 2);
@@ -153,6 +184,10 @@ extern "C" s32 RoomMesh_BindActorLights(PlayState* play, Actor* actor) {
     return true;
 }
 
+extern "C" s32 RoomMesh_HasModel(const char* path) {
+    return IsOn() && HasFile(path);
+}
+
 extern "C" s32 RoomMesh_HasOwnFloor(void) {
     return sOwnFloor && sStartedWithMod;
 }
@@ -167,7 +202,8 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
         std::string("mm3d/scenes/") + play->loadedScene->segment.fileName + "/" + std::to_string(room->num);
     const bool hasOpa = HasFile(path + "_opa");
     const bool hasXlu = HasFile(path + "_xlu");
-    if (!hasOpa && !hasXlu) {
+    const bool hasMore = HasFile(path + "_more");
+    if (!hasOpa && !hasXlu && !hasMore) {
         return false;
     }
     // the drawing thread reads the names later
@@ -181,11 +217,17 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
                    { at.x * 0.8f, at.y * 0.8f, at.z * 0.8f }, 0.0f);
     }
     OPEN_DISPS(play->state.gfxCtx);
-    if ((flags & ROOM_DRAW_OPA) && hasOpa) {
+    if ((flags & ROOM_DRAW_OPA) && (hasOpa || hasMore)) {
         func_800BCBF4(&sZero, play);
         func_8012C268(&play->state);
         gSPMatrix(POLY_OPA_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-        gSPModel(POLY_OPA_DISP++, model("_opa"), time);
+        if (hasOpa) {
+            gSPModel(POLY_OPA_DISP++, model("_opa"), time);
+        }
+        if (hasMore) {
+            // water or a platform that the 3DS game adds to the room
+            gSPModel(POLY_OPA_DISP++, model("_more"), time);
+        }
     }
     if ((flags & ROOM_DRAW_XLU) && hasXlu) {
         func_800BCC68(&sZero, play);

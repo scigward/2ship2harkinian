@@ -1,5 +1,5 @@
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
-index d5215c2..46b6a50 100644
+index d5215c2..169c14d 100644
 --- a/include/fast/backends/gfx_direct3d_common.h
 +++ b/include/fast/backends/gfx_direct3d_common.h
 @@ -5,6 +5,7 @@
@@ -28,7 +28,7 @@ index d5215c2..46b6a50 100644
      void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
      void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
      std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
-@@ -152,6 +157,45 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -152,6 +157,47 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
      size_t mCoordBufferSize;
  
@@ -65,29 +65,31 @@ index d5215c2..46b6a50 100644
 +    Microsoft::WRL::ComPtr<ID3D11SamplerState> mFxSampler;
 +    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxMultiply;
 +    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxScreen;
++    Microsoft::WRL::ComPtr<ID3D11BlendState> mFxAdd;
 +    FxTexture mFxColor;
 +    FxTexture mFxSolid;
 +    FxTexture mFxWorldDepth;
 +    FxTexture mFxShade;
 +    FxTexture mFxGlow[2];
++    FxTexture mFxBloom[4];
 +
  #if DEBUG_D3D
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..77f033f 100644
+index 3eb0996..3f84ec6 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
-@@ -27,6 +27,28 @@ struct hash_pair_ff {
+@@ -27,6 +27,29 @@ struct hash_pair_ff {
      }
  };
  
 +// the G_FX_* of gbi.h
-+enum FullScreenEffect { FX_DEPTH_OF_FIELD, FX_SHADOWS_START, FX_SHADOWS, FX_GLOW_START, FX_GLOW };
++enum FullScreenEffect { FX_DEPTH_OF_FIELD, FX_SHADOWS_START, FX_SHADOWS, FX_GLOW_START, FX_GLOW, FX_BLOOM };
 +
 +// What a 3DS model needs to know about the scene. Colors from 0 to 1, positions in the world
 +// Colors that the game gives to a model
-+enum ModelTint { MODEL_TINT_NONE, MODEL_TINT_PRIM, MODEL_TINT_PRIM_ALPHA, MODEL_TINT_ENV_ALPHA, MODEL_TINT_SETS };
++enum ModelTint { MODEL_TINT_NONE, MODEL_TINT_PRIM, MODEL_TINT_PRIM_ALPHA, MODEL_TINT_ENV_ALPHA, MODEL_TINT_SETS, MODEL_TINT_GLOW };
 +
 +struct ModelFrame {
 +    float clip[4][4]; // model to screen, depth from -1 to 1
@@ -102,12 +104,13 @@ index 3eb0996..77f033f 100644
 +    int mirrored;
 +    uint32_t set[2]; // a model can hold its vertices once per color set, these two are mixed
 +    float mix;
++    float day[4]; // the frame of the three days, the strength of the glow
 +};
 +
  class GfxRenderingAPI {
    public:
      virtual ~GfxRenderingAPI() = default;
-@@ -67,6 +89,17 @@ class GfxRenderingAPI {
+@@ -67,6 +90,17 @@ class GfxRenderingAPI {
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
@@ -126,7 +129,7 @@ index 3eb0996..77f033f 100644
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
      virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
-index 4c6a705..1495b1a 100644
+index 4c6a705..e446338 100644
 --- a/include/fast/interpreter.h
 +++ b/include/fast/interpreter.h
 @@ -217,6 +217,7 @@ struct RGBA {
@@ -155,7 +158,7 @@ index 4c6a705..1495b1a 100644
 +                     const float (*world)[3] = nullptr);
 +    void GfxSpSkinVertex(size_t numVertices, size_t destIndex, const uint8_t* skin, size_t offset);
 +    bool GetEye(float eye[3]) const;
-+    void DrawModel(const char* path, float time, uint32_t tint);
++    void DrawModel(const char* path, float time, uint32_t tint, float day);
 +    void HoldModels(bool hold);
 +    void ApplyViewport();
 +    void ReadMtx(const int32_t* addr, float matrix[4][4]);
@@ -164,10 +167,10 @@ index 4c6a705..1495b1a 100644
      void GfxSpTri1(uint8_t vtx1Idx, uint8_t vtx2Idx, uint8_t vtx3Idx, bool isRect);
      void GfxSpGeometryMode(uint32_t clear, uint32_t set);
 diff --git a/include/fast/lus_gbi.h b/include/fast/lus_gbi.h
-index 77bdf8b..c539130 100644
+index 77bdf8b..a1b8ee1 100644
 --- a/include/fast/lus_gbi.h
 +++ b/include/fast/lus_gbi.h
-@@ -75,6 +75,16 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
+@@ -75,6 +75,18 @@ constexpr int8_t RDP_G_LOADBLOCK_WIDE = OPCODE(0x47);
  constexpr int8_t RDP_G_VTX_WIDE = OPCODE(0x48);
  constexpr int8_t RDP_G_TRI1_WIDE = OPCODE(0x49);
  constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
@@ -178,13 +181,15 @@ index 77bdf8b..c539130 100644
 +// as the time of a model: the clock, plus a ModelTint, plus 8 * (segment - 7) if the texture in that segment picks the model
 +constexpr uint32_t G_MODEL_CLOCK = 0xFFFFC0;
 +#define G_MODEL_LAMP 3
++// as the time without a path: the frame of the three days is added to the first one
++#define G_MODEL_DAY 0xFF0000
 +// as the time without a path: see-through parts wait from the first until the second
 +#define G_MODEL_HOLD 0xFFFFFE
 +#define G_MODEL_RELEASE 0xFFFFFF
  
  /*
   * The following commands are the "generated" RDP commands; the user
-@@ -211,6 +221,7 @@ constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
+@@ -211,6 +223,7 @@ constexpr int8_t RDP_G_SETTILESIZE_LERP = OPCODE(0x4a);
   */
  #define G_EX_INVERT_CULLING 0x00000001
  #define G_EX_ALWAYS_EXECUTE_BRANCH 0x00000002
@@ -192,7 +197,7 @@ index 77bdf8b..c539130 100644
  
  /*
   * G_SETIMG fmt: set image formats
-@@ -983,6 +994,8 @@ typedef union {
+@@ -983,6 +996,8 @@ typedef union {
  #define G_MW_SEGMENT 0x06
  #define G_MW_SEGMENT_INTERP 0x07
  #define G_MW_FOG 0x08
@@ -202,7 +207,7 @@ index 77bdf8b..c539130 100644
  #define G_MW_PERSPNORM 0x0e
  
 diff --git a/include/libultraship/libultra/gbi.h b/include/libultraship/libultra/gbi.h
-index 6beda75..d66c1c8 100644
+index 6beda75..eccf478 100644
 --- a/include/libultraship/libultra/gbi.h
 +++ b/include/libultraship/libultra/gbi.h
 @@ -181,6 +181,10 @@
@@ -224,7 +229,7 @@ index 6beda75..d66c1c8 100644
  
  /* Need these defined for Sprite Microcode */
  #ifdef _LANGUAGE_ASSEMBLY
-@@ -2863,6 +2868,35 @@ typedef union Gfx {
+@@ -2863,6 +2868,43 @@ typedef union Gfx {
          _g->words.w1 = (u32)(s);                                                        \
      })
  
@@ -242,6 +247,12 @@ index 6beda75..d66c1c8 100644
 +#define G_MODEL_LAMP 3
 +// Draws a sky model: primitive red and green pick two color sets, blue mixes them, alpha fades
 +#define G_MODEL_SKY 0xFFFFC4
++// Draws a model with its own colors, faded by the primitive alpha, or with the primitive alpha as strength of its glow
++#define G_MODEL_PLAIN 0xFFFFC0
++#define G_MODEL_FADE 0xFFFFC2
++#define G_MODEL_GLOW 0xFFFFC5
++// Without a path: the frame of the three days (0 to 7200) for window light
++#define G_MODEL_DAY 0xFF0000
 +#define G_MODEL_HOLD 0xFFFFFE
 +#define G_MODEL_RELEASE 0xFFFFFF
 +/* full screen effects, params is f32[12]:
@@ -249,19 +260,21 @@ index 6beda75..d66c1c8 100644
 + * 2, 3  depth of field: distance where the blur starts, largest radius in screen heights
 + * 4..6  shadows: direction to the sun in the world (7 is filled in by the interpreter)
 + * 8..10 shadows: brightness of the sun, brightness of the ambient light, fogNear
-+ * 11    shadows, glow: strength */
++ * 11    shadows, glow, bloom: strength
++ * 2     bloom: only what is brighter than this shines */
 +#define G_FX_DEPTH_OF_FIELD 0
 +#define G_FX_SHADOWS_START 1 /* call it before the actors are drawn, they get lighter shadows */
 +#define G_FX_SHADOWS 2
 +#define G_FX_GLOW_START 3 /* call it when the solid world is drawn, what gets brighter after that will glow */
 +#define G_FX_GLOW 4
++#define G_FX_BLOOM 5 /* the glow of the 3DS game over the whole picture */
 +#define gSPEffect(pkt, effect, params) gDma0p(pkt, G_EFFECT, params, effect)
 +
  #define gSPSetExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), 0, word)
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..a5120d6 100644
+index bf29f83..e24830c 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
 @@ -561,6 +561,10 @@ static D3D11_TEXTURE_ADDRESS_MODE gfx_cm_to_d3d11(uint32_t val) {
@@ -353,7 +366,7 @@ index bf29f83..a5120d6 100644
      mPerFrameCbData.noise_frame++;
      if (mPerFrameCbData.noise_frame > 150) {
          // No high values, as noise starts to look ugly
-@@ -961,6 +982,367 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -961,6 +982,412 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
@@ -541,6 +554,31 @@ index bf29f83..a5120d6 100644
 +    float3 around = max(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb - Added(int2(pos.xy)), 0.0);
 +    return float4(around * strength * 2.0, 1.0);
 +}
++
++// The bright parts of the picture, size = that of the small target
++float4 PSBloomBright(float4 pos : SV_Position) : SV_Target {
++    float3 sum = 0.0;
++    [loop] for (int i = 0; i < 64; i++) {
++        float2 at = floor(pos.xy) + (float2(i & 7, i >> 3) + 0.5) / 8.0;
++        float3 c = color.SampleLevel(linear_clamp, at / size, 0).rgb;
++        sum += dot(c, float3(0.293, 0.582, 0.113)) - 0.004 > start ? c : 0.0;
++    }
++    return float4(sum / 64.0, 1.0);
++}
++
++// Four rounds of the 3DS blur (79, 95, 79) / 255 in one
++float4 PSBloomBlur(float4 pos : SV_Position) : SV_Target {
++    static const float weight[5] = { 0.23439, 0.19701, 0.11677, 0.04431, 0.00921 };
++    float3 sum = 0.0;
++    [loop] for (int i = -4; i <= 4; i++) {
++        sum += last.SampleLevel(linear_clamp, (pos.xy + step_dir * i) / size, 0).rgb * weight[abs(i)];
++    }
++    return float4(sum, 1.0);
++}
++
++float4 PSBloom(float4 pos : SV_Position) : SV_Target {
++    return float4(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb * strength, 1.0);
++}
 +)";
 +
 +void GfxRenderingAPIDX11::FxPass(const char* entry, FxTexture* to, FxTexture* last, ID3D11BlendState* blend) {
@@ -658,6 +696,8 @@ index bf29f83..a5120d6 100644
 +        rt.SrcBlend = D3D11_BLEND_INV_DEST_COLOR;
 +        rt.DestBlend = D3D11_BLEND_ONE;
 +        ThrowIfFailed(mDevice->CreateBlendState(&blend, mFxScreen.GetAddressOf()));
++        rt.SrcBlend = D3D11_BLEND_ONE;
++        ThrowIfFailed(mDevice->CreateBlendState(&blend, mFxAdd.GetAddressOf()));
 +    }
 +
 +    D3D11_VIEWPORT viewport;
@@ -689,6 +729,24 @@ index bf29f83..a5120d6 100644
 +        copyPicture(mFxColor);
 +        if (effect == FX_DEPTH_OF_FIELD) {
 +            FxPass("PSDepthOfField", nullptr, nullptr, nullptr);
++        } else if (effect == FX_BLOOM) {
++            // the sizes of the 3DS game, so the light spreads equally far
++            auto pass = [&](const char* entry, int to, FxTexture* last, float stepX, float stepY) {
++                cb[12] = to < 2 ? 64.0f : 32.0f;
++                cb[13] = cb[12] / 2;
++                resize(mFxBloom[to], (UINT)cb[12], (UINT)cb[13], DXGI_FORMAT_R8G8B8A8_UNORM);
++                setParams(stepX, stepY);
++                FxPass(entry, &mFxBloom[to], last, nullptr);
++            };
++            pass("PSBloomBright", 0, nullptr, 0.0f, 0.0f);
++            pass("PSBloomBlur", 1, &mFxBloom[0], 1.0f, 0.0f);
++            pass("PSBloomBlur", 0, &mFxBloom[1], 0.0f, 1.0f);
++            pass("PSBloomBlur", 2, &mFxBloom[0], 1.0f, 0.0f);
++            pass("PSBloomBlur", 3, &mFxBloom[2], 0.0f, 1.0f);
++            cb[12] = (float)desc.Width;
++            cb[13] = (float)desc.Height;
++            setParams(0.0f, 0.0f);
++            FxPass("PSBloom", nullptr, &mFxBloom[3], mFxAdd.Get());
 +        } else {
 +            for (FxTexture& t : mFxGlow) {
 +                resize(t, (desc.Width + 3) / 4, (desc.Height + 3) / 4, DXGI_FORMAT_R8G8B8A8_UNORM);
@@ -723,10 +781,10 @@ index bf29f83..a5120d6 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..67a77b5
+index 0000000..f9b95a0
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,502 @@
+@@ -0,0 +1,503 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -1032,7 +1090,7 @@ index 0000000..67a77b5
 +}
 +
 +// The material values of this moment
-+static void AnimateMaterial(const DX11Model& model, uint32_t index, float time, float cb[72]) {
++static void AnimateMaterial(const DX11Model& model, uint32_t index, float time, const float day[2], float cb[72]) {
 +    memcpy(cb, model.materials[index].cb, sizeof(model.materials[index].cb));
 +    float move[3][5] = { { 0, 0, 0, 1, 1 }, { 0, 0, 0, 1, 1 }, { 0, 0, 0, 1, 1 } };
 +    bool moved[3] = {};
@@ -1043,7 +1101,7 @@ index 0000000..67a77b5
 +        }
 +        // the last value is the end of the round, so it never blends into the first
 +        const float end = (float)(t.frames - 1);
-+        const float at = t.loop ? fmodf(time, end) : std::min(time, end);
++        const float at = t.loop == 2 ? std::min(day[0], end) : t.loop ? fmodf(time, end) : std::min(time, end);
 +        const uint32_t low = std::min((uint32_t)at, t.frames - 2);
 +        const float* v = model.values + t.first + low;
 +        const float value = v[0] + (v[1] - v[0]) * (at - low);
@@ -1054,6 +1112,7 @@ index 0000000..67a77b5
 +            cb[t.channel - 16] = value;
 +        }
 +    }
++    cb[16 + 3] *= day[1]; // the alpha of the first constant color
 +    for (int i = 0; i < 3; i++) {
 +        if (!moved[i]) {
 +            continue;
@@ -1168,7 +1227,7 @@ index 0000000..67a77b5
 +        if (mesh.material != last) {
 +            last = mesh.material;
 +            float cb[72];
-+            AnimateMaterial(model, last, time, cb);
++            AnimateMaterial(model, last, time, frame.day, cb);
 +            mContext->UpdateSubresource(mModelMaterialCb.Get(), 0, nullptr, cb, 0, 0);
 +            ID3D11ShaderResourceView* views[4] = {};
 +            ID3D11SamplerState* samplers[4] = {};
@@ -1230,7 +1289,7 @@ index 0000000..67a77b5
 +} // namespace Fast
 +#endif
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..3dd82f3 100644
+index 01883c8..6f0f7fd 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -1319,7 +1378,7 @@ index 01883c8..3dd82f3 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,7 +1592,273 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1592,278 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
@@ -1490,8 +1549,9 @@ index 01883c8..3dd82f3 100644
 +    sHoldModels = hold;
 +}
 +
-+void Interpreter::DrawModel(const char* path, float time, uint32_t tint) {
++void Interpreter::DrawModel(const char* path, float time, uint32_t tint, float day) {
 +    ModelFrame f = {};
++    f.day[0] = day;
 +    float eye[3];
 +    if (!GetEye(eye)) {
 +        return;
@@ -1563,6 +1623,10 @@ index 01883c8..3dd82f3 100644
 +    f.tint[1] = tint == MODEL_TINT_PRIM ? prim.g / 255.0f : 1.0f;
 +    f.tint[2] = tint == MODEL_TINT_PRIM ? prim.b / 255.0f : 1.0f;
 +    f.tint[3] = tint == MODEL_TINT_NONE ? 1.0f : (tint == MODEL_TINT_ENV_ALPHA ? mRdp->env_color.a : prim.a) / 255.0f;
++    f.day[1] = 1.0f;
++    if (tint == MODEL_TINT_GLOW) {
++        std::swap(f.day[1], f.tint[3]);
++    }
 +
 +    // The sky has nothing behind it, so its clouds never wait
 +    const bool isSky = tint == MODEL_TINT_SETS;
@@ -1594,7 +1658,7 @@ index 01883c8..3dd82f3 100644
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
          const F3DVtx_tn* vn = &vertices[i].n;
-@@ -1594,21 +1868,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1594,21 +1873,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
              return;
          }
  
@@ -1632,7 +1696,7 @@ index 01883c8..3dd82f3 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -1634,7 +1912,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1634,7 +1917,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
  
              for (int i = 0; i < mRsp->current_num_lights - 1; i++) {
                  float intensity = 0;
@@ -1652,7 +1716,7 @@ index 01883c8..3dd82f3 100644
                      // Calculate distance from the light to the vertex
                      float dist_vec[3] = { mRsp->current_lights[i].p.pos[0] - world_pos[0],
                                            mRsp->current_lights[i].p.pos[1] - world_pos[1],
-@@ -1728,6 +2017,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1728,6 +2022,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          d->u = U;
          d->v = V;
  
@@ -1675,7 +1739,7 @@ index 01883c8..3dd82f3 100644
          // trivial clip rejection
          d->clip_rej = 0;
          if (x < -w) {
-@@ -1763,7 +2068,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1763,7 +2073,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
                  winv = std::numeric_limits<int16_t>::max();
              }
  
@@ -1685,7 +1749,7 @@ index 01883c8..3dd82f3 100644
              fog_z = Ship::Math::clamp(fog_z, 0.0f, 255.0f);
              d->color.a = fog_z; // Use alpha variable to store fog factor
          } else {
-@@ -1855,19 +2161,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -1855,19 +2166,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
          mRenderingState.decal_mode = zmode_decal;
      }
  
@@ -1706,7 +1770,7 @@ index 01883c8..3dd82f3 100644
  
      uint64_t cc_id = mRdp->combine_mode;
      uint64_t cc_options = 0;
-@@ -2115,8 +2409,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2115,8 +2414,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
              if (!usedTextures[t]) {
                  continue;
              }
@@ -1718,7 +1782,7 @@ index 01883c8..3dd82f3 100644
  
              uint32_t uv_tile = effective_tile[t];
              int shifts = mRdp->texture_tile[uv_tile].shifts;
-@@ -2141,7 +2436,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2141,7 +2441,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
  
              if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
                  // Linear filter adds 0.5f to the coordinates
@@ -1727,7 +1791,7 @@ index 01883c8..3dd82f3 100644
                      u += 0.5f;
                      v += 0.5f;
                  }
-@@ -2395,6 +2690,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
+@@ -2395,6 +2695,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
          case G_MW_FOG:
              mRsp->fog_mul = (int16_t)(data >> 16);
              mRsp->fog_offset = (int16_t)data;
@@ -1739,7 +1803,7 @@ index 01883c8..3dd82f3 100644
              break;
          case G_MW_SEGMENT: {
              int segNumber = offset / 4;
-@@ -3313,6 +3613,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
+@@ -3313,6 +3618,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
      Interpreter* gfx = mInstance.lock().get();
      gfx->mRsp->fog_mul = 0;
      gfx->mRsp->fog_offset = 0;
@@ -1747,7 +1811,7 @@ index 01883c8..3dd82f3 100644
      return false;
  }
  
-@@ -3681,6 +3982,86 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +3987,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -1808,11 +1872,13 @@ index 01883c8..3dd82f3 100644
 +
 +// w0: half 3DS frames. Without a path it only sets the clock for models inside display lists (G_MODEL_CLOCK)
 +bool gfx_model_handler_custom(F3DGfx** cmd0) {
-+    static uint32_t sClock = 0;
++    static uint32_t sClock = 0, sDay = 0;
 +    F3DGfx* cmd = *cmd0;
 +    const uint32_t time = cmd->words.w0 & 0xFFFFFF;
 +    if (cmd->words.w1 == 0 && time >= G_MODEL_HOLD) {
 +        mInstance.lock().get()->HoldModels(time == G_MODEL_HOLD);
++    } else if (cmd->words.w1 == 0 && time >= G_MODEL_DAY) {
++        sDay = time - G_MODEL_DAY;
 +    } else if (cmd->words.w1 == 0) {
 +        sClock = time;
 +    } else {
@@ -1826,7 +1892,7 @@ index 01883c8..3dd82f3 100644
 +                path += std::string("@") + (strrchr(texture, '/') + 1);
 +            }
 +        }
-+        gfx->DrawModel(path.c_str(), (clocked ? sClock : time) * 0.5f, flags & 7);
++        gfx->DrawModel(path.c_str(), (clocked ? sClock : time) * 0.5f, flags & 7, sDay);
 +    }
 +    return false;
 +}
@@ -1834,7 +1900,7 @@ index 01883c8..3dd82f3 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +5113,10 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +5120,10 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -1845,7 +1911,7 @@ index 01883c8..3dd82f3 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4864,6 +5249,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
+@@ -4864,6 +5256,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
          case ucode_f3dex2:
              gfx->mRsp->fog_mul = 0;
              gfx->mRsp->fog_offset = 0;
@@ -1853,7 +1919,7 @@ index 01883c8..3dd82f3 100644
              break;
          default:
              break;
-@@ -4899,8 +5285,9 @@ static void gfx_step() {
+@@ -4899,8 +5292,9 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -1865,7 +1931,7 @@ index 01883c8..3dd82f3 100644
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
  #if UINTPTR_MAX > 0xFFFFFFFFu
-@@ -4939,6 +5326,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5333,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
