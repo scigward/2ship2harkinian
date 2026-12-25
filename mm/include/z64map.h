@@ -96,6 +96,7 @@ s32 MapDisp_CurRoomHasMapI(struct PlayState* play);
 void MapDisp_Init(struct PlayState* play);
 s32 MapDisp_GetBossIconY(void);
 s16 MapDisp_GetBossRoomStorey(void);
+s16 MapDisp_GetBottomStorey(void);
 void MapDisp_InitMapData(struct PlayState* play, void* segmentAddress);
 void MapDisp_InitChestData(struct PlayState* play, s32 num, void* segmentAddress);
 void MapDisp_InitTransitionActorData(struct PlayState* play, s32 num, TransitionActorEntry* transitionActorList);

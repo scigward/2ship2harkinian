@@ -1420,6 +1420,11 @@ void BenMenu::AddEnhancements() {
         .Options(CheckboxOptions()
                      .Tooltip("Uses the event notes and the schedule of the 3DS game. This needs the 3DS mod file.")
                      .DefaultValue(true));
+    AddWidget(path, "3DS Pause Menu", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.3DSPauseMenu")
+        .Options(CheckboxOptions()
+                     .Tooltip("Uses the pause menu of the 3DS game. This needs the 3DS mod file.")
+                     .DefaultValue(true));
     AddWidget(path, "Authentic Logo", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.AuthenticLogo")
         .Options(CheckboxOptions().Tooltip("Hide the game version and build details and display the authentic "

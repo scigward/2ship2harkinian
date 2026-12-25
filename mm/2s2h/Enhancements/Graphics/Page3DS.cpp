@@ -1,0 +1,206 @@
+#include "Page3DS.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <memory>
+
+#include <ship/Context.h>
+#include <ship/resource/ResourceManager.h>
+#include <ship/resource/archive/ArchiveManager.h>
+#include <ship/resource/type/Blob.h>
+#include "NotebookGroups.h"
+
+extern "C" {
+#include "functions.h"
+#include "macros.h"
+#include "variables.h"
+#include "sys_cfb.h"
+float OTRGetAspectRatio();
+}
+
+static const struct {
+    const char* path;
+    s32 w, h;
+} sSheets[] = {
+    { "__OTR__mm3d/ui/icons", 512, 512 },    { "__OTR__mm3d/ui/numbers", 128, 128 },
+    { "__OTR__mm3d/ui/bg_low", 512, 256 },   { "__OTR__mm3d/ui/buttons", 128, 64 },
+    { "__OTR__mm3d/ui/menu", 512, 128 },     { "__OTR__mm3d/ui/day", 128, 32 },
+    { "__OTR__mm3d/ui/parts", 256, 128 },    { "__OTR__mm3d/ui/bg_up", 16, 256 },
+    { "__OTR__mm3d/ui/quests", 512, 128 },   { "__OTR__mm3d/ui/schedule", 512, 256 },
+    { "__OTR__mm3d/ui/masks", 256, 256 },    { "__OTR__mm3d/ui/gear", 512, 256 },
+    { "__OTR__mm3d/ui/items", 256, 256 },    { "__OTR__mm3d/ui/world", 512, 256 },
+    { "__OTR__mm3d/ui/dungeon", 256, 256 }, { "__OTR__mm3d/ui/popup", 256, 256 },
+    { "__OTR__mm3d/ui/letters", 320, 320 },
+};
+
+f32 gPageHeight;
+
+static std::shared_ptr<Ship::Blob> sBlob;
+
+bool LoadPages() {
+    static bool sTried = false;
+    if (!sTried) {
+        sTried = true;
+        auto resources = Ship::Context::GetRawInstance()->GetResourceManager();
+        if (resources->GetArchiveManager()->HasFile("mm3d/ui/notebook")) {
+            sBlob = std::static_pointer_cast<Ship::Blob>(resources->LoadResource("mm3d/ui/notebook"));
+        }
+    }
+    return sBlob != nullptr;
+}
+
+const u8* GetPart(s32 part) {
+    const u8* base = sBlob->Data.data();
+    return base + ((const u32*)base)[part];
+}
+
+static Gfx* sGfx;
+static f32 sScaleX, sScaleY, sLeft;
+static s32 sSheet, sAlpha;
+static Color sColor;
+
+f32 BeginPage(Gfx* gfx, s32 alpha) {
+    sGfx = Gfx_SetupDL39(gfx);
+    gDPSetCombineMode(sGfx++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
+    gDPSetRenderMode(sGfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
+    gDPSetTextureFilter(sGfx++, G_TF_BILERP);
+    sSheet = -1;
+    sColor = 0;
+    sAlpha = alpha;
+
+    // The picture of the game is 4:3, with pixels that are not always square, and continues at both sides
+    f32 aspect = OTRGetAspectRatio();
+    gPageHeight = std::max(PAGE_H, PAGE_W / aspect);
+    sScaleY = gCfbHeight / gPageHeight;
+    sScaleX = gCfbWidth / (gPageHeight * 4 / 3);
+    sLeft = (gCfbWidth - PAGE_W * sScaleX) / 2;
+    return (gPageHeight * aspect - PAGE_W) / 2 + 1;
+}
+
+Gfx* EndPage() {
+    gDPPipeSync(sGfx++);
+    return sGfx;
+}
+
+// u, v, du and dv are pixels of the sheet. The edges take the middle of the outer pixels, so that
+// the neighbors in the sheet do not shine through
+void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {
+    s32 sheetW = sSheets[sheet].w, sheetH = sSheets[sheet].h;
+    if (sheet != sSheet) {
+        sSheet = sheet;
+        gDPLoadTextureBlock(sGfx++, sSheets[sheet].path, G_IM_FMT_RGBA, G_IM_SIZ_32b, sheetW, sheetH, 0,
+                            G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
+                            G_TX_NOLOD);
+    }
+    color = (color & ~0xFF) | ((color & 0xFF) * sAlpha / 255);
+    if (color != sColor) {
+        sColor = color;
+        gDPSetPrimColor(sGfx++, 0, 0, color >> 24, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
+    }
+    s32 x0 = lroundf((sLeft + x * sScaleX) * 4), x1 = lroundf((sLeft + (x + w) * sScaleX) * 4);
+    s32 y0 = lroundf(y * sScaleY * 4), y1 = lroundf((y + h) * sScaleY * 4);
+    s32 inX = du > 0 ? 1 : du < 0 ? -1 : 0, inY = dv > 0 ? 1 : 0;
+    s32 s0 = lroundf(u * 2) + inX, s1 = lroundf((u + du) * 2) - inX;
+    s32 t0 = lroundf(v * 2) + inY, t1 = lroundf((v + dv) * 2) - inY;
+    gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sheetW * 2, sheetH * 2);
+}
+
+void Fill(f32 x, f32 y, f32 w, f32 h, Color color) {
+    Quad(SCHEDULE, x, y, w, h, 503, 243, 0, 0, color);
+}
+
+void DrawGroup(s32 group, f32 x, f32 y, Color tint, f32 shiftU, f32 shiftV) {
+    const Group& pics = ((const Group*)GetPart(PART_GROUPS))[group];
+    for (s32 i = 0; i < pics.count; i++) {
+        const Pic& pic = ((const Pic*)GetPart(PART_PICS))[pics.first + i];
+        Color color = 0;
+        for (s32 c = 0; c < 4; c++) {
+            color = color << 8 | pic.color[c] * ((tint >> (24 - 8 * c)) & 0xFF) / 255;
+        }
+        s32 w = sSheets[pic.sheet].w, h = sSheets[pic.sheet].h;
+        Quad(pic.sheet, x + pic.x, y + pic.y, pic.w, pic.h, pic.u * w + shiftU, pic.v * h + shiftV, pic.du * w,
+             pic.dv * h, color);
+    }
+}
+
+void DrawIcon(s32 icon, f32 x, f32 y, Color color, f32 size) {
+    Quad(ICONS, x, y, size, size, icon % 12 * 42, icon / 12 * 42, 42, 42, color);
+}
+
+enum { CODE_NORMAL = 0xF0, CODE_NUMBER = 0xF4, CODE_LINE, CODE_LOTTERY, CODE_BOMBERS = 0xF9 };
+enum { FIRST_PICTURE = 0xD8, FIRST_DIGIT = 0xE0 };
+// By code: normal, red, blue, pink, then green, yellow and light blue
+static const Color sTextColors[] = { 0, 0xFF3F00FF, 0x005EFFFF, 0xDF00FFFF, 0,         0,         0,
+                                     0, 0,          0,          0x3FBF3FFF, 0xFFBE00FF, 0x00BFFFFF };
+
+// The line starts at x, or has its middle there. y is the middle of the first line
+void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number) {
+    Color color = normal;
+    std::string all;
+    for (const u8* c = GetPart(PART_TEXT) + text; *c != 0; c++) {
+        if (*c == CODE_NUMBER) {
+            // The numbers follow the letters in the last cells of the sheet
+            for (char digit : number) {
+                all += (char)(FIRST_DIGIT + digit - '0');
+            }
+        } else if (*c >= CODE_LOTTERY && *c <= CODE_BOMBERS) {
+            const SaveInfo& save = gSaveContext.save.saveInfo;
+            bool isLottery = *c < CODE_BOMBERS;
+            const s8* digits = isLottery ? save.lotteryCodes[*c - CODE_LOTTERY] : save.bomberCode;
+            for (s32 i = 0; i < (isLottery ? 3 : 5); i++) {
+                all += (char)(FIRST_DIGIT + digits[i]);
+            }
+        } else {
+            all += (char)*c;
+        }
+    }
+    const u8* widths = GetPart(PART_WIDTHS);
+    f32 at = x;
+    for (size_t i = 0; i < all.size(); i++) {
+        if (centered && (i == 0 || (u8)all[i - 1] == CODE_LINE)) {
+            f32 width = 0;
+            for (size_t k = i; k < all.size() && (u8)all[k] != CODE_LINE; k++) {
+                width += widths[(u8)all[k]];
+            }
+            at = x - width / 2;
+        }
+        u8 c = all[i];
+        if (c == CODE_LINE) {
+            y += 17;
+            at = x;
+        } else if (c >= CODE_NORMAL) {
+            color = c == CODE_NORMAL ? normal : sTextColors[c - CODE_NORMAL];
+        } else {
+            // The pictures between the letters keep their own colors
+            bool isPicture = c >= FIRST_PICTURE && c < FIRST_DIGIT;
+            Quad(LETTERS, at - 0.5f, y - 9.5f, 19, 19, c % 16 * 20, c / 16 * 20, 20, 20, isPicture ? WHITE : color);
+            at += widths[c];
+        }
+    }
+}
+
+s32 CountLines(u16 text) {
+    const char* first = (const char*)GetPart(PART_TEXT) + text;
+    return 1 + (s32)std::count(first, first + strlen(first), (char)CODE_LINE);
+}
+
+void DrawTitle(f32 u, f32 v, f32 margin) {
+    Quad(MENU, -margin, 0, PAGE_W + 2 * margin, 32, 0, 0, 400, 32);
+    Quad(MENU, -margin, 32, PAGE_W + 2 * margin, 8, 404, 24, 0, 8);
+    Quad(MENU, 6, 4, 144, 24, u, v, 144, 24);
+    f32 x = PAGE_W - 400;
+    DrawGroup(NB_CLOCK, x, 0);
+    Quad(MENU, x + 400, 0, margin, 28, 445, 24, 0, 28);
+    u16 time = CURRENT_TIME;
+    s32 minutes = (s32)TIME_TO_MINUTES_F(time), hour = minutes / 60, shown = hour % 12 == 0 ? 12 : hour % 12;
+    Quad(DAY, x + 274, 2, 42, 24, 42 * (std::clamp(CURRENT_DAY, 1, 3) - 1), 0, 42, 24);
+    Quad(MENU, x + 321, 2, 24, 24, hour >= 6 && hour < 18 ? 400 : 424, 0, 24, 24);
+    if (shown >= 10) {
+        Quad(NUMBERS, x + 344, 2, 12, 24, 12, 48, 12, 24);
+    }
+    Quad(NUMBERS, x + 355, 2, 12, 24, 12 * (shown % 10), 48, 12, 24);
+    Quad(NUMBERS, x + 368, 5, 8, 20, 120, 52, 8, 20);
+    Quad(NUMBERS, x + 375, 2, 12, 24, 12 * (minutes % 60 / 10), 48, 12, 24);
+    Quad(NUMBERS, x + 386, 2, 12, 24, 12 * (minutes % 10), 48, 12, 24);
+}

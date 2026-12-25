@@ -5,6 +5,7 @@
  */
 
 #include "z_kaleido_scope.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "z64map.h"
 #include "z64skybox.h"
 #include "z64view.h"
@@ -3155,6 +3156,7 @@ void KaleidoScope_Draw(PlayState* play) {
     gSPSegment(POLY_OPA_DISP++, 0x0B, pauseCtx->iconItemVtxSegment);
 
     if (pauseCtx->debugEditor == DEBUG_EDITOR_NONE) {
+        Gfx* start = POLY_OPA_DISP;
         KaleidoScope_SetView(pauseCtx, pauseCtx->eye.x, pauseCtx->eye.y, pauseCtx->eye.z);
         Gfx_SetupDL42_Opa(play->state.gfxCtx);
 
@@ -3183,6 +3185,12 @@ void KaleidoScope_Draw(PlayState* play) {
                 (play->gameOverCtx.state != GAMEOVER_INACTIVE)) {
                 KaleidoScope_DrawGameOver(play);
             }
+
+            // The code above also reads the songs that the player plays, so only its picture goes
+            if (PausePages3DS_IsOn(pauseCtx)) {
+                POLY_OPA_DISP = start;
+                PausePages3DS_Draw(play);
+            }
         } else {
             // Draw Owl Warp Menu
             KaleidoScope_SetVertices(play, play->state.gfxCtx);
@@ -3199,6 +3207,11 @@ void KaleidoScope_Draw(PlayState* play) {
 
             if (pauseCtx->state == PAUSE_STATE_OWL_WARP_SELECT) {
                 KaleidoScope_DrawCursor(play);
+            }
+
+            if (PausePages3DS_IsOn(pauseCtx)) {
+                POLY_OPA_DISP = start;
+                PausePages3DS_Draw(play);
             }
         }
     }

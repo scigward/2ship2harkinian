@@ -1,0 +1,80 @@
+#ifndef PAGE_3DS_H
+#define PAGE_3DS_H
+
+// Shared drawing of the full screen 3DS pages: the notebook and the pause menu. nbconv.py writes the data
+
+#include <string>
+
+extern "C" {
+#include "z64.h"
+}
+
+struct Group {
+    u16 first, count;
+};
+struct Pic {
+    f32 x, y, w, h, u, v, du, dv;
+    u32 sheet;
+    u8 color[4];
+};
+struct ItemInfo {
+    u16 icon, text;
+};
+
+typedef u32 Color;
+#define RGBA(r, g, b, a) ((Color)((r) << 24 | (g) << 16 | (b) << 8 | (a)))
+static const Color WHITE = 0xFFFFFFFF, DIM = 0xB4B4B4FF, BLACK = 0x1E1E1EFF, BLUE = 0x005EFFFF;
+
+enum {
+    ICONS,
+    NUMBERS,
+    BG_LOW,
+    BUTTONS,
+    MENU,
+    DAY,
+    PARTS,
+    BG_UP,
+    QUESTS,
+    SCHEDULE,
+    MASKS,
+    GEAR,
+    ITEMS,
+    WORLD,
+    DUNGEON,
+    POPUP,
+    LETTERS
+};
+enum {
+    PART_GROUPS,
+    PART_PICS,
+    PART_QUESTS,
+    PART_EVENTS,
+    PART_PEOPLE,
+    PART_RULES,
+    PART_WORDS,
+    PART_WIDTHS,
+    PART_TEXT,
+    PART_ITEMS
+};
+
+// The page is this large in 3DS pixels. A window that is wider or higher shows more at the edges
+static const f32 PAGE_W = 720.0f, PAGE_H = 405.0f;
+extern f32 gPageHeight;
+
+bool LoadPages();
+const u8* GetPart(s32 part);
+
+// Returns the width that the window shows at each side of the page
+f32 BeginPage(Gfx* gfx, s32 alpha = 255);
+Gfx* EndPage();
+
+void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
+void Fill(f32 x, f32 y, f32 w, f32 h, Color color);
+void DrawGroup(s32 group, f32 x, f32 y, Color tint = WHITE, f32 shiftU = 0, f32 shiftV = 0);
+void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE, f32 size = 42);
+void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number = "");
+s32 CountLines(u16 text);
+// The bar at the top with the name of the page and the clock. u and v are the place of the name in the menu sheet
+void DrawTitle(f32 u, f32 v, f32 margin);
+
+#endif // PAGE_3DS_H

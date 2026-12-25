@@ -11,6 +11,7 @@
 #include "BenPort.h"
 #include "2s2h/BenGui/CosmeticEditor.h"
 #include "2s2h/BenGui/HudEditor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "assets/2s2h_assets.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
@@ -864,6 +865,10 @@ s32 MapDisp_GetBossIconY(void) {
 
 s16 MapDisp_GetBossRoomStorey(void) {
     return sMapDisp.bossRoomStorey;
+}
+
+s16 MapDisp_GetBottomStorey(void) {
+    return sMapDisp.bottomStorey;
 }
 
 // TransitionActor params test
@@ -2161,6 +2166,11 @@ void MapDisp_DrawDungeonMap(PlayState* play) {
             offsetY = sCustomMapOffset[var_v0].offsetY;
         }
     }
+    // #region 2S2H [3DS pause menu] The 3DS page has the rooms in the middle
+    if (PausePages3DS_IsMap(&play->pauseCtx)) {
+        offsetX -= 44;
+    }
+    // #endregion
 
     scaleFrac = 1.0f / scale;
 

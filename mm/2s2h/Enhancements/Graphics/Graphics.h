@@ -28,6 +28,9 @@ void RoomMesh_UpdateSky(EnvironmentContext* envCtx);
 s32 RoomMesh_DrawSky(Gfx** gfx);
 bool Notebook3DS_Draw(GraphicsContext* gfxCtx);
 bool Notebook3DS_Update(Input* input);
+bool PausePages3DS_IsOn(PauseContext* pauseCtx);
+bool PausePages3DS_IsMap(PauseContext* pauseCtx);
+void PausePages3DS_Draw(PlayState* play);
 
 #ifdef __cplusplus
 };

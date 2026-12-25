@@ -1,37 +1,23 @@
 #include <algorithm>
 #include <cmath>
-#include <memory>
 #include <string>
 #include <vector>
 
 #include <libultraship/bridge.h>
-#include <ship/Context.h>
-#include <ship/resource/ResourceManager.h>
-#include <ship/resource/archive/ArchiveManager.h>
-#include <ship/resource/type/Blob.h>
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/ShipInit.hpp"
+#include "Page3DS.h"
 #include "NotebookGroups.h"
 
 extern "C" {
 #include "functions.h"
 #include "macros.h"
 #include "variables.h"
-#include "sys_cfb.h"
 #include "Graphics.h"
 extern PlayState* gPlayState;
-float OTRGetAspectRatio();
 }
 
-// The records of mm3d/ui/notebook, as nbconv.py writes them
-struct Group {
-    u16 first, count;
-};
-struct Pic {
-    f32 x, y, w, h, u, v, du, dv;
-    u32 sheet;
-    u8 color[4];
-};
+// The records of the notebook, as nbconv.py writes them
 struct Quest {
     u8 onlyLast, count, events[8];
     u16 title;
@@ -61,56 +47,21 @@ enum { NUM_QUESTS = 64, NUM_EVENTS = 122, NUM_PEOPLE = 28, QUEST_MARKS = NUM_EVE
 // Done counts for this cycle only, past for an earlier one
 enum { STARTED = 1, DONE = 2, PAST = 4, KNOWN = DONE | PAST };
 enum { MARKED = 1, MARKED_PAST = 2, SEEN_START = 4, SEEN_END = 8, STARTED_PAST = 16 };
-enum { ICONS, NUMBERS, BG_LOW, BUTTONS, MENU, DAY, PARTS, BG_UP, QUESTS, SCHEDULE, LETTERS };
-
-static const struct {
-    const char* path;
-    s32 w, h;
-} sSheets[] = {
-    { "__OTR__mm3d/ui/icons", 512, 512 },    { "__OTR__mm3d/ui/numbers", 128, 128 },
-    { "__OTR__mm3d/ui/bg_low", 512, 256 },   { "__OTR__mm3d/ui/buttons", 128, 64 },
-    { "__OTR__mm3d/ui/menu", 512, 128 },     { "__OTR__mm3d/ui/day", 128, 32 },
-    { "__OTR__mm3d/ui/parts", 256, 128 },    { "__OTR__mm3d/ui/bg_up", 16, 256 },
-    { "__OTR__mm3d/ui/quests", 512, 128 },   { "__OTR__mm3d/ui/schedule", 512, 256 },
-    { "__OTR__mm3d/ui/letters", 320, 320 },
-};
-
-typedef u32 Color;
-#define RGBA(r, g, b, a) ((Color)((r) << 24 | (g) << 16 | (b) << 8 | (a)))
-static const Color WHITE = 0xFFFFFFFF, DIM = 0xB4B4B4FF, BLACK = 0x1E1E1EFF;
-static const Color RED = 0xFF3F00FF, BLUE = 0x005EFFFF, PINK = 0xDF00FFFF;
-
-static const Group* sGroups;
-static const Pic* sPics;
 static const Quest* sQuests;
 static const Event* sEvents;
 static const Person* sPeople;
 static const Rule* sRules;
 static const Words* sWords;
-static const u8 *sWidths, *sText;
 
 static bool Load() {
-    static std::shared_ptr<Ship::Blob> sBlob;
-    static bool sTried = false;
-    if (!sTried) {
-        sTried = true;
-        auto resources = Ship::Context::GetRawInstance()->GetResourceManager();
-        if (resources->GetArchiveManager()->HasFile("mm3d/ui/notebook")) {
-            sBlob = std::static_pointer_cast<Ship::Blob>(resources->LoadResource("mm3d/ui/notebook"));
-            const u8* base = sBlob->Data.data();
-            const u32* at = (const u32*)base;
-            sGroups = (const Group*)(base + at[0]);
-            sPics = (const Pic*)(base + at[1]);
-            sQuests = (const Quest*)(base + at[2]);
-            sEvents = (const Event*)(base + at[3]);
-            sPeople = (const Person*)(base + at[4]);
-            sRules = (const Rule*)(base + at[5]);
-            sWords = (const Words*)(base + at[6]);
-            sWidths = base + at[7];
-            sText = base + at[8];
-        }
+    if (sWords == nullptr && LoadPages()) {
+        sQuests = (const Quest*)GetPart(PART_QUESTS);
+        sEvents = (const Event*)GetPart(PART_EVENTS);
+        sPeople = (const Person*)GetPart(PART_PEOPLE);
+        sRules = (const Rule*)GetPart(PART_RULES);
+        sWords = (const Words*)GetPart(PART_WORDS);
     }
-    return sBlob != nullptr;
+    return sWords != nullptr;
 }
 
 // What the save knows
@@ -167,52 +118,12 @@ static bool IsNew(s32 event, u8 state) {
 // Drawing. All places are in the units of the 3DS screens: the upper screen is the left
 // 400 units of the page and the lower screen the right 320
 
-static const f32 PAGE_W = 720.0f, PAGE_H = 405.0f, LOW_X = 400.0f, LOW_Y = 90.0f;
+static const f32 LOW_X = 400.0f, LOW_Y = 90.0f;
 static const f32 LIST_X = 212.0f, LIST_Y = 52.0f, LIST_STEP = 38.0f;
 static const f32 ROWS_X = 43.0f, ROWS_Y = 58.0f, ROWS_STEP = 40.0f;
 static const s32 LIST_ROWS = 9, PEOPLE_ROWS = 8;
 
-static Gfx* sGfx;
-static f32 sScaleX, sScaleY, sLeft;
-static s32 sSheet;
 static s32 sFrames;
-static Color sColor;
-
-// u, v, du and dv are pixels of the sheet. The edges take the middle of the outer pixels, so that
-// the neighbors in the sheet do not shine through
-static void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE) {
-    s32 sheetW = sSheets[sheet].w;
-    s32 sheetH = sSheets[sheet].h;
-    if (sheet != sSheet) {
-        sSheet = sheet;
-        gDPLoadTextureBlock(sGfx++, sSheets[sheet].path, G_IM_FMT_RGBA, G_IM_SIZ_32b, sheetW, sheetH, 0,
-                            G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
-                            G_TX_NOLOD);
-    }
-    if (color != sColor) {
-        sColor = color;
-        gDPSetPrimColor(sGfx++, 0, 0, color >> 24, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
-    }
-    s32 x0 = lroundf((sLeft + x * sScaleX) * 4), x1 = lroundf((sLeft + (x + w) * sScaleX) * 4);
-    s32 y0 = lroundf(y * sScaleY * 4), y1 = lroundf((y + h) * sScaleY * 4);
-    s32 inX = du > 0 ? 1 : du < 0 ? -1 : 0, inY = dv > 0 ? 1 : 0;
-    s32 s0 = lroundf(u * 2) + inX, s1 = lroundf((u + du) * 2) - inX;
-    s32 t0 = lroundf(v * 2) + inY, t1 = lroundf((v + dv) * 2) - inY;
-    gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sheetW * 2, sheetH * 2);
-}
-
-static void DrawGroup(s32 group, f32 x, f32 y, Color tint = WHITE, f32 shiftU = 0, f32 shiftV = 0) {
-    for (s32 i = 0; i < sGroups[group].count; i++) {
-        const Pic& pic = sPics[sGroups[group].first + i];
-        Color color = 0;
-        for (s32 c = 0; c < 4; c++) {
-            color = color << 8 | pic.color[c] * ((tint >> (24 - 8 * c)) & 0xFF) / 255;
-        }
-        s32 w = sSheets[pic.sheet].w, h = sSheets[pic.sheet].h;
-        Quad(pic.sheet, x + pic.x, y + pic.y, pic.w, pic.h, pic.u * w + shiftU, pic.v * h + shiftV, pic.du * w, pic.dv * h,
-             color);
-    }
-}
 
 // The frames of the selection fade between two pictures of the sheet
 static void DrawCursor(s32 group, f32 x, f32 y, f32 shiftU, f32 shiftV) {
@@ -221,68 +132,9 @@ static void DrawCursor(s32 group, f32 x, f32 y, f32 shiftU, f32 shiftV) {
     DrawGroup(group, x, y, 0xFFFFFF00 | glow, shiftU, shiftV);
 }
 
-static void Fill(f32 x, f32 y, f32 w, f32 h, Color color) {
-    Quad(SCHEDULE, x, y, w, h, 503, 243, 0, 0, color);
-}
-
 static void DrawFace(s32 face, f32 x, f32 y, f32 size, Color color = WHITE) {
     f32 u = face < 64 ? face % 16 * 32 : 256 + (face - 64) * 32;
     Quad(ICONS, x, y, size, size, u, face < 64 ? 378 + face / 16 * 32 : 346, 32, 32, color);
-}
-
-static void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE) {
-    Quad(ICONS, x, y, 42, 42, icon % 12 * 42, icon / 12 * 42, 42, 42, color);
-}
-
-enum { CODE_NORMAL = 0xF0, CODE_RED, CODE_BLUE, CODE_PINK, CODE_NUMBER, CODE_LINE, CODE_LOTTERY, CODE_BOMBERS = 0xF9 };
-
-// The line starts at x, or has its middle there. y is the middle of the first line
-static void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number = "") {
-    Color color = normal;
-    std::string all;
-    for (const u8* c = sText + text; *c != 0; c++) {
-        if (*c == CODE_NUMBER) {
-            // The numbers follow the letters in the last cells of the sheet
-            for (char digit : number) {
-                all += (char)(0xE0 + digit - '0');
-            }
-        } else if (*c >= CODE_LOTTERY) {
-            const SaveInfo& save = gSaveContext.save.saveInfo;
-            bool isLottery = *c < CODE_BOMBERS;
-            const s8* digits = isLottery ? save.lotteryCodes[*c - CODE_LOTTERY] : save.bomberCode;
-            for (s32 i = 0; i < (isLottery ? 3 : 5); i++) {
-                all += (char)(0xE0 + digits[i]);
-            }
-        } else {
-            all += (char)*c;
-        }
-    }
-    f32 at = x;
-    for (size_t i = 0; i < all.size(); i++) {
-        if (centered && (i == 0 || (u8)all[i - 1] == CODE_LINE)) {
-            f32 width = 0;
-            for (size_t k = i; k < all.size() && (u8)all[k] != CODE_LINE; k++) {
-                width += sWidths[(u8)all[k]];
-            }
-            at = x - width / 2;
-        }
-        u8 c = all[i];
-        if (c == CODE_LINE) {
-            y += 17;
-            at = x;
-        } else if (c >= CODE_NORMAL) {
-            color = c == CODE_RED ? RED : c == CODE_BLUE ? BLUE : c == CODE_PINK ? PINK : normal;
-        } else {
-            // The small flag keeps its own colors
-            Quad(LETTERS, at - 0.5f, y - 9.5f, 19, 19, c % 16 * 20, c / 16 * 20, 20, 20, c == 0xDF ? WHITE : color);
-            at += sWidths[c];
-        }
-    }
-}
-
-static s32 CountLines(u16 text) {
-    return 1 + (s32)std::count_if(sText + text, sText + text + strlen((const char*)sText + text),
-                                  [](u8 c) { return c == CODE_LINE; });
 }
 
 // Cursor
@@ -632,20 +484,7 @@ extern "C" bool Notebook3DS_Draw(GraphicsContext* gfxCtx) {
     func_8012CF0C(gfxCtx, true, false, 0, 0, 0);
 
     OPEN_DISPS(gfxCtx);
-    sGfx = Gfx_SetupDL39(POLY_OPA_DISP);
-    gDPSetCombineMode(sGfx++, G_CC_MODULATEIA_PRIM, G_CC_MODULATEIA_PRIM);
-    gDPSetRenderMode(sGfx++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
-    gDPSetTextureFilter(sGfx++, G_TF_BILERP);
-    sSheet = -1;
-    sColor = 0;
-
-    // The picture of this screen is 4:3 with pixels that are not square, and continues at both sides
-    f32 aspect = OTRGetAspectRatio();
-    f32 windowH = std::max(PAGE_H, PAGE_W / aspect), windowW = windowH * aspect;
-    sScaleY = gCfbHeight / windowH;
-    sScaleX = gCfbWidth / (windowH * 4 / 3);
-    sLeft = (gCfbWidth - PAGE_W * sScaleX) / 2;
-    f32 margin = (windowW - PAGE_W) / 2 + 1, bottom = windowH + 1;
+    f32 margin = BeginPage(POLY_OPA_DISP), bottom = gPageHeight + 1;
 
     Quad(BG_UP, -margin, 0, LOW_X + margin, bottom, 0, 0, LOW_X + margin, bottom);
     Quad(BG_LOW, LOW_X, 32, 160, bottom - 32, 328, 0, 160, 240);
@@ -656,31 +495,13 @@ extern "C" bool Notebook3DS_Draw(GraphicsContext* gfxCtx) {
         DrawNotes();
     }
 
-    // The title goes over the full width, with the clock at the right end
-    Quad(MENU, -margin, 0, PAGE_W + 2 * margin, 32, 0, 0, 400, 32);
-    Quad(MENU, -margin, 32, PAGE_W + 2 * margin, 8, 404, 24, 0, 8);
-    Quad(MENU, 6, 4, 144, 24, 0, sOnSchedule ? 56 : 80, 144, 24);
-    f32 x = PAGE_W - 400;
-    DrawGroup(NB_CLOCK, x, 0);
-    Quad(MENU, x + 400, 0, margin, 28, 445, 24, 0, 28);
-    u16 time = CURRENT_TIME;
-    s32 minutes = (s32)TIME_TO_MINUTES_F(time), hour = minutes / 60, shown = hour % 12 == 0 ? 12 : hour % 12;
-    Quad(DAY, x + 274, 2, 42, 24, 42 * (std::clamp(CURRENT_DAY, 1, 3) - 1), 0, 42, 24);
-    Quad(MENU, x + 321, 2, 24, 24, hour >= 6 && hour < 18 ? 400 : 424, 0, 24, 24);
-    if (shown >= 10) {
-        Quad(NUMBERS, x + 344, 2, 12, 24, 12, 48, 12, 24);
-    }
-    Quad(NUMBERS, x + 355, 2, 12, 24, 12 * (shown % 10), 48, 12, 24);
-    Quad(NUMBERS, x + 368, 5, 8, 20, 120, 52, 8, 20);
-    Quad(NUMBERS, x + 375, 2, 12, 24, 12 * (minutes % 60 / 10), 48, 12, 24);
-    Quad(NUMBERS, x + 386, 2, 12, 24, 12 * (minutes % 10), 48, 12, 24);
+    DrawTitle(0, sOnSchedule ? 56 : 80, margin);
 
     DrawGroup(NB_RETURN, LOW_X, PAGE_H - 38);
     DrawGroup(sOnSchedule ? NB_BUTTON_EVENTS : NB_BUTTON_SCHEDULE, LOW_X, PAGE_H - 240);
     Quad(PARTS, LOW_X + 246, PAGE_H - 20, 16, 16, 192, 0, 16, 16);
 
-    gDPPipeSync(sGfx++);
-    POLY_OPA_DISP = sGfx;
+    POLY_OPA_DISP = EndPage();
     CLOSE_DISPS(gfxCtx);
     return true;
 }

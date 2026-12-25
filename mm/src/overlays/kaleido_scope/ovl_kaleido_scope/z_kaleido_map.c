@@ -563,6 +563,9 @@ s16 sGreatFairySpawnRegions[] = {
     REGION_CLOCK_TOWN, REGION_WOODFALL, REGION_SNOWHEAD, REGION_GREAT_BAY, REGION_IKANA_CANYON,
 };
 
+// 2S2H [Enhancement] The region where Link is, for the 3DS map
+s16 gWorldMapLinkRegion;
+
 void KaleidoScope_DrawWorldMap(PlayState* play) {
     s16 sceneId;
     s16 t;
@@ -819,6 +822,7 @@ void KaleidoScope_DrawWorldMap(PlayState* play) {
         }
     }
 
+    gWorldMapLinkRegion = REGION_MAX;
     // Find and draw Player's face at the current region based on the current scene
     // If (pauseCtx->state == PAUSE_STATE_MAIN), then the other pauseCtx->state conditions are redundant
     // and always return true
@@ -883,6 +887,7 @@ void KaleidoScope_DrawWorldMap(PlayState* play) {
             j++;
         }
 
+        gWorldMapLinkRegion = n;
         // Draw Player's face at the current region
         if (n != REGION_MAX) {
             KaleidoScope_SetView(pauseCtx, pauseCtx->eye.x, pauseCtx->eye.y, pauseCtx->eye.z);

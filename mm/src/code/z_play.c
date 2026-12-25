@@ -1146,7 +1146,8 @@ void Play_PostWorldDraw(PlayState* this) {
         KaleidoScopeCall_Draw(this);
     }
 
-    if (gSaveContext.gameMode == GAMEMODE_NORMAL) {
+    // The 3DS map fills the whole screen
+    if (gSaveContext.gameMode == GAMEMODE_NORMAL && !PausePages3DS_IsMap(&this->pauseCtx)) {
         Interface_Draw(this);
     }
 

@@ -5,6 +5,7 @@
  */
 
 #include "z_kaleido_scope.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "interface/parameter_static/parameter_static.h"
 #include "archives/icon_item_static/icon_item_static_yar.h"
 
@@ -571,7 +572,7 @@ typedef struct {
 
 void KaleidoScope_UpdateQuestCursor(PlayState* play) {
     static s16 sQuestSongPlaybackDelayTimer = 0;
-    static CursorPointDirection sCursorPointLinks[] = {
+    static CursorPointDirection sCursorPointLinksN64[] = {
         { CURSOR_NONE, QUEST_REMAINS_TWINMOLD, QUEST_REMAINS_GYORG, QUEST_REMAINS_GOHT },     // QUEST_REMAINS_ODOLWA
         { QUEST_REMAINS_ODOLWA, QUEST_SHIELD, QUEST_REMAINS_TWINMOLD, CURSOR_TO_RIGHT },      // QUEST_REMAINS_GOHT
         { QUEST_REMAINS_ODOLWA, QUEST_SWORD, QUEST_HEART_PIECE, QUEST_REMAINS_TWINMOLD },     // QUEST_REMAINS_GYORG
@@ -596,6 +597,32 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
         { QUEST_QUIVER, QUEST_SONG_TIME, CURSOR_TO_LEFT, QUEST_HEART_PIECE },                 // QUEST_SKULL_TOKEN
         { CURSOR_NONE, QUEST_SONG_STORMS, QUEST_BOMBERS_NOTEBOOK, QUEST_REMAINS_GYORG },      // QUEST_HEART_PIECE
     };
+    // The places on the 3DS page
+    static CursorPointDirection sCursorPointLinks3DS[] = {
+        { QUEST_REMAINS_GOHT, QUEST_SONG_EPONA, QUEST_REMAINS_GYORG, QUEST_QUIVER },              // QUEST_REMAINS_ODOLWA
+        { CURSOR_NONE, QUEST_REMAINS_ODOLWA, QUEST_REMAINS_GYORG, QUEST_SWORD },                  // QUEST_REMAINS_GOHT
+        { QUEST_REMAINS_GOHT, QUEST_REMAINS_ODOLWA, CURSOR_TO_LEFT, QUEST_REMAINS_TWINMOLD },     // QUEST_REMAINS_GYORG
+        { QUEST_REMAINS_GOHT, QUEST_REMAINS_ODOLWA, QUEST_REMAINS_GYORG, QUEST_HEART_PIECE },     // QUEST_REMAINS_TWINMOLD
+        { CURSOR_NONE, QUEST_HEART_PIECE, QUEST_SWORD, CURSOR_TO_RIGHT },                         // QUEST_SHIELD
+        { CURSOR_NONE, QUEST_HEART_PIECE, QUEST_REMAINS_GOHT, QUEST_SHIELD },                     // QUEST_SWORD
+        { QUEST_SONG_TIME, CURSOR_NONE, CURSOR_TO_LEFT, QUEST_SONG_LULLABY },                     // QUEST_SONG_SONATA
+        { QUEST_SONG_HEALING, CURSOR_NONE, QUEST_SONG_SONATA, QUEST_SONG_BOSSA_NOVA },            // QUEST_SONG_LULLABY
+        { QUEST_SONG_EPONA, CURSOR_NONE, QUEST_SONG_LULLABY, QUEST_SONG_ELEGY },                  // QUEST_SONG_BOSSA_NOVA
+        { QUEST_SONG_SOARING, CURSOR_NONE, QUEST_SONG_BOSSA_NOVA, QUEST_SONG_OATH },              // QUEST_SONG_ELEGY
+        { QUEST_SONG_STORMS, CURSOR_NONE, QUEST_SONG_ELEGY, QUEST_BOMBERS_NOTEBOOK },             // QUEST_SONG_OATH
+        { QUEST_SONG_SUN, CURSOR_NONE, QUEST_SONG_ELEGY, QUEST_BOMBERS_NOTEBOOK },                // QUEST_SONG_SARIA
+        { QUEST_REMAINS_GYORG, QUEST_SONG_SONATA, CURSOR_TO_LEFT, QUEST_SONG_HEALING },           // QUEST_SONG_TIME
+        { QUEST_REMAINS_GYORG, QUEST_SONG_LULLABY, QUEST_SONG_TIME, QUEST_SONG_EPONA },           // QUEST_SONG_HEALING
+        { QUEST_REMAINS_ODOLWA, QUEST_SONG_BOSSA_NOVA, QUEST_SONG_HEALING, QUEST_SONG_SOARING },  // QUEST_SONG_EPONA
+        { QUEST_REMAINS_ODOLWA, QUEST_SONG_ELEGY, QUEST_SONG_EPONA, QUEST_SONG_STORMS },          // QUEST_SONG_SOARING
+        { QUEST_REMAINS_TWINMOLD, QUEST_SONG_OATH, QUEST_SONG_SOARING, QUEST_BOMBERS_NOTEBOOK },  // QUEST_SONG_STORMS
+        { QUEST_REMAINS_TWINMOLD, QUEST_SONG_SARIA, QUEST_SONG_SOARING, QUEST_BOMBERS_NOTEBOOK }, // QUEST_SONG_SUN
+        { QUEST_BOMB_BAG, CURSOR_NONE, QUEST_SONG_STORMS, CURSOR_TO_RIGHT },                      // QUEST_BOMBERS_NOTEBOOK
+        { QUEST_HEART_PIECE, QUEST_BOMBERS_NOTEBOOK, QUEST_REMAINS_ODOLWA, QUEST_BOMB_BAG },      // QUEST_QUIVER
+        { QUEST_HEART_PIECE, QUEST_BOMBERS_NOTEBOOK, QUEST_QUIVER, CURSOR_TO_RIGHT },             // QUEST_BOMB_BAG
+        { CURSOR_NONE, QUEST_REMAINS_GYORG, CURSOR_TO_LEFT, QUEST_REMAINS_GOHT },                 // QUEST_SKULL_TOKEN
+        { QUEST_SWORD, QUEST_QUIVER, QUEST_REMAINS_TWINMOLD, CURSOR_TO_RIGHT },                   // QUEST_HEART_PIECE
+    };
     PauseContext* pauseCtx = &play->pauseCtx;
     MessageContext* msgCtx = &play->msgCtx;
     InterfaceContext* interfaceCtx = &play->interfaceCtx;
@@ -605,6 +632,8 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
     s16 i;
     u16 cursor;
     u16 cursorItem;
+    bool is3DS = PausePages3DS_IsOn(pauseCtx);
+    CursorPointDirection* cursorPointLinks = is3DS ? sCursorPointLinks3DS : sCursorPointLinksN64;
 
     pauseCtx->nameColorSet = PAUSE_NAME_COLOR_SET_WHITE;
     pauseCtx->cursorColorSet = PAUSE_CURSOR_COLOR_SET_WHITE;
@@ -624,7 +653,7 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
                 }
                 pauseCtx->cursorShrinkRate = 4.0f;
 
-                nextCursorPoint = sCursorPointLinks[oldCursorPoint].left;
+                nextCursorPoint = cursorPointLinks[oldCursorPoint].left;
                 if (nextCursorPoint == CURSOR_TO_LEFT) {
                     KaleidoScope_MoveCursorToSpecialPos(play, PAUSE_CURSOR_PAGE_LEFT);
                     pauseCtx->mainState = PAUSE_MAIN_STATE_IDLE;
@@ -637,7 +666,7 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
                         if (KaleidoScope_UpdateQuestStatusPoint(pauseCtx, nextCursorPoint)) {
                             break;
                         }
-                        nextCursorPoint = sCursorPointLinks[nextCursorPoint].left;
+                        nextCursorPoint = cursorPointLinks[nextCursorPoint].left;
                     }
                 }
             } else if (pauseCtx->stickAdjX > 30) {
@@ -646,7 +675,7 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
                     AudioOcarina_SetInstrument(OCARINA_INSTRUMENT_OFF);
                 }
                 pauseCtx->cursorShrinkRate = 4.0f;
-                nextCursorPoint = sCursorPointLinks[oldCursorPoint].right;
+                nextCursorPoint = cursorPointLinks[oldCursorPoint].right;
 
                 if (nextCursorPoint == CURSOR_TO_RIGHT) {
                     KaleidoScope_MoveCursorToSpecialPos(play, PAUSE_CURSOR_PAGE_RIGHT);
@@ -658,7 +687,7 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
                     if (KaleidoScope_UpdateQuestStatusPoint(pauseCtx, nextCursorPoint)) {
                         break;
                     }
-                    nextCursorPoint = sCursorPointLinks[nextCursorPoint].right;
+                    nextCursorPoint = cursorPointLinks[nextCursorPoint].right;
                 }
             }
 
@@ -667,27 +696,27 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
                 if (pauseCtx->mainState == PAUSE_MAIN_STATE_SONG_PROMPT) {
                     AudioOcarina_SetInstrument(OCARINA_INSTRUMENT_OFF);
                 }
-                nextCursorPoint = sCursorPointLinks[oldCursorPoint].down;
+                nextCursorPoint = cursorPointLinks[oldCursorPoint].down;
 
                 while (nextCursorPoint > CURSOR_NONE) {
                     pauseCtx->cursorShrinkRate = 4.0f;
                     if (KaleidoScope_UpdateQuestStatusPoint(pauseCtx, nextCursorPoint)) {
                         break;
                     }
-                    nextCursorPoint = sCursorPointLinks[nextCursorPoint].down;
+                    nextCursorPoint = cursorPointLinks[nextCursorPoint].down;
                 }
             } else if (pauseCtx->stickAdjY > 30) {
                 // Move cursor up
                 if (pauseCtx->mainState == PAUSE_MAIN_STATE_SONG_PROMPT) {
                     AudioOcarina_SetInstrument(OCARINA_INSTRUMENT_OFF);
                 }
-                nextCursorPoint = sCursorPointLinks[oldCursorPoint].up;
+                nextCursorPoint = cursorPointLinks[oldCursorPoint].up;
                 while (nextCursorPoint > CURSOR_NONE) {
                     pauseCtx->cursorShrinkRate = 4.0f;
                     if (KaleidoScope_UpdateQuestStatusPoint(pauseCtx, nextCursorPoint)) {
                         break;
                     }
-                    nextCursorPoint = sCursorPointLinks[nextCursorPoint].up;
+                    nextCursorPoint = cursorPointLinks[nextCursorPoint].up;
                 }
             }
 
@@ -913,8 +942,8 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
 
                 KaleidoScope_MoveCursorFromSpecialPos(play);
 
-                pauseCtx->cursorPoint[PAUSE_QUEST] = QUEST_BOMBERS_NOTEBOOK;
-                if (CHECK_QUEST_ITEM(QUEST_BOMBERS_NOTEBOOK)) {
+                pauseCtx->cursorPoint[PAUSE_QUEST] = is3DS ? QUEST_REMAINS_GYORG : QUEST_BOMBERS_NOTEBOOK;
+                if (!is3DS && CHECK_QUEST_ITEM(QUEST_BOMBERS_NOTEBOOK)) {
                     cursorItem = ITEM_BOMBERS_NOTEBOOK;
                 } else {
                     cursorItem = PAUSE_ITEM_NONE;
@@ -931,7 +960,7 @@ void KaleidoScope_UpdateQuestCursor(PlayState* play) {
 
             KaleidoScope_MoveCursorFromSpecialPos(play);
 
-            pauseCtx->cursorPoint[PAUSE_QUEST] = QUEST_REMAINS_GOHT;
+            pauseCtx->cursorPoint[PAUSE_QUEST] = is3DS ? QUEST_SHIELD : QUEST_REMAINS_GOHT;
             if (CHECK_QUEST_ITEM(pauseCtx->cursorPoint[PAUSE_QUEST])) {
                 cursorItem = (ITEM_REMAINS_GOHT - 1) + pauseCtx->cursorPoint[PAUSE_QUEST];
                 if (pauseCtx->cursorPoint[PAUSE_QUEST] != QUEST_REMAINS_ODOLWA) {
