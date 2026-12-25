@@ -5,6 +5,7 @@
  */
 
 #include "z_obj_tokei_turret.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "objects/object_tokei_turret/object_tokei_turret.h"
 
 #define FLAGS 0x00000000
@@ -41,7 +42,8 @@ void ObjTokeiTurret_Init(Actor* thisx, PlayState* play) {
     DynaPolyActor_Init(&this->dyna, 0);
 
     if ((tier == TURRET_TIER_BASE) || (tier == TURRET_TIER_TOP)) {
-        this->dyna.actor.cullingVolumeDownward = this->dyna.actor.cullingVolumeScale = 240.0f;
+        this->dyna.actor.cullingVolumeDownward = this->dyna.actor.cullingVolumeScale =
+            RoomMesh_HasModel("mm3d/extra/yagura_day_01") ? 1300.0f : 240.0f;
 
         if (tier == TURRET_TIER_BASE) {
             DynaPolyActor_LoadMesh(play, &this->dyna, &gClockTownTurretBaseCol);
@@ -65,6 +67,20 @@ void ObjTokeiTurret_Update(Actor* thisx, PlayState* play) {
 void ObjTokeiTurret_Draw(Actor* thisx, PlayState* play) {
     ObjTokeiTurret* this = (ObjTokeiTurret*)thisx;
     Gfx* gfx;
+    static const char* sTowers[] = { "mm3d/extra/yagura_day_01", "mm3d/extra/yagura_day_02",
+                                     "mm3d/extra/yagura_day_03" };
+
+    // The 3DS has one whole tower per day, drawn by the lowest piece
+    if (RoomMesh_HasModel(sTowers[0])) {
+        if (OBJ_TOKEI_TURRET_TIER_TYPE(thisx) == TURRET_TIER_BASE && thisx->world.pos.y == 0.0f) {
+            OPEN_DISPS(play->state.gfxCtx);
+            Gfx_SetupDL25_Opa(play->state.gfxCtx);
+            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+            gSPModel(POLY_OPA_DISP++, sTowers[CLAMP(CURRENT_DAY - 1, 0, 2)], G_MODEL_PLAIN);
+            CLOSE_DISPS(play->state.gfxCtx);
+        }
+        return;
+    }
 
     if (OBJ_TOKEI_TURRET_TIER_TYPE(thisx) == TURRET_TIER_TOP) {
         OPEN_DISPS(play->state.gfxCtx);

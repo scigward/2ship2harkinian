@@ -5,6 +5,7 @@
  */
 
 #include "z_en_wiz_fire.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "overlays/actors/ovl_En_Wiz/z_en_wiz.h"
 #include "objects/object_wiz/object_wiz.h"
 
@@ -788,7 +789,11 @@ void EnWizFire_Draw(Actor* thisx, PlayState* play2) {
             Matrix_RotateZS(this->actor.world.rot.z, MTXMODE_APPLY);
 
             MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-            gSPDisplayList(POLY_XLU_DISP++, gWizrobeMagicProjectileDL);
+            if (this->isIceType && RoomMesh_HasModel("mm3d/extra/wiz_coolball")) {
+                gSPModel(POLY_XLU_DISP++, "mm3d/extra/wiz_coolball", G_MODEL_FADE);
+            } else {
+                gSPDisplayList(POLY_XLU_DISP++, gWizrobeMagicProjectileDL);
+            }
         }
     }
 

@@ -6,6 +6,7 @@
 
 #include "prevent_bss_reordering.h"
 #include "z_en_az.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "overlays/actors/ovl_En_Twig/z_en_twig.h"
 #include "overlays/actors/ovl_En_Fish/z_en_fish.h"
 
@@ -1945,7 +1946,11 @@ void EnAz_Draw(Actor* thisx, PlayState* play2) {
             Matrix_Push();
             Matrix_Translate(0.0f, 2000.0f, -2000.0f, MTXMODE_APPLY);
             Matrix_RotateZS(DEG_TO_BINANG(D_80A993D0[this->unk_384].z), MTXMODE_APPLY);
-            Matrix_Scale(D_80A993AC[this->unk_384].x, D_80A993AC[this->unk_384].y, 0.0f, MTXMODE_APPLY);
+            Matrix_Scale(D_80A993AC[this->unk_384].x, D_80A993AC[this->unk_384].y,
+                         RoomMesh_HasModel("mm3d/objects/object_az/gBeaverYoungerBrotherTailVortexDL")
+                             ? D_80A993AC[this->unk_384].x
+                             : 0.0f,
+                         MTXMODE_APPLY);
             if (this->unk_374 & 0x800) {
                 gSPSegment(POLY_XLU_DISP++, 0x08, Gfx_PrimColor(play->state.gfxCtx, 0x80, 255, 255, 255, 255));
             } else {

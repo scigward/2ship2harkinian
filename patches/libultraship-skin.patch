@@ -1418,7 +1418,7 @@ index 0000000..b6eb78e
 +} // namespace Fast
 +#endif
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..0cf0ed6 100644
+index 01883c8..a18eee5 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -1507,7 +1507,7 @@ index 01883c8..0cf0ed6 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,7 +1592,316 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1592,320 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
@@ -1686,6 +1686,10 @@ index 01883c8..0cf0ed6 100644
 +    if (!GetEye(eye)) {
 +        return;
 +    }
++    // Characters fade only in a see-through render mode, elsewhere the game does not care about the alpha
++    if (!mSkinMtxStack.empty() && (mRdp->other_mode_l & ZMODE_DEC) != ZMODE_XLU) {
++        tint = MODEL_TINT_NONE;
++    }
 +    const auto& mv = mRsp->modelview_matrix_stack[mRsp->modelview_matrix_stack_size - 1];
 +    const auto& p = mRsp->P_matrix;
 +    const float flip = mRapi->GetClipParameters().invertY ? -1.0f : 1.0f;
@@ -1825,7 +1829,7 @@ index 01883c8..0cf0ed6 100644
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
          const F3DVtx_tn* vn = &vertices[i].n;
-@@ -1594,21 +1911,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1594,21 +1915,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
              return;
          }
  
@@ -1863,7 +1867,7 @@ index 01883c8..0cf0ed6 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -1634,7 +1955,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1634,7 +1959,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
  
              for (int i = 0; i < mRsp->current_num_lights - 1; i++) {
                  float intensity = 0;
@@ -1883,7 +1887,7 @@ index 01883c8..0cf0ed6 100644
                      // Calculate distance from the light to the vertex
                      float dist_vec[3] = { mRsp->current_lights[i].p.pos[0] - world_pos[0],
                                            mRsp->current_lights[i].p.pos[1] - world_pos[1],
-@@ -1728,6 +2060,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1728,6 +2064,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          d->u = U;
          d->v = V;
  
@@ -1906,7 +1910,7 @@ index 01883c8..0cf0ed6 100644
          // trivial clip rejection
          d->clip_rej = 0;
          if (x < -w) {
-@@ -1763,7 +2111,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1763,7 +2115,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
                  winv = std::numeric_limits<int16_t>::max();
              }
  
@@ -1916,7 +1920,7 @@ index 01883c8..0cf0ed6 100644
              fog_z = Ship::Math::clamp(fog_z, 0.0f, 255.0f);
              d->color.a = fog_z; // Use alpha variable to store fog factor
          } else {
-@@ -1855,19 +2204,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -1855,19 +2208,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
          mRenderingState.decal_mode = zmode_decal;
      }
  
@@ -1937,7 +1941,7 @@ index 01883c8..0cf0ed6 100644
  
      uint64_t cc_id = mRdp->combine_mode;
      uint64_t cc_options = 0;
-@@ -2115,8 +2452,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2115,8 +2456,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
              if (!usedTextures[t]) {
                  continue;
              }
@@ -1949,7 +1953,7 @@ index 01883c8..0cf0ed6 100644
  
              uint32_t uv_tile = effective_tile[t];
              int shifts = mRdp->texture_tile[uv_tile].shifts;
-@@ -2141,7 +2479,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2141,7 +2483,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
  
              if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
                  // Linear filter adds 0.5f to the coordinates
@@ -1958,7 +1962,7 @@ index 01883c8..0cf0ed6 100644
                      u += 0.5f;
                      v += 0.5f;
                  }
-@@ -2395,6 +2733,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
+@@ -2395,6 +2737,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
          case G_MW_FOG:
              mRsp->fog_mul = (int16_t)(data >> 16);
              mRsp->fog_offset = (int16_t)data;
@@ -1970,7 +1974,7 @@ index 01883c8..0cf0ed6 100644
              break;
          case G_MW_SEGMENT: {
              int segNumber = offset / 4;
-@@ -3313,6 +3656,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
+@@ -3313,6 +3660,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
      Interpreter* gfx = mInstance.lock().get();
      gfx->mRsp->fog_mul = 0;
      gfx->mRsp->fog_offset = 0;
@@ -1978,7 +1982,7 @@ index 01883c8..0cf0ed6 100644
      return false;
  }
  
-@@ -3681,6 +4025,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +4029,88 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -2067,7 +2071,7 @@ index 01883c8..0cf0ed6 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +5158,10 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +5162,10 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -2078,7 +2082,7 @@ index 01883c8..0cf0ed6 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4864,6 +5294,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
+@@ -4864,6 +5298,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
          case ucode_f3dex2:
              gfx->mRsp->fog_mul = 0;
              gfx->mRsp->fog_offset = 0;
@@ -2086,7 +2090,7 @@ index 01883c8..0cf0ed6 100644
              break;
          default:
              break;
-@@ -4899,8 +5330,9 @@ static void gfx_step() {
+@@ -4899,8 +5334,9 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -2098,7 +2102,7 @@ index 01883c8..0cf0ed6 100644
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
  #if UINTPTR_MAX > 0xFFFFFFFFu
-@@ -4939,6 +5371,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5375,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }

@@ -5,6 +5,7 @@
  */
 
 #include "z_obj_entotu.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "objects/object_f53_obj/object_f53_obj.h"
 #include "BenPort.h"
 #include <string.h>
@@ -100,7 +101,9 @@ void func_80A34A44(ObjEntotu* this, PlayState* play) {
     Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
     this->actor.shape.rot.y = BINANG_ROT180(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)));
     Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
-    Matrix_Scale(0.1f, 0.1f, 0.0f, MTXMODE_APPLY);
+    Matrix_Scale(0.1f, 0.1f,
+                 RoomMesh_HasModel("mm3d/objects/object_f53_obj/object_f53_obj_DL_000158") ? 0.1f : 0.0f,
+                 MTXMODE_APPLY);
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -134,7 +137,9 @@ void func_80A34B28(ObjEntotu* this, PlayState* play) {
         Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
         this->actor.shape.rot.y = BINANG_ROT180(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play)));
         Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
-        Matrix_Scale(0.1f, 0.1f, 0.0f, MTXMODE_APPLY);
+        Matrix_Scale(0.1f, 0.1f,
+                     RoomMesh_HasModel("mm3d/objects/object_f53_obj/object_f53_obj_DL_001C00") ? 0.1f : 0.0f,
+                     MTXMODE_APPLY);
 
         OPEN_DISPS(play->state.gfxCtx);
 
@@ -146,6 +151,7 @@ void func_80A34B28(ObjEntotu* this, PlayState* play) {
                    Gfx_TwoTexScroll(play->state.gfxCtx, 0, 0, sp57, 0x20, 0x20, 1, 0, sp56, 0x20, 0x20));
         gSPSegment(POLY_XLU_DISP++, 0x09, Lib_SegmentedToVirtual(this->unk_148));
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, 255, 255, 255, (u8)(this->unk_1B8.x * 255.0f));
         gSPDisplayList(POLY_XLU_DISP++, object_f53_obj_DL_001C00);
 
         CLOSE_DISPS(play->state.gfxCtx);
