@@ -18,7 +18,8 @@ typedef struct {
     /* 0x1D */ s8 roll;
     /* 0x1E */ u8 textureIndex;
     /* 0x1F */ u8 delayTimer;
-} LightningBolt; // size = 0x20
+    u8 model; // mm3d
+} LightningBolt;
 
 // Variables are put before most headers as a hacky way to bypass bss reordering
 #include "z64environment.h"
@@ -26,6 +27,7 @@ typedef struct {
 #include "sys_cfb.h"
 #include "BenPort.h"
 #include "2s2h/Enhancements/Graphics/Graphics.h"
+#include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "objects/gameplay_field_keep/gameplay_field_keep.h"
 
@@ -2093,6 +2095,32 @@ f32 Environment_RandCentered(void) {
     return Rand_ZeroOne() - 0.5f;
 }
 
+// mm3d: rain in the ambient light. Without the 3DS model it draws nothing and returns false
+s32 Environment_DrawRain3DS(PlayState* play, s32 isRing) {
+    static const char* sModels[] = { "mm3d/effects/rain", "mm3d/effects/rainring" };
+    u8* ambient = play->lightCtx.ambientColor;
+    s32 r = CLAMP_MAX(ambient[0] + 110, 255);
+    s32 g = CLAMP_MAX(ambient[1] + 110, 255);
+    s32 b = CLAMP_MAX(ambient[2] + 110, 255);
+
+    if (!RoomMesh_HasModel(sModels[isRing])) {
+        return false;
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    if (isRing) {
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, r * 100 / 255, g * 100 / 255, b * 100 / 255, 120);
+        gDPSetEnvColor(POLY_XLU_DISP++, r * 155 / 255, g * 155 / 255, b * 155 / 255, 255);
+    } else {
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, r * 150 / 255, g, b, 80);
+    }
+    gSPModel(POLY_XLU_DISP++, sModels[isRing], G_MODEL_FADE_AT(0));
+
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 void Environment_DrawRainImpl(PlayState* play, View* view, GraphicsContext* gfxCtx) {
     Player* player = GET_PLAYER(play);
     s32 i;
@@ -2120,7 +2148,7 @@ void Environment_DrawRainImpl(PlayState* play, View* view, GraphicsContext* gfxC
         precipScale = func_80173B48(&play->state) / 3e7f;
         precipScale = CLAMP(precipScale, 0.0f, 1.0f);
         precip = play->envCtx.precipitation[PRECIP_RAIN_CUR] * precipScale;
-        if (precip < 5) {
+        if (precip < 5 || RoomMesh_HasModel("mm3d/effects/rain")) { // mm3d: the 3DS game always draws 5
             precip = 5;
         }
     }
@@ -2158,6 +2186,9 @@ void Environment_DrawRainImpl(PlayState* play, View* view, GraphicsContext* gfxC
     pitch = 0x4000 - Math_Vec3f_Pitch(&gZeroVec3f, &spD4);
     yaw = Math_Vec3f_Yaw(&gZeroVec3f, &spD4) + 0x8000;
 
+    // mm3d: a new key for each frame, so that no drop slides from one random place to the next
+    FrameInterpolation_RecordOpenChild(play, play->gameplayFrames);
+
     for (i = 0; i < precip; i++) {
         Matrix_Translate(((Rand_ZeroOne() - 0.7f) * 100.0f) + spF0, ((Rand_ZeroOne() - 0.7f) * 100.0f) + spEC,
                          ((Rand_ZeroOne() - 0.7f) * 100.0f) + spE8, MTXMODE_NEW);
@@ -2166,7 +2197,9 @@ void Environment_DrawRainImpl(PlayState* play, View* view, GraphicsContext* gfxC
         Matrix_RotateXS(pitch + (s16)(i << 5), MTXMODE_APPLY);
         Matrix_Scale(0.3f, 1.0f, 0.3f, MTXMODE_APPLY);
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, gfxCtx);
-        gSPDisplayList(POLY_XLU_DISP++, gFallingRainDropDL);
+        if (!Environment_DrawRain3DS(play, false)) {
+            gSPDisplayList(POLY_XLU_DISP++, gFallingRainDropDL);
+        }
     }
 
     if (player->actor.floorHeight < view->eye.y) {
@@ -2181,11 +2214,18 @@ void Environment_DrawRainImpl(PlayState* play, View* view, GraphicsContext* gfxC
             Matrix_Translate((Environment_RandCentered() * 220.0f) + spE4, player->actor.floorHeight + 2.0f,
                              (Environment_RandCentered() * 220.0f) + spE0, MTXMODE_NEW);
             scale = (Rand_ZeroOne() * 0.05f) + 0.05f;
+            if (RoomMesh_HasModel("mm3d/effects/rainring")) {
+                scale = 0.1f;
+            }
             Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
             MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, gfxCtx);
-            gSPDisplayList(POLY_XLU_DISP++, gEffShockwaveDL);
+            if (!Environment_DrawRain3DS(play, true)) {
+                gSPDisplayList(POLY_XLU_DISP++, gEffShockwaveDL);
+            }
         }
     }
+
+    FrameInterpolation_RecordCloseChild();
 
     CLOSE_DISPS(gfxCtx);
 }
@@ -2401,6 +2441,10 @@ void Environment_DrawLightning(PlayState* play, s32 unused) {
     f32 z;
     s32 pad[2];
 
+    static const char* sModels[] = { "mm3d/effects/storm0", "mm3d/effects/storm1", "mm3d/effects/storm2",
+                                     "mm3d/effects/storm3" };
+    s32 is3DS = RoomMesh_HasModel(sModels[0]);
+
     OPEN_DISPS(play->state.gfxCtx);
 
     for (i = 0; i < ARRAY_COUNT(sLightningBolts); i++) {
@@ -2424,6 +2468,15 @@ void Environment_DrawLightning(PlayState* play, s32 unused) {
                 sLightningBolts[i].pitch = (Rand_ZeroOne() - 0.5f) * 40.0f;
                 sLightningBolts[i].roll = (Rand_ZeroOne() - 0.5f) * 40.0f;
                 sLightningBolts[i].delayTimer = 3 * (i + 1);
+                if (is3DS) {
+                    f32 along = (Rand_ZeroOne() - 0.5f) * 5000.0f;
+                    f32 across = (Rand_ZeroOne() - 0.5f) * 10000.0f;
+
+                    sLightningBolts[i].offset.x = (x * along) - (z * across);
+                    sLightningBolts[i].offset.z = (z * along) + (x * across);
+                    sLightningBolts[i].delayTimer = i + 1;
+                    sLightningBolts[i].model = Rand_ZeroOne() * 3.99f;
+                }
                 sLightningBolts[i].state++;
                 break;
 
@@ -2436,7 +2489,8 @@ void Environment_DrawLightning(PlayState* play, s32 unused) {
                 break;
 
             case LIGHTNING_BOLT_DRAW:
-                if (sLightningBolts[i].textureIndex < 7) {
+                // mm3d: 4 pictures, then the bolt fades for two seconds
+                if (sLightningBolts[i].textureIndex < (is3DS ? 42 : 7)) {
                     sLightningBolts[i].textureIndex++;
                 } else {
                     sLightningBolts[i].state = LIGHTNING_BOLT_INACTIVE;
@@ -2453,6 +2507,16 @@ void Environment_DrawLightning(PlayState* play, s32 unused) {
                              sLightningBolts[i].pos.z + sLightningBolts[i].offset.z, MTXMODE_NEW);
             Matrix_RotateXFApply(DEG_TO_RAD(sLightningBolts[i].pitch));
             Matrix_RotateZF(DEG_TO_RAD(sLightningBolts[i].roll), MTXMODE_APPLY);
+            if (is3DS) {
+                s32 frame = sLightningBolts[i].textureIndex * 3 / 2;
+
+                Matrix_Scale(40.0f, 40.0f, 40.0f, MTXMODE_APPLY);
+                MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+                gSPMatrix(POLY_XLU_DISP++, D_01000000_TO_SEGMENTED, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_MODELVIEW);
+                gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 178, 178, 255, (frame < 4) ? 255 : 255 - (frame - 4) * 255 / 60);
+                gSPModel(POLY_XLU_DISP++, sModels[sLightningBolts[i].model], G_MODEL_FADE_AT(MIN(frame, 3) * 2));
+                continue;
+            }
             Matrix_Scale(22.0f, 100.0f, 22.0f, MTXMODE_APPLY);
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, 128);
             gDPSetEnvColor(POLY_XLU_DISP++, 0, 255, 255, 128);

@@ -6,6 +6,9 @@
 
 #include "z_eff_ss_bomb2.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
+
+#define BOMB_3DS "mm3d/effects/bomb"
 
 #define rScale regs[0]
 #define rTexIndex regs[1]
@@ -53,7 +56,7 @@ u32 EffectSsBomb2_Init(PlayState* play, u32 index, EffectSs* this, void* initPar
     Math_Vec3f_Copy(&this->velocity, &initParams->velocity);
     Math_Vec3f_Copy(&this->accel, &initParams->accel);
     this->gfx = gEffBombExplosion1DL;
-    this->life = 24;
+    this->life = RoomMesh_HasModel(BOMB_3DS) ? 11 : 24; // mm3d: 16 pictures at 30 per second
     this->update = EffectSsBomb2_Update;
     this->draw = sDrawFuncs[initParams->drawMode];
     this->rScale = initParams->scale;
@@ -132,9 +135,9 @@ void EffectSsBomb2_DrawLayered(PlayState* play, u32 index, EffectSs* this) {
     if (mtx != NULL) {
         gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
-        mtx2 = SkinMatrix_MtxFToNewMtx(gfxCtx, &mfResult);
-
-        if (mtx2 != NULL) {
+        if (RoomMesh_HasModel(BOMB_3DS)) {
+            gSPModel(POLY_XLU_DISP++, BOMB_3DS, (10 - this->life) * 3 / 2 * 2);
+        } else if ((mtx2 = SkinMatrix_MtxFToNewMtx(gfxCtx, &mfResult)) != NULL) {
             Gfx_SetupDL60_XluNoCD(gfxCtx);
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, this->rPrimColorR, this->rPrimColorG, this->rPrimColorB,
                             this->rPrimColorA);

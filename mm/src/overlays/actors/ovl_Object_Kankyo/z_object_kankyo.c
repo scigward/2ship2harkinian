@@ -710,7 +710,7 @@ void func_808DDE9C(Actor* thisx, PlayState* play2) {
         temp_f2 = this->unk_14C[0].unk_08 + ((Rand_ZeroOne() - 0.7f) * this->unk_144);
 
         if (!((temp_f20 < -252.0f) && (temp_f20 > -500.0f) && (temp_f2 > 3820.0f) && (temp_f2 < 4150.0f))) {
-            FrameInterpolation_RecordOpenChild(this, i);
+            FrameInterpolation_RecordOpenChild(this, play->gameplayFrames * 512 + i);
             Matrix_Translate(temp_f20, temp_f22, temp_f2, MTXMODE_NEW);
 
             gSPMatrix(POLY_XLU_DISP++, D_01000000_TO_SEGMENTED, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_MODELVIEW);
@@ -725,7 +725,9 @@ void func_808DDE9C(Actor* thisx, PlayState* play2) {
             }
 
             MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-            gSPDisplayList(POLY_XLU_DISP++, gFallingRainDropDL);
+            if (!Environment_DrawRain3DS(play, false)) {
+                gSPDisplayList(POLY_XLU_DISP++, gFallingRainDropDL);
+            }
             FrameInterpolation_RecordCloseChild();
         }
     }
@@ -746,13 +748,15 @@ void func_808DDE9C(Actor* thisx, PlayState* play2) {
             temp_f2 = this->unk_14C[1].unk_08 + (func_808DDE74() * 220.0f);
 
             if (!((temp_f20 < -252.0f) && (temp_f20 > -500.0f) && (temp_f2 > 3820.0f) && (temp_f2 < 4150.0f))) {
-                FrameInterpolation_RecordOpenChild(this, i + end);
+                FrameInterpolation_RecordOpenChild(this, play->gameplayFrames * 512 + i + end);
                 Matrix_Translate(temp_f20, temp_f22, temp_f2, MTXMODE_NEW);
                 temp_f12 = (Rand_ZeroOne() * 0.05f) + 0.05f;
                 Matrix_Scale(temp_f12, temp_f12, temp_f12, MTXMODE_APPLY);
 
                 MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-                gSPDisplayList(POLY_XLU_DISP++, gEffShockwaveDL);
+                if (!Environment_DrawRain3DS(play, true)) {
+                    gSPDisplayList(POLY_XLU_DISP++, gEffShockwaveDL);
+                }
                 FrameInterpolation_RecordCloseChild();
             }
         }

@@ -6,6 +6,7 @@
 
 #include "z_eff_ss_hitmark.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rTexIndex regs[0]
 #define rType regs[1]
@@ -73,6 +74,17 @@ static TexturePtr sTextures[] = {
     gEffHitmarkWhiteMetal8Tex,
 };
 
+static const char* sModels3DS[] = { "mm3d/effects/hit1", "mm3d/effects/hit2", "mm3d/effects/hit3",
+                                    "mm3d/effects/hit1" };
+
+// mm3d: the last of the 16 pictures that has this color
+static u8 sColors3DS[][4][4] = {
+    { { 3, 255, 25, 0 }, { 7, 255, 153, 76 }, { 10, 255, 0, 76 }, { 15, 255, 0, 0 } },
+    { { 3, 255, 25, 0 }, { 7, 255, 153, 76 }, { 10, 255, 0, 76 }, { 15, 255, 0, 0 } },
+    { { 3, 255, 0, 0 }, { 7, 255, 51, 0 }, { 15, 255, 0, 0 } },
+    { { 3, 0, 25, 255 }, { 10, 76, 255, 255 }, { 15, 0, 0, 255 } },
+};
+
 EffectSsProfile Effect_Ss_Hitmark_Profile = {
     EFFECT_SS_HITMARK,
     EffectSsHitmark_Init,
@@ -89,6 +101,10 @@ u32 EffectSsHitmark_Init(PlayState* play, u32 index, EffectSs* this, void* initP
         this->life = 16;
     } else {
         this->life = 8;
+    }
+
+    if (RoomMesh_HasModel(sModels3DS[initParams->type])) {
+        this->life = 11; // mm3d: 16 pictures at 30 per second
     }
 
     this->draw = EffectSsHitmark_Draw;
@@ -108,6 +124,17 @@ u32 EffectSsHitmark_Init(PlayState* play, u32 index, EffectSs* this, void* initP
     return 1;
 }
 
+static void EffectSsHitmark_Draw3DS(Gfx** gfxP, EffectSs* this, s32 index) {
+    u8* color = sColors3DS[this->rType][0];
+
+    while (color[0] < index) {
+        color += 4;
+    }
+
+    gDPSetPrimColor((*gfxP)++, 0, 0, color[1], color[2], color[3], 255);
+    gSPModel((*gfxP)++, sModels3DS[this->rType], G_MODEL_FADE_AT(index * 2));
+}
+
 void EffectSsHitmark_Draw(PlayState* play, u32 index, EffectSs* this) {
     GraphicsContext* gfxCtx = play->state.gfxCtx;
     MtxF mfTrans;
@@ -117,12 +144,16 @@ void EffectSsHitmark_Draw(PlayState* play, u32 index, EffectSs* this) {
     Mtx* mtx;
     f32 scale;
     TexturePtr tex;
-    s32 pad;
+    s32 is3DS = RoomMesh_HasModel(sModels3DS[this->rType]);
+    s32 index3DS = (10 - this->life) * 3 / 2;
 
     OPEN_DISPS(gfxCtx);
 
     SkinMatrix_SetTranslate(&mfTrans, this->pos.x, this->pos.y, this->pos.z);
     scale = this->rScale / 100.0f;
+    if (is3DS && this->rType == EFFECT_HITMARK_WHITE) {
+        scale *= (index3DS < 4) ? 0.4f : (index3DS < 8) ? 2.0f : 1.3f;
+    }
     SkinMatrix_SetScale(&mfScale, scale, scale, 1.0f);
     SkinMatrix_MtxFMtxFMult(&mfTrans, &play->billboardMtxF, &mfTransBillboard);
     SkinMatrix_MtxFMtxFMult(&mfTransBillboard, &mfScale, &mfResult);
@@ -130,7 +161,10 @@ void EffectSsHitmark_Draw(PlayState* play, u32 index, EffectSs* this) {
 
     mtx = SkinMatrix_MtxFToNewMtx(gfxCtx, &mfResult);
 
-    if (mtx != NULL) {
+    if (mtx != NULL && is3DS) {
+        gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+        EffectSsHitmark_Draw3DS(&POLY_XLU_DISP, this, index3DS);
+    } else if (mtx != NULL) {
         gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         tex = sTextures[(this->rType * 8) + (this->rTexIndex)];
         gSPSegment(POLY_XLU_DISP++, 0x08, Lib_SegmentedToVirtual(tex));

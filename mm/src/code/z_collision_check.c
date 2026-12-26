@@ -1,5 +1,7 @@
 #include "z64collision_check.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
+#include "overlays/effects/ovl_Effect_Ss_Hitmark/z_eff_ss_hitmark.h"
 
 #include "stdbool.h"
 
@@ -1548,6 +1550,29 @@ void CollisionCheck_RedBloodUnused(struct PlayState* play, Collider* col, Vec3f*
     CollisionCheck_SpawnRedBlood(play, v);
 }
 
+// mm3d: an enemy shows an orange star, or a blue one if the hit does no damage. A solid shows none, but the shield of
+// Link shows a blue one
+static void CollisionCheck_SpawnHitmark(struct PlayState* play, s32 type, s32 isSolid, Collider* ac,
+                                        ColliderElement* at, Vec3f* hitPos) {
+    if ((ac->actor != NULL) && RoomMesh_HasModel("mm3d/effects/hit1")) {
+        if (ac->actor->id != ACTOR_PLAYER) {
+            DamageTable* table = ac->actor->colChkInfo.damageTable;
+            s32 i = 0;
+
+            if (isSolid) {
+                return;
+            }
+            while ((i < 31) && !(at->atDmgInfo.dmgFlags & (1 << i))) {
+                i++;
+            }
+            type = ((table != NULL) && !(table->attack[i] & 0xF)) ? EFFECT_HITMARK_METAL : EFFECT_HITMARK_WHITE;
+        } else if (isSolid) {
+            type = EFFECT_HITMARK_METAL;
+        }
+    }
+    EffectSsHitmark_SpawnFixedScale(play, type, hitPos);
+}
+
 /**
  * Plays sound effects and displays hitmarks for solid-type AC colliders (METAL, WOOD, HARD, and TREE)
  */
@@ -1555,28 +1580,28 @@ void CollisionCheck_HitSolid(struct PlayState* play, ColliderElement* elem, Coll
     s32 flags = elem->atElemFlags & ATELEM_SFX_NONE;
 
     if ((flags == ATELEM_SFX_NORMAL) && (col->colMaterial != COL_MATERIAL_METAL)) {
-        EffectSsHitmark_SpawnFixedScale(play, 0, hitPos);
+        CollisionCheck_SpawnHitmark(play, 0, true, col, elem, hitPos);
         if (col->actor == NULL) {
             Audio_PlaySfx(NA_SE_IT_SHIELD_BOUND);
         } else {
             Audio_PlaySfx_AtPos(&col->actor->projectedPos, NA_SE_IT_SHIELD_BOUND);
         }
     } else if (flags == ATELEM_SFX_NORMAL) {
-        EffectSsHitmark_SpawnFixedScale(play, 3, hitPos);
+        CollisionCheck_SpawnHitmark(play, 3, true, col, elem, hitPos);
         if (col->actor == NULL) {
             CollisionCheck_SpawnShieldParticlesMetal(play, hitPos);
         } else {
             CollisionCheck_SpawnShieldParticlesMetalSound(play, hitPos, &col->actor->projectedPos);
         }
     } else if (flags == ATELEM_SFX_HARD) {
-        EffectSsHitmark_SpawnFixedScale(play, 0, hitPos);
+        CollisionCheck_SpawnHitmark(play, 0, true, col, elem, hitPos);
         if (col->actor == NULL) {
             Audio_PlaySfx(NA_SE_IT_SHIELD_BOUND);
         } else {
             Audio_PlaySfx_AtPos(&col->actor->projectedPos, NA_SE_IT_SHIELD_BOUND);
         }
     } else if (flags == ATELEM_SFX_WOOD) {
-        EffectSsHitmark_SpawnFixedScale(play, 1, hitPos);
+        CollisionCheck_SpawnHitmark(play, 1, true, col, elem, hitPos);
         if (col->actor == NULL) {
             Audio_PlaySfx(NA_SE_IT_REFLECTION_WOOD);
         } else {
@@ -1642,7 +1667,7 @@ void CollisionCheck_HitEffects(struct PlayState* play, Collider* at, ColliderEle
                 CollisionCheck_SpawnShieldParticlesWood(play, hitPos, &at->actor->projectedPos);
             }
         } else if (sHitInfo[ac->colMaterial].effect != HIT_NONE) {
-            EffectSsHitmark_SpawnFixedScale(play, sHitInfo[ac->colMaterial].effect, hitPos);
+            CollisionCheck_SpawnHitmark(play, sHitInfo[ac->colMaterial].effect, false, ac, atElem, hitPos);
             if (!(acElem->acElemFlags & ACELEM_NO_SWORD_SFX)) {
                 CollisionCheck_SwordHitAudio(at, acElem);
             }
