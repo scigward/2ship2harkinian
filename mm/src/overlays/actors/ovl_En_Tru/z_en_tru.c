@@ -577,14 +577,16 @@ s32 func_80A86BAC(EnTru* this, PlayState* play) {
         Matrix_RotateXS(-0x4000, MTXMODE_APPLY);
 
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-        gSPDisplayList(POLY_OPA_DISP++, gKoumePotionDL);
+        if (!NativeSkel_IsActive()) {
+            gSPDisplayList(POLY_OPA_DISP++, gKoumePotionDL);
+        }
 
         Matrix_Pop();
 
         CLOSE_DISPS(play->state.gfxCtx);
     }
 
-    if (this->unk_34E & 0x800) {
+    if ((this->unk_34E & 0x800) && !NativeSkel_IsActive()) {
         Matrix_Push();
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
 
@@ -1273,7 +1275,8 @@ void EnTru_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* rot,
 
     if (limbIndex == KOUME_LIMB_RIGHT_HAND) {
         if (this->unk_34E & 0x800) {
-            NativeSkel_DrawPart(limbIndex, gKoumeBottleDL, false); // the hand around the bottle
+            // the 3DS model has the bottle in this hand
+            NativeSkel_DrawPart(limbIndex, (this->unk_34E & 0x400) ? gKoumePotionDL : gKoumeBottleDL, false);
         }
         func_80A86BAC(this, play);
     }
