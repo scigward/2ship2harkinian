@@ -148,6 +148,8 @@ void ObjHsblock_Draw(Actor* thisx, PlayState* play) {
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
     gDPSetEnvColor(POLY_OPA_DISP++, envColor->r, envColor->g, envColor->b, 255);
+    // The 3DS model takes the color from here
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, envColor->r, envColor->g, envColor->b, 255);
     gSPDisplayList(POLY_OPA_DISP++, sDisplayLists[OBJHSBLOCK_GET_3(thisx)]);
 
     CLOSE_DISPS(play->state.gfxCtx);
