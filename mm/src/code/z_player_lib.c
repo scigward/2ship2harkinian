@@ -51,6 +51,7 @@
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 #include <libultraship/bridge/resourcebridge.h>
 
@@ -3487,6 +3488,32 @@ Color_RGB8 sPlayerBottleColors[PLAYER_BOTTLE_MAX] = {
     { 80, 80, 255 },   // PLAYER_BOTTLE_FAIRY
 };
 
+// mm3d: the colors of the 3DS game
+static Color_RGB8 sBottleColors3DS[PLAYER_BOTTLE_MAX] = {
+    { 0, 0, 0 },     { 0, 127, 255 }, { 136, 192, 255 }, { 168, 224, 255 }, { 0, 128, 128 },   { 128, 64, 0 },
+    { 255, 255, 0 }, { 0, 192, 0 },   { 255, 192, 0 },   { 255, 100, 255 }, { 0, 0, 0 },       { 0, 127, 255 },
+    { 255, 0, 255 }, { 255, 0, 255 }, { 255, 0, 0 },     { 0, 0, 255 },     { 0, 255, 0 },     { 255, 230, 191 },
+    { 255, 230, 191 }, { 255, 230, 191 }, { 255, 100, 255 },
+};
+
+// mm3d: the cork goes on when Link catches something and comes off when he empties the bottle
+static s32 Player_BottleHasCork(Player* player, PlayerBottle bottle) {
+    void* anim = player->skelAnime.animation;
+
+    if (BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_bug_in) || BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_fish_in)) {
+        return player->skelAnime.curFrame >= 12.0f;
+    }
+    if (BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_bug_out) ||
+        BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_fish_out)) {
+        return player->skelAnime.curFrame < 36.0f;
+    }
+    return (bottle != PLAYER_BOTTLE_EMPTY) && !BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_drink_demo_start) &&
+           !BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_drink_demo_wait) &&
+           !BEN_ANIM_EQUAL(anim, gPlayerAnim_link_bottle_drink_demo_end) &&
+           !BEN_ANIM_EQUAL(anim, gPlayerAnim_pn_drinkstart) && !BEN_ANIM_EQUAL(anim, gPlayerAnim_pn_drink) &&
+           !BEN_ANIM_EQUAL(anim, gPlayerAnim_pn_drinkend);
+}
+
 Vec3f D_801C0CE8[PLAYER_FORM_MAX] = {
     { 0.0f, 0.0f, 0.0f },        // PLAYER_FORM_FIERCE_DEITY
     { 300.0f, 300.0f, -230.0f }, // PLAYER_FORM_GORON
@@ -3882,6 +3909,7 @@ s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
             { 101.0f, 75.0f, -107.0f }, { 224.0f, 26.0f, -60.0f }, { 19.0f, 18.0f, -52.0f }, { -15.0f, -173.0f, 20.0f }, { 0.0f, 0.0f, 0.0f },
         };
         s32 native = PlayerClips_GetLegs(&player->actor) != NULL;
+        s32 has3DSBottle = RoomMesh_HasModel("mm3d/extra/bottle_cork");
         Vec3f* temp_v1_2 = native ? &sNativePos[player->transformation] : &D_801C0CE8[player->transformation];
 
         OPEN_DISPS(play->state.gfxCtx);
@@ -3893,17 +3921,27 @@ s32 func_80128640(PlayState* play, Player* player, Gfx* dlist) {
         }
         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
 
+        if (has3DSBottle && Player_BottleHasCork(player, bottle)) {
+            gSPModel(POLY_XLU_DISP++, "mm3d/extra/bottle_cork", G_MODEL_PLAIN);
+        }
+        // the 3DS game draws the content over the glass
+        if (has3DSBottle) {
+            gSPDisplayList(POLY_XLU_DISP++, gBottleGlassDL);
+        }
+
         // Note this does not check for PLAYER_BOTTLE_NONE, which would produce an OoB access on sPlayerBottleColors.
         // Under normal circunstances it should not be a problem because of the previous
         // `player->leftHandType == PLAYER_MODELTYPE_LH_BOTTLE` check
         if (bottle != PLAYER_BOTTLE_EMPTY) {
-            Color_RGB8* bottleColor = &sPlayerBottleColors[bottle];
+            Color_RGB8* bottleColor = has3DSBottle ? &sBottleColors3DS[bottle] : &sPlayerBottleColors[bottle];
 
             gDPSetEnvColor(POLY_XLU_DISP++, bottleColor->r, bottleColor->g, bottleColor->b, 0);
             gSPDisplayList(POLY_XLU_DISP++, gBottleContentsDL);
         }
 
-        gSPDisplayList(POLY_XLU_DISP++, gBottleGlassDL);
+        if (!has3DSBottle) {
+            gSPDisplayList(POLY_XLU_DISP++, gBottleGlassDL);
+        }
 
         Matrix_Pop();
 
