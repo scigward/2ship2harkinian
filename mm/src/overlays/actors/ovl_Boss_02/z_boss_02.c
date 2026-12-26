@@ -72,6 +72,9 @@ u8 sCanSkipMaskOffCs;
  */
 u8 sIsInGiantMode;
 
+// 2S2H [Port] The platform in the middle is lower in the 3DS arena
+#define PLATFORM_Y (RoomMesh_HasOwnFloor() ? 22.0f : 60.0f)
+
 Boss02* sRedTwinmold;
 Boss02* sBlueTwinmold;
 Boss02* sTwinmoldBattleHandler;
@@ -597,8 +600,8 @@ void Boss02_Init(Actor* thisx, PlayState* play) {
 
     if (CHECK_WEEKEVENTREG(WEEKEVENTREG_CLEARED_STONE_TOWER_TEMPLE) &&
         (TWINMOLD_GET_TYPE(&this->actor) == TWINMOLD_TYPE_RED)) {
-        sBlueWarp = (DoorWarp1*)Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_DOOR_WARP1, 0.0f, 60.0f,
-                                                   0.0f, 0, 0, 0, ENDOORWARP1_FF_1);
+        sBlueWarp = (DoorWarp1*)Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_DOOR_WARP1, 0.0f,
+                                                   PLATFORM_Y, 0.0f, 0, 0, 0, ENDOORWARP1_FF_1);
         Actor_Spawn(&play->actorCtx, play, ACTOR_ITEM_B_HEART, 0.0f, 30.0f, -150.0f, 0, 1, 0, BHEART_PARAM_NORMAL);
     }
 
@@ -1346,6 +1349,12 @@ void Boss02_BattleHandler_Update(Actor* thisx, PlayState* play) {
         play->skyboxId = SKYBOX_NORMAL_SKY;
     }
 
+    // 2S2H [Port] The 3DS arena has no sandstorm and shows the normal sky
+    if (RoomMesh_HasOwnFloor()) {
+        D_801F4E30 = 0;
+        play->skyboxId = SKYBOX_NORMAL_SKY;
+    }
+
     Math_ApproachS(&this->unk_1D7C, this->unk_1D7E, 1, 3);
 
     if (this->unk_0146[0] != 0) {
@@ -1932,7 +1941,7 @@ void Boss02_HandleGiantsMaskCutscene(Boss02* this, PlayState* play) {
             if (sBlueWarp != NULL) {
                 sBlueWarp->unk_203 = 0;
                 sBlueWarp->unk_204 = 1.0f;
-                sBlueWarp->dyna.actor.world.pos.y = 60.0f;
+                sBlueWarp->dyna.actor.world.pos.y = PLATFORM_Y;
             }
 
             player->actor.world.pos.x *= 10.0f;
@@ -2379,7 +2388,7 @@ void func_809DEAC4(Boss02* this, PlayState* play) {
                     if (!sIsInGiantMode) {
                         Actor_Spawn(&play->actorCtx, play, ACTOR_ITEM_B_HEART, 0.0f, 30.0f, -150.0f, 0, 1, 0,
                                     BHEART_PARAM_NORMAL);
-                        phi_f0 = 60.0f;
+                        phi_f0 = PLATFORM_Y;
                     } else {
                         Actor_Spawn(&play->actorCtx, play, ACTOR_ITEM_B_HEART, 0.0f, 3153.0f, -15.0f, 0, 1, 0,
                                     BHEART_PARAM_SMALL);

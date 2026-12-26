@@ -19,6 +19,7 @@
 #include "overlays/effects/ovl_Effect_Ss_Hitmark/z_eff_ss_hitmark.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #include "objects/gameplay_keep/gameplay_keep.h"
 
@@ -844,6 +845,19 @@ void BossHakugin_UpdateLight(BossHakugin* this) {
                               sLightColor.b, radius);
 }
 
+// 2S2H [Port] The 3DS arena has another floor. y is the height in the N64 arena
+static f32 BossHakugin_GetFloorY(f32 x, f32 y, f32 z) {
+    Vec3f pos = { x, 300.0f, z };
+    CollisionPoly* poly;
+    f32 floorY;
+
+    if (!RoomMesh_HasOwnFloor()) {
+        return y;
+    }
+    floorY = BgCheck_EntityRaycastFloor1(&gPlayState->colCtx, &poly, &pos);
+    return (floorY > BGCHECK_Y_MIN) ? floorY : y;
+}
+
 /**
  * Spawns the blue warp at one of four predetermined locations based on Goht's x and z-coordinates, then spawns the
  * heart container offset from the blue warp.
@@ -879,9 +893,11 @@ void BossHakugin_SpawnBlueWarpAndHeartContainer(BossHakugin* this, PlayState* pl
     cos = Math_CosS(this->targetRotY);
     heartPos.x = ((100.0f * sin) + warpPos.x) + (offset * cos);
     heartPos.z = ((100.0f * cos) + warpPos.z) - (offset * sin);
+    warpPos.y = BossHakugin_GetFloorY(warpPos.x, warpPos.y, warpPos.z);
+    heartPos.y = BossHakugin_GetFloorY(heartPos.x, warpPos.y, heartPos.z);
     Actor_SpawnAsChild(&play->actorCtx, &this->actor, play, ACTOR_DOOR_WARP1, warpPos.x, warpPos.y, warpPos.z, 0, 0, 0,
                        ENDOORWARP1_FF_1);
-    Actor_Spawn(&play->actorCtx, play, ACTOR_ITEM_B_HEART, heartPos.x, warpPos.y, heartPos.z, 0, 0, 0,
+    Actor_Spawn(&play->actorCtx, play, ACTOR_ITEM_B_HEART, heartPos.x, heartPos.y, heartPos.z, 0, 0, 0,
                 BHEART_PARAM_NORMAL);
 }
 
@@ -2358,6 +2374,8 @@ void BossHakugin_SetupDeathCutsceneRun(BossHakugin* this) {
         this->subCamEye.y = (-160.0f * direction) + -160.0f + 60.0f;
         this->subCamEye.z = direction * 1200.0f;
     }
+    this->subCamEye.y =
+        BossHakugin_GetFloorY(this->subCamEye.x, this->subCamEye.y - 60.0f, this->subCamEye.z) + 60.0f;
 
     this->chargingLightOrbScale = 0.0f;
     this->frontHalfRotZ = 0;

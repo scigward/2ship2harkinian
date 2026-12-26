@@ -2286,6 +2286,11 @@ void Environment_ChangeLightSetting(PlayState* play, u8 lightSetting) {
 }
 
 void Environment_DrawSkyboxFilters(PlayState* play) {
+    // 2S2H [Port] The fog never covers the normal sky of the 3DS game
+    if ((play->skyboxId == SKYBOX_NORMAL_SKY) && RoomMesh_HasModel("mm3d/sky/dome")) {
+        return;
+    }
+
     if ((((play->skyboxId != SKYBOX_NONE) && (play->lightCtx.fogNear < 980)) || (play->skyboxId >= SKYBOX_2)) &&
         ((play->skyboxId != SKYBOX_3) || (D_801F4E74 != 0.0f))) {
         f32 alpha;

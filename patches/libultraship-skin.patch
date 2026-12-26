@@ -151,7 +151,7 @@ index 3eb0996..c079b02 100644
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
      virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
-index 4c6a705..c16f0ef 100644
+index 4c6a705..2c65d2c 100644
 --- a/include/fast/interpreter.h
 +++ b/include/fast/interpreter.h
 @@ -80,6 +80,7 @@ enum class ShaderOpts {
@@ -170,6 +170,15 @@ index 4c6a705..c16f0ef 100644
      bool usedTextures[2];
      bool used_masks[2];
      bool used_blend[2];
+@@ -135,7 +137,7 @@ class GfxRenderingAPI;
+ class GfxWindowBackend;
+ 
+ constexpr size_t MAX_SEGMENT_POINTERS = 16;
+-constexpr size_t SHADER_ID_SHIFT = 17;
++constexpr size_t SHADER_ID_SHIFT = static_cast<size_t>(ShaderOpts::PRISM_SHADER);
+ constexpr int16_t ShaderIdUnmask(int id) {
+     return (id >> SHADER_ID_SHIFT) & 0xFFFF;
+ }
 @@ -217,6 +219,7 @@ struct RGBA {
  struct LoadedVertex {
      float x, y, z, w;
@@ -830,10 +839,10 @@ index bf29f83..931929c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..8832db5
+index 0000000..42e74b7
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,626 @@
+@@ -0,0 +1,634 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -1386,6 +1395,12 @@ index 0000000..8832db5
 +        const DX11ModelTexture* texture = model.segments[t] ? faces[model.segments[t]].get() : model.textures[t].get();
 +        return texture == nullptr ? nullptr : texture->view.Get();
 +    };
++    // Parts behind the far plane of the camera must still pass the depth test
++    D3D11_VIEWPORT viewport;
++    UINT viewports = 1;
++    mContext->RSGetViewports(&viewports, &viewport);
++    viewport.MaxDepth = std::nextafter(1.0f, 0.0f);
++    mContext->RSSetViewports(1, &viewport);
 +    uint32_t last = UINT32_MAX;
 +    for (uint32_t i = 0; i < model.header.meshes; i++) {
 +        const ModelMesh& mesh = model.meshes[i];
@@ -1444,6 +1459,8 @@ index 0000000..8832db5
 +        mContext->DrawIndexed(mesh.count, mesh.first, 0);
 +    }
 +
++    viewport.MaxDepth = 1.0f;
++    mContext->RSSetViewports(1, &viewport);
 +    // DrawTriangles sets the rest again
 +    mLastShaderProgram = nullptr;
 +    mLastVertexBufferStride = 0;
