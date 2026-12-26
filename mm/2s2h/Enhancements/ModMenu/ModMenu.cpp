@@ -167,6 +167,9 @@ void UpdateModFiles(bool init = false, bool reset = false) {
                 archivesAdded = true;
                 std::vector<std::string> enabledTemp(enabledModFiles);
                 for (std::string mod : enabledTemp) {
+                    if (mod == "mm3d_textures" && !CVarGetInteger("gEnhancements.Graphics.TexturePack", 1)) {
+                        continue;
+                    }
                     if (filePaths.contains(mod)) {
                         GetArchiveManager()->AddArchive(filePaths.at(mod).generic_string());
                     } else {

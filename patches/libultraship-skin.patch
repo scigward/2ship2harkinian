@@ -839,10 +839,10 @@ index bf29f83..931929c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..42e74b7
+index 0000000..957ea1d
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,634 @@
+@@ -0,0 +1,678 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -1084,6 +1084,40 @@ index 0000000..42e74b7
 +    return blob;
 +}
 +
++// A picture of a texture pack: a DDS file with all its sizes, DXT1 or DXT5
++static ComPtr<ID3D11ShaderResourceView> LoadDds(ID3D11Device* device, const uint8_t* at, size_t left) {
++    uint32_t head[32];
++    memcpy(head, at, sizeof(head));
++    const uint32_t kind = head[21], block = kind == MAKEFOURCC('D', 'X', 'T', '1') ? 8 : 16;
++    UINT width = head[4], height = head[3];
++    std::vector<D3D11_SUBRESOURCE_DATA> sizes;
++    ComPtr<ID3D11ShaderResourceView> view;
++    if (block == 16 && kind != MAKEFOURCC('D', 'X', 'T', '5')) {
++        return view;
++    }
++    at += sizeof(head);
++    left -= sizeof(head);
++    while (sizes.size() < std::max(head[7], 1u) && width > 0 && height > 0) {
++        const UINT pitch = (width + 3) / 4 * block;
++        const size_t bytes = (size_t)pitch * ((height + 3) / 4);
++        if (bytes > left) {
++            return view;
++        }
++        sizes.push_back({ at, pitch, 0 });
++        at += bytes;
++        left -= bytes;
++        width = std::max(width / 2, 1u);
++        height = std::max(height / 2, 1u);
++    }
++    CD3D11_TEXTURE2D_DESC desc(block == 8 ? DXGI_FORMAT_BC1_UNORM : DXGI_FORMAT_BC3_UNORM, head[4], head[3], 1,
++                               (UINT)sizes.size(), D3D11_BIND_SHADER_RESOURCE, D3D11_USAGE_IMMUTABLE);
++    ComPtr<ID3D11Texture2D> data;
++    if (!sizes.empty() && SUCCEEDED(device->CreateTexture2D(&desc, sizes.data(), data.GetAddressOf()))) {
++        ThrowIfFailed(device->CreateShaderResourceView(data.Get(), nullptr, view.GetAddressOf()));
++    }
++    return view;
++}
++
 +std::shared_ptr<DX11ModelTexture> GfxRenderingAPIDX11::GetModelTexture(const std::string& path) {
 +    std::weak_ptr<DX11ModelTexture>& known = mModelTextures[path];
 +    if (auto texture = known.lock()) {
@@ -1094,6 +1128,16 @@ index 0000000..42e74b7
 +        std::dynamic_pointer_cast<Texture>(Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(path));
 +    if (image == nullptr || image->ImageData == nullptr) {
 +        SPDLOG_ERROR("Model texture {} is missing", path);
++        return texture;
++    }
++    if (image->ImageDataSize > 128 && memcmp(image->ImageData, "DDS ", 4) == 0) {
++        texture->view = LoadDds(mDevice.Get(), image->ImageData, image->ImageDataSize);
++        if (texture->view == nullptr) {
++            SPDLOG_ERROR("Model texture {} is a DDS file of an unknown kind", path);
++        }
++        // The graphics card has it now, a second copy costs too much memory
++        Ship::Context::GetRawInstance()->GetResourceManager()->UnloadResource(image->GetInitData()->Path);
++        known = texture;
 +        return texture;
 +    }
 +    // a replacement texture is bigger than its own size field says

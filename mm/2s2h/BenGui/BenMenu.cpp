@@ -1441,6 +1441,12 @@ void BenMenu::AddEnhancements() {
                      .Tooltip("Uses the hearts, buttons, counters and clock of the 3DS game. This needs the 3DS mod "
                               "file. The HUD Editor and the Cosmetic Editor do not change this HUD.")
                      .DefaultValue(true));
+    AddWidget(path, "Texture Pack", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.TexturePack")
+        .Options(CheckboxOptions()
+                     .Tooltip("Uses the large pictures of a 3DS texture pack. This needs the file mm3d_textures.o2r "
+                              "in the mods folder. A change starts after a restart.")
+                     .DefaultValue(true));
     AddWidget(path, "Authentic Logo", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.AuthenticLogo")
         .Options(CheckboxOptions().Tooltip("Hide the game version and build details and display the authentic "
