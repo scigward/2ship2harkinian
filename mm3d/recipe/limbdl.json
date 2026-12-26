@@ -1,0 +1,1608 @@
+{
+ "objects/object_boss01/gOdolwaSkel": {
+  "objects/object_boss01/gOdolwaEyeDL": {
+   "limbs": [
+    31
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Boss_01/z_boss_01.c"
+   ]
+  }
+ },
+ "objects/object_boss01/gOdolwaBugSkel": {
+  "objects/object_boss01/gOdolwaBugDarkBodyDL": {
+   "limbs": [
+    1
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_Boss_01/z_boss_01.c"
+   ]
+  },
+  "objects/object_boss01/gOdolwaBugBrightLegMaterialDL": {
+   "limbs": [
+    3
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Boss_01/z_boss_01.c"
+   ]
+  },
+  "objects/object_boss01/gOdolwaBugDullLegMaterialDL": {
+   "limbs": [
+    3
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Boss_01/z_boss_01.c"
+   ]
+  }
+ },
+ "objects/object_an1/gAnju1Skel": {
+  "objects/object_msmo/gMoonMaskDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_An/z_dm_an.c",
+    "src/overlays/actors/ovl_Dm_Gm/z_dm_gm.c",
+    "src/overlays/actors/ovl_En_An/z_en_an.c"
+   ]
+  },
+  "objects/object_mask_kerfay/gKafeisMaskDL": {
+   "limbs": [
+    8
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_An/z_en_an.c"
+   ]
+  },
+  "objects/object_an1/gAnju1FoodTrayDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_An/z_en_an.c"
+   ]
+  },
+  "objects/object_an1/gAnju1ChopsticksDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_An/z_en_an.c"
+   ]
+  },
+  "objects/object_an2/gAnju2UmbrellaDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_An/z_en_an.c"
+   ]
+  },
+  "objects/object_an3/gAnju3BroomDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_An/z_en_an.c"
+   ]
+  }
+ },
+ "objects/object_stk/gSkullKidSkel": {
+  "objects/object_stk/gSkullKidLaughingHeadDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidLaughingEyesDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidNormalHeadDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidNormalEyesDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidMajorasMask1DL": {
+   "limbs": [
+    14,
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidMajorasMaskEyesDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk2/gSkullKidMajorasMaskCurseOverlayDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidUntexturedRightHandDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidLinkMask2DL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidMaskHoldingRightHandDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidLinkMask3DL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidOcarinaHoldingRightHandDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidOcarinaOfTimeDL": {
+   "limbs": [
+    11,
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidUntexturedLeftHandDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidTwoFingersExtendedLeftHandDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidMajorasMask2DL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidFluteHoldingLeftHandDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidFluteDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  },
+  "objects/object_stk/gSkullKidOpenLeftHandDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+   ]
+  }
+ },
+ "objects/object_zl4/gZl4Skel": {
+  "objects/object_zl4/gDmZl4OcarinaDL": {
+   "limbs": [
+    15
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Dm_Zl/z_dm_zl.c"
+   ]
+  }
+ },
+ "objects/object_dnt/gBusinessScrubSkel": {
+  "objects/object_dnt/gBusinessScrubEyesWideDL": {
+   "limbs": [
+    25
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+    "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+    "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+   ]
+  },
+  "objects/object_dnt/gBusinessScrubEyesDL": {
+   "limbs": [
+    25
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+    "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+    "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+    "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+   ]
+  },
+  "objects/object_dnt/gBusinessScrubEyesSquintDL": {
+   "limbs": [
+    25
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+    "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c"
+   ]
+  }
+ },
+ "objects/object_aob/gMamamuYanSkel": {
+  "objects/object_aob/gMamamuYanHeadDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Aob_01/z_en_aob_01.c"
+   ]
+  }
+ },
+ "objects/object_bigpo/gBigPoeSkel": {
+  "objects/object_bigpo/gBigPoeCrispyBodyDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Bigpo/z_en_bigpo.c"
+   ]
+  }
+ },
+ "objects/object_box/gBoxChestSkel": {
+  "objects/object_box/gBoxChestBaseOrnateDL": {
+   "limbs": [
+    0
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Box/z_en_box.c"
+   ]
+  },
+  "objects/object_box/gBoxChestBaseGildedDL": {
+   "limbs": [
+    0
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Box/z_en_box.c"
+   ]
+  },
+  "objects/object_box/gBoxChestBaseDL": {
+   "limbs": [
+    0
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Box/z_en_box.c"
+   ]
+  },
+  "objects/object_box/gBoxChestLidOrnateDL": {
+   "limbs": [
+    2
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Box/z_en_box.c"
+   ]
+  },
+  "objects/object_box/gBoxChestLidGildedDL": {
+   "limbs": [
+    2
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Box/z_en_box.c"
+   ]
+  },
+  "objects/object_box/gBoxChestLidDL": {
+   "limbs": [
+    2
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Box/z_en_box.c"
+   ]
+  }
+ },
+ "objects/object_cne/gHylianYoungWomanSkel": {
+  "objects/object_cne/gHylianYoungWomanHeadBrownHairDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Cne_01/z_en_cne_01.c"
+   ]
+  }
+ },
+ "objects/object_daiku/object_daiku_Skel_00A850": {
+  "objects/object_daiku/object_daiku_DL_0070C0": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku/z_en_daiku.c",
+    "src/overlays/actors/ovl_En_Ending_Hero5/z_en_ending_hero5.c",
+    "src/overlays/actors/ovl_En_Ending_Hero6/z_en_ending_hero6.c"
+   ]
+  },
+  "objects/object_daiku/object_daiku_DL_006FB0": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku/z_en_daiku.c",
+    "src/overlays/actors/ovl_En_Ending_Hero5/z_en_ending_hero5.c",
+    "src/overlays/actors/ovl_En_Ending_Hero6/z_en_ending_hero6.c"
+   ]
+  },
+  "objects/object_daiku/object_daiku_DL_006E80": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku/z_en_daiku.c",
+    "src/overlays/actors/ovl_En_Ending_Hero5/z_en_ending_hero5.c",
+    "src/overlays/actors/ovl_En_Ending_Hero6/z_en_ending_hero6.c"
+   ]
+  },
+  "objects/object_daiku/object_daiku_DL_006D70": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku/z_en_daiku.c",
+    "src/overlays/actors/ovl_En_Ending_Hero5/z_en_ending_hero5.c",
+    "src/overlays/actors/ovl_En_Ending_Hero6/z_en_ending_hero6.c"
+   ]
+  },
+  "objects/object_daiku/object_daiku_DL_008EC8": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku/z_en_daiku.c"
+   ]
+  },
+  "objects/object_daiku/object_daiku_DL_009638": {
+   "limbs": [
+    13
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku2/z_en_daiku2.c"
+   ]
+  },
+  "objects/object_daiku/object_daiku_DL_00A390": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Daiku2/z_en_daiku2.c",
+    "src/overlays/actors/ovl_En_Ending_Hero5/z_en_ending_hero5.c",
+    "src/overlays/actors/ovl_En_Ending_Hero6/z_en_ending_hero6.c"
+   ]
+  }
+ },
+ "objects/object_dnj/gDekuButlerSkel": {
+  "objects/gameplay_keep/gEffFire1DL": {
+   "limbs": [
+    25
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Dno/z_en_dno.c"
+   ]
+  }
+ },
+ "objects/object_drs/gWeddingDressMannequinSkel": {
+  "objects/object_msmo/gMoonMaskDL": {
+   "limbs": [
+    1
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Drs/z_en_drs.c"
+   ]
+  }
+ },
+ "objects/object_fish/gFishingOwnerSkel": {
+  "objects/object_fish/gFishingOwnerHatDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Fishing/z_en_fishing.c"
+   ]
+  },
+  "objects/object_fish/gFishingOwnerHairDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Fishing/z_en_fishing.c"
+   ]
+  }
+ },
+ "objects/object_wallmaster/gWallmasterSkel": {
+  "objects/object_wallmaster/gWallmasterLittleFingerDL": {
+   "limbs": [
+    1
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Floormas/z_en_floormas.c",
+    "src/overlays/actors/ovl_En_Wallmas/z_en_wallmas.c"
+   ]
+  }
+ },
+ "objects/object_fsn/gFsnSkel": {
+  "objects/object_fsn/gFsnGlassesFrameDL": {
+   "limbs": [
+    15
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Fsn/z_en_fsn.c"
+   ]
+  },
+  "objects/object_fsn/gFsnGlassesLensesDL": {
+   "limbs": [
+    15
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Fsn/z_en_fsn.c"
+   ]
+  }
+ },
+ "objects/object_ge1/gGerudoWhiteSkel": {
+  "objects/object_ge1/gGerudoWhiteHairstyleBobDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ge1/z_en_ge1.c"
+   ]
+  },
+  "objects/object_ge1/gGerudoWhiteHairstyleStraightFringeDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ge1/z_en_ge1.c"
+   ]
+  },
+  "objects/object_ge1/gGerudoWhiteHairstyleSpikyDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ge1/z_en_ge1.c"
+   ]
+  }
+ },
+ "objects/object_oF1d_map/gGoronSkel": {
+  "objects/object_oF1d_map/gGoronDonGeroMaskDL": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Geg/z_en_geg.c"
+   ]
+  }
+ },
+ "objects/object_giant/gGiantSkel": {
+  "objects/object_giant/gGiantBeardDL": {
+   "limbs": [
+    0
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Giant/z_en_giant.c"
+   ]
+  }
+ },
+ "objects/object_boj/object_boj_Skel_00C240": {
+  "objects/object_boj/object_boj_DL_00B1D8": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Ginko_Man/z_en_ginko_man.c"
+   ]
+  },
+  "objects/object_boj/object_boj_DL_00BA30": {
+   "limbs": [
+    10
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ja/z_en_ja.c"
+   ]
+  },
+  "objects/object_boj/object_boj_DL_00BCC8": {
+   "limbs": [
+    10,
+    13
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ja/z_en_ja.c"
+   ]
+  },
+  "objects/object_boj/object_boj_DL_00AF90": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Suttari/z_en_suttari.c"
+   ]
+  },
+  "objects/object_boj/gBombShopBagDL": {
+   "limbs": [
+    7
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Suttari/z_en_suttari.c"
+   ]
+  }
+ },
+ "objects/object_in2/object_in2_Skel_0078B0": {
+  "objects/object_in2/object_in2_DL_007528": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Gm/z_en_gm.c"
+   ]
+  }
+ },
+ "objects/object_dai/object_dai_Skel_0130D0": {
+  "objects/object_dai/object_dai_DL_008710": {
+   "limbs": [
+    10
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ig/z_en_ig.c"
+   ]
+  },
+  "objects/object_dai/object_dai_DL_0087B8": {
+   "limbs": [
+    10
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ig/z_en_ig.c"
+   ]
+  },
+  "objects/object_dai/object_dai_DL_0089D8": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ig/z_en_ig.c"
+   ]
+  },
+  "objects/object_dai/object_dai_DL_008B00": {
+   "limbs": [
+    8
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ig/z_en_ig.c"
+   ]
+  }
+ },
+ "objects/object_in/object_in_Skel_014EA8": {
+  "objects/object_in/object_in_DL_0149A8": {
+   "limbs": [
+    1
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_014AE0": {
+   "limbs": [
+    2
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_014C30": {
+   "limbs": [
+    3
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_0145D8": {
+   "limbs": [
+    4
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_014710": {
+   "limbs": [
+    5
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_014860": {
+   "limbs": [
+    6
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_014420": {
+   "limbs": [
+    7
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_012A78": {
+   "limbs": [
+    8
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_013DE0": {
+   "limbs": [
+    9
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_013F10": {
+   "limbs": [
+    10
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_014040": {
+   "limbs": [
+    11
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_0137A0": {
+   "limbs": [
+    12
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_0138D0": {
+   "limbs": [
+    13
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_013A00": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_012DF8": {
+   "limbs": [
+    15
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_013670": {
+   "limbs": [
+    16
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_013540": {
+   "limbs": [
+    17
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_013440": {
+   "limbs": [
+    18
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_01C528": {
+   "limbs": [
+    15
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_007A70": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  },
+  "objects/object_in/object_in_DL_007C48": {
+   "limbs": [
+    11,
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_In/z_en_in.c"
+   ]
+  }
+ },
+ "objects/object_ma1/gRomaniSkel": {
+  "objects/object_ma1/gRomaniBowDL": {
+   "limbs": [
+    18
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Invadepoh/z_en_invadepoh.c",
+    "src/overlays/actors/ovl_En_Ma4/z_en_ma4.c",
+    "src/overlays/actors/ovl_En_Ma_Yts/z_en_ma_yts.c"
+   ]
+  }
+ },
+ "objects/object_ob/gMoonChildSkel": {
+  "objects/object_ob/gMoonChildMajorasMaskDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Js/z_en_js.c"
+   ]
+  },
+  "objects/object_ob/gMoonChildOdolwasMaskDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Js/z_en_js.c"
+   ]
+  },
+  "objects/object_ob/gMoonChildGohtsMaskDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Js/z_en_js.c"
+   ]
+  },
+  "objects/object_ob/gMoonChildGyorgsMaskDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Js/z_en_js.c"
+   ]
+  },
+  "objects/object_ob/gMoonChildTwinmoldsMaskDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Js/z_en_js.c"
+   ]
+  }
+ },
+ "objects/object_jso/gGaroMasterSkel": {
+  "objects/object_jso/gGaroMasterEyesDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Jso2/z_en_jso2.c"
+   ]
+  }
+ },
+ "objects/object_knight/gKnightSkel": {
+  "objects/object_knight/gKnightWideNeckDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Knight/z_en_knight.c"
+   ]
+  },
+  "objects/object_knight/gKnightWideJawDL": {
+   "limbs": [
+    17
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Knight/z_en_knight.c"
+   ]
+  },
+  "objects/object_knight/gKnightWideHeadDL": {
+   "limbs": [
+    18
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Knight/z_en_knight.c"
+   ]
+  }
+ },
+ "objects/object_osn/gHappyMaskSalesmanSkel": {
+  "objects/object_osn/gHappyMaskSalesmanMajorasMaskDL": {
+   "limbs": [
+    5
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Osn/z_en_osn.c"
+   ]
+  }
+ },
+ "objects/object_ot/object_ot_Skel_004800": {
+  "objects/object_ot/object_ot_DL_0004A0": {
+   "limbs": [
+    3
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ot/z_en_ot.c"
+   ]
+  }
+ },
+ "objects/object_mm/object_mm_Skel_0096E8": {
+  "objects/object_mm/object_mm_DL_008348": {
+   "limbs": [
+    10
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Pm/z_en_pm.c"
+   ]
+  }
+ },
+ "objects/object_po/gPoeSkel": {
+  "objects/object_po/gPoeBurnDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Poh/z_en_poh.c"
+   ]
+  }
+ },
+ "objects/object_po_composer/gPoeComposerSkel": {
+  "objects/object_po_composer/gPoeComposerFlatHeadDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Composer/z_en_po_composer.c"
+   ]
+  }
+ },
+ "objects/object_po_sisters/gPoeSistersSkel": {
+  "objects/object_po_sisters/gPoeSistersMegBodyDL": {
+   "limbs": [
+    8
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersJoelleBodyDL": {
+   "limbs": [
+    8
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersBethBodyDL": {
+   "limbs": [
+    8
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersAmyBodyDL": {
+   "limbs": [
+    8
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersMegFaceDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersJoelleFaceDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersBethFaceDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersAmyFaceDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  },
+  "objects/object_po_sisters/gPoeSistersBurnBodyDL": {
+   "limbs": [
+    8
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+   ]
+  }
+ },
+ "objects/object_dog/gDogSkel": {
+  "objects/object_dog/gDogSelectionArrowEmptyDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Racedog/z_en_racedog.c"
+   ]
+  },
+  "objects/object_dog/gDogSelectionArrowDL": {
+   "limbs": [
+    11
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Racedog/z_en_racedog.c"
+   ]
+  }
+ },
+ "objects/object_rat/gRealBombchuSkel": {
+  "objects/gameplay_keep/gEffSparkDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Rat/z_en_rat.c"
+   ]
+  },
+  "objects/gameplay_keep/gBombCapDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Rat/z_en_rat.c"
+   ]
+  },
+  "objects/gameplay_keep/gBombBodyDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Rat/z_en_rat.c"
+   ]
+  }
+ },
+ "objects/object_shn/gBurlyGuySkel": {
+  "objects/object_shn/gSwampGuideHeadDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Shn/z_en_shn.c"
+   ]
+  },
+  "objects/object_shn/gTownShootingGalleryManHeadDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Syateki_Man/z_en_syateki_man.c"
+   ]
+  }
+ },
+ "objects/object_snowman/gEenoSkel": {
+  "objects/object_snowman/gEenoSmallSnowballDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Snowman/z_en_snowman.c"
+   ]
+  },
+  "objects/object_snowman/gEenoLargeSnowballDL": {
+   "limbs": [
+    9
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Snowman/z_en_snowman.c"
+   ]
+  }
+ },
+ "objects/object_rsn/gBombShopkeeperSkel": {
+  "objects/object_rsn/gBombShopkeeperBombDL": {
+   "limbs": [
+    10
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Sob1/z_en_sob1.c"
+   ]
+  }
+ },
+ "objects/object_ssh/object_ssh_Skel_006470": {
+  "objects/object_ssh/object_ssh_DL_005850": {
+   "limbs": [
+    3
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Ssh/z_en_ssh.c"
+   ]
+  },
+  "objects/object_ssh/object_ssh_DL_005210": {
+   "limbs": [
+    4
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Ssh/z_en_ssh.c"
+   ]
+  },
+  "objects/object_ssh/object_ssh_DL_005F78": {
+   "limbs": [
+    7
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Ssh/z_en_ssh.c"
+   ]
+  },
+  "objects/object_ssh/object_ssh_DL_0000D8": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Ssh/z_en_ssh.c"
+   ]
+  }
+ },
+ "objects/object_ahg/gAhgSkel": {
+  "overlays/ovl_En_Sth/gEnSthHeadDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth/z_en_sth.c"
+   ]
+  },
+  "overlays/ovl_En_Sth/gEnSthExtraHairDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth/z_en_sth.c"
+   ]
+  },
+  "objects/object_mask_truth/object_mask_truth_DL_0001A0": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth/z_en_sth.c"
+   ]
+  }
+ },
+ "objects/object_sth/gSthSkel": {
+  "overlays/ovl_En_Sth/gEnSthHeadDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth/z_en_sth.c"
+   ]
+  },
+  "overlays/ovl_En_Sth/gEnSthExtraHairDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth/z_en_sth.c"
+   ]
+  },
+  "objects/object_mask_truth/object_mask_truth_DL_0001A0": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth/z_en_sth.c"
+   ]
+  },
+  "overlays/ovl_En_Sth2/gEnSth2HeadDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth2/z_en_sth2.c"
+   ]
+  },
+  "overlays/ovl_En_Sth2/gEnSth2HairDL": {
+   "limbs": [
+    14
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Sth2/z_en_sth2.c"
+   ]
+  }
+ },
+ "objects/object_st/object_st_Skel_005298": {
+  "objects/object_st/object_st_DL_004788": {
+   "limbs": [
+    22
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_0046F0": {
+   "limbs": [
+    7
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_004658": {
+   "limbs": [
+    13
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_0045C0": {
+   "limbs": [
+    10
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_004820": {
+   "limbs": [
+    25
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_0048B8": {
+   "limbs": [
+    19
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_004950": {
+   "limbs": [
+    16
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_0049E8": {
+   "limbs": [
+    28
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_003FB0": {
+   "limbs": [
+    4
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  },
+  "objects/object_st/object_st_DL_0043D8": {
+   "limbs": [
+    3
+   ],
+   "mode": "replace",
+   "files": [
+    "src/overlays/actors/ovl_En_Sw/z_en_sw.c"
+   ]
+  }
+ },
+ "objects/object_test3/gKafeiSkel": {
+  "objects/object_test3/gKafeiSunMaskDL": {
+   "limbs": [
+    15
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Test3/z_en_test3.c"
+   ]
+  },
+  "objects/object_mask_ki_tan/object_mask_ki_tan_DL_0004A0": {
+   "limbs": [
+    10
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Test3/z_en_test3.c"
+   ]
+  },
+  "objects/object_test3/gKafeiPendantOfMemoriesDL": {
+   "limbs": [
+    20
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Test3/z_en_test3.c"
+   ]
+  }
+ },
+ "objects/object_thiefbird/gTakkuriSkel": {
+  "objects/object_thiefbird/gTakkuriStolenBottleDL": {
+   "limbs": [
+    15
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Thiefbird/z_en_thiefbird.c"
+   ]
+  }
+ },
+ "objects/object_tk/object_tk_Skel_00B9E8": {
+  "objects/object_tk/object_tk_DL_00B530": {
+   "limbs": [
+    13
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Tk/z_en_tk.c"
+   ]
+  }
+ },
+ "objects/object_tru/gKoumeSkel": {
+  "objects/object_tru/gKoumePotionDL": {
+   "limbs": [
+    18
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Tru/z_en_tru.c"
+   ]
+  },
+  "objects/object_tru/gKoumeBottleDL": {
+   "limbs": [
+    18
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Tru/z_en_tru.c"
+   ]
+  },
+  "objects/object_tru/gKoumeChainDL": {
+   "limbs": [
+    13
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Tru_Mt/z_en_tru_mt.c"
+   ]
+  }
+ },
+ "objects/object_zog/object_zog_Skel_029170": {
+  "objects/object_zog/object_zog_DL_0280A8": {
+   "limbs": [
+    16
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_En_Zog/z_en_zog.c"
+   ]
+  }
+ },
+ "objects/object_um/gUmSkel": {
+  "objects/object_um/object_um_DL_000040": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/object_um_DL_000910": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/object_um_DL_0011E0": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/gUmBrokenMinigamePotDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/gUmMinigamePotDL": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/object_um_DL_0067C0": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/object_um_DL_004B60": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  },
+  "objects/object_um/object_um_DL_0043E0": {
+   "limbs": [
+    4
+   ],
+   "mode": "add",
+   "files": [
+    "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+   ]
+  }
+ }
+}

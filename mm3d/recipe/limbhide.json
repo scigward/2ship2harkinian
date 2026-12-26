@@ -1,0 +1,493 @@
+{
+ "objects/object_boss05/gBioDekuBabaLilyPadSkel": {
+  "8": [
+   "MB_ROOTS) || (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_UPPER_STEM) || (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_LEAF)) {",
+   "PE(&this->dyna.actor) == BIO_BABA_TYPE_NO_LEAF_LILY_PAD_WITH_HEAD) && (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_LEAF)) {",
+   "src/overlays/actors/ovl_Boss_05/z_boss_05.c"
+  ],
+  "0": [
+   "MB_ROOTS) || (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_UPPER_STEM) || (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_LEAF)) {",
+   "src/overlays/actors/ovl_Boss_05/z_boss_05.c"
+  ],
+  "1": [
+   "MB_ROOTS) || (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_UPPER_STEM) || (limbIndex == BIO_DEKU_BABA_LILY_PAD_LIMB_LEAF)) {",
+   "src/overlays/actors/ovl_Boss_05/z_boss_05.c"
+  ]
+ },
+ "objects/object_al/gMadameAromaSkel": {
+  "14": [
+   "_AROMA_LIMB_SHAWL_LEFT_LOWER: case MADAME_AROMA_LIMB_SHAWL_RIGHT_LOWER_MIDDLE: case MADAME_AROMA_LIMB_SHAWL_RIGHT_LOWER:",
+   "src/overlays/actors/ovl_Dm_Al/z_dm_al.c",
+   "_AROMA_LIMB_SHAWL_LEFT_LOWER: case MADAME_AROMA_LIMB_SHAWL_RIGHT_LOWER_MIDDLE: case MADAME_AROMA_LIMB_SHAWL_RIGHT_LOWER:",
+   "src/overlays/actors/ovl_En_Al/z_en_al.c"
+  ]
+ },
+ "objects/object_stk/gSkullKidSkel": {
+  "14": [
+   "_AND_FLUTE) || (this->handType == SK_HAND_TYPE_HOLDING_LINK_MASK) || (this->handType == SK_HAND_TYPE_HOLDING_OCARINA)) {",
+   "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+  ],
+  "11": [
+   "TE: *dList = NULL; break; case SK_HAND_TYPE_DEFAULT: if (this->alpha == 255) {",
+   "case SK_HAND_TYPE_HOLDING_OCARINA: case SK_HAND_TYPE_JUGGLING_OR_DROPPING_OCARINA: case SK_HAND_TYPE_HOLDING_FLUTE:",
+   "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+  ],
+  "16": [
+   "ULL; } break; default: break; } } else if (limbIndex == SKULL_KID_LIMB_HEAD) {",
+   "src/overlays/actors/ovl_Dm_Stk/z_dm_stk.c"
+  ]
+ },
+ "objects/object_dnt/gBusinessScrubSkel": {
+  "15": [
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "RUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG)) {",
+   "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ],
+  "20": [
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "RUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG)) {",
+   "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ],
+  "26": [
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "RUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG)) {",
+   "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG))) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ],
+  "22": [
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "RUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG)) {",
+   "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ],
+  "23": [
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "RUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG)) {",
+   "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ],
+  "14": [
+   "AKINDONUTS_ANIM_10)) && ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT))) {",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "RUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG)) {",
+   "src/overlays/actors/ovl_En_Lift_Nuts/z_en_lift_nuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "NSCOPENUTS_ANIM_10)) && ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT))) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "ESS_SCRUB_LIMB_SCALP) || (limbIndex == BUSINESS_SCRUB_LIMB_HAIR) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT)) {",
+   "NSELLNUTS_ANIM_10)) { if ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG))) {",
+   "ak; case 5: if ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ],
+  "24": [
+   "AKINDONUTS_ANIM_10)) && ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT))) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Akindonuts/z_en_akindonuts.c",
+   "NSCOPENUTS_ANIM_10)) && ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT))) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Scopenuts/z_en_scopenuts.c",
+   "NSELLNUTS_ANIM_10)) { if ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "RUB_LIMB_LEFT_HAND_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_LEFT_ARM_BAG) || (limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "UB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_LEFT_ARM_BAG))) {",
+   "ak; case 5: if ((limbIndex == BUSINESS_SCRUB_LIMB_RIGHT_HAND_HAT) || (limbIndex == BUSINESS_SCRUB_LIMB_HAT)) {",
+   "src/overlays/actors/ovl_En_Sellnuts/z_en_sellnuts.c"
+  ]
+ },
+ "objects/object_bba/gBombShopLadySkel": {
+  "7": [
+   "WN) || (BOMB_SHOP_LADY_GET_TYPE(&this->actor) == BOMB_SHOP_LADY_TYPE_SWAY)) && (limbIndex == BOMB_SHOP_LADY_LIMB_BAG)) {",
+   "src/overlays/actors/ovl_En_Baba/z_en_baba.c"
+  ]
+ },
+ "objects/object_bal/gTingleSkel": {
+  "5": [
+   "MODE_APPLY); Matrix_RotateZS(-balloonRot.z, MTXMODE_APPLY); Matrix_RotateXS(-balloonRot.x, MTXMODE_APPLY); } else {",
+   "src/overlays/actors/ovl_En_Bal/z_en_bal.c"
+  ]
+ },
+ "objects/object_bigpo/gBigPoeSkel": {
+  "6": [
+   " 0) || (limbIndex == BIG_POE_LIMB_LANTERN) || ((this->actionFunc == EnBigpo_BurnAwayDeath) && (this->idleTimer >= 2))) {",
+   "src/overlays/actors/ovl_En_Bigpo/z_en_bigpo.c"
+  ]
+ },
+ "objects/object_cs/object_cs_Skel_00F82C": {
+  "14": [
+   "{ EnBombers* this = (EnBombers*)thisx; if (limbIndex == OBJECT_CS_LIMB_0F) {",
+   "src/overlays/actors/ovl_En_Bombers/z_en_bombers.c",
+   "k_288; } if ((limbIndex == OBJECT_CS_LIMB_0F) || (limbIndex == OBJECT_CS_LIMB_13) || (limbIndex == OBJECT_CS_LIMB_14)) {",
+   "src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c",
+   "Index == OBJECT_CS_LIMB_08) { rot->z += this->unk_294; } if ((limbIndex == OBJECT_CS_LIMB_0F) && (this->unk_2E6 == 2)) {",
+   "src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c",
+   "{ EnBomjimb* this = (EnBomjimb*)thisx; if (limbIndex == OBJECT_CS_LIMB_0F) {",
+   "src/overlays/actors/ovl_En_Bomjimb/z_en_bomjimb.c",
+   "{ EnBomBowlMan* this = (EnBomBowlMan*)thisx; if (limbIndex == OBJECT_CS_LIMB_0F) {",
+   "src/overlays/actors/ovl_En_Bom_Bowl_Man/z_en_bom_bowl_man.c"
+  ],
+  "18": [
+   "bIndex == OBJECT_CS_LIMB_11) { rot->x += this->unk_28A; rot->z += this->unk_288; } if (limbIndex == OBJECT_CS_LIMB_13) {",
+   "src/overlays/actors/ovl_En_Bombers/z_en_bombers.c",
+   "k_288; } if ((limbIndex == OBJECT_CS_LIMB_0F) || (limbIndex == OBJECT_CS_LIMB_13) || (limbIndex == OBJECT_CS_LIMB_14)) {",
+   "src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c",
+   "1) { rot->x += this->unk_28A; rot->z += this->unk_288; } if ((limbIndex == OBJECT_CS_LIMB_13) && (this->unk_2E6 == 2)) {",
+   "src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c",
+   "CS_LIMB_11) { rot->x += this->unk_28A; } if ((limbIndex == OBJECT_CS_LIMB_13) && (this->unk_2F6 == ENBOMBOWLMAN_F0_2)) {",
+   "src/overlays/actors/ovl_En_Bom_Bowl_Man/z_en_bom_bowl_man.c"
+  ],
+  "19": [
+   "k_288; } if ((limbIndex == OBJECT_CS_LIMB_0F) || (limbIndex == OBJECT_CS_LIMB_13) || (limbIndex == OBJECT_CS_LIMB_14)) {",
+   "src/overlays/actors/ovl_En_Bombers2/z_en_bombers2.c",
+   "_CS_LIMB_13) && (this->unk_2E6 == 2)) { *dList = NULL; } if ((limbIndex == OBJECT_CS_LIMB_14) && (this->unk_2E6 == 0)) {",
+   "src/overlays/actors/ovl_En_Bomjima/z_en_bomjima.c",
+   "nk_2C8 != ENBOMJIMB_F_0)) { *dList = NULL; } if ((limbIndex == OBJECT_CS_LIMB_14) && (this->unk_2C8 == ENBOMJIMB_F_0)) {",
+   "src/overlays/actors/ovl_En_Bomjimb/z_en_bomjimb.c",
+   "= ENBOMBOWLMAN_F0_2)) { *dList = NULL; } if ((limbIndex == OBJECT_CS_LIMB_14) && (this->unk_2F6 == ENBOMBOWLMAN_F0_0)) {",
+   "src/overlays/actors/ovl_En_Bom_Bowl_Man/z_en_bom_bowl_man.c"
+  ]
+ },
+ "objects/object_bsb/object_bsb_Skel_00C3E0": {
+  "10": [
+   "xCtx); if (this->unk_02B0 == OBJECT_BSB_LIMB_NONE) { if (limbIndex == OBJECT_BSB_LIMB_0B) { if (this->unk_02B4 == 0) {",
+   "src/overlays/actors/ovl_En_Bsb/z_en_bsb.c"
+  ]
+ },
+ "objects/object_cow/gCowTailSkel": {
+  "4": [
+   "dex == COW_LIMB_HEAD) { rot->y += this->headTilt.y; rot->x += this->headTilt.x; } if (limbIndex == COW_LIMB_NOSE_RING) {",
+   "src/overlays/actors/ovl_En_Cow/z_en_cow.c",
+   "{ if (limbIndex == COW_LIMB_NOSE_RING) {",
+   "src/overlays/actors/ovl_En_Invadepoh_Demo/z_en_invadepoh_demo.c"
+  ]
+ },
+ "objects/object_cow/gCowSkel": {
+  "4": [
+   "dex == COW_LIMB_HEAD) { rot->y += this->headTilt.y; rot->x += this->headTilt.x; } if (limbIndex == COW_LIMB_NOSE_RING) {",
+   "src/overlays/actors/ovl_En_Cow/z_en_cow.c",
+   "{ if (limbIndex == COW_LIMB_NOSE_RING) {",
+   "src/overlays/actors/ovl_En_Invadepoh_Demo/z_en_invadepoh_demo.c"
+  ]
+ },
+ "objects/object_dai/object_dai_Skel_0130D0": {
+  "9": [
+   "mbIndex == OBJECT_DAI_LIMB_0B) { Matrix_MultVec3f(&gZeroVec3f, &this->unk_1E4); } if (limbIndex == OBJECT_DAI_LIMB_0A) {",
+   "src/overlays/actors/ovl_En_Dai/z_en_dai.c",
+   "{ EnIg* this = (EnIg*)thisx; if (limbIndex == OBJECT_DAI_LIMB_0A) {",
+   "src/overlays/actors/ovl_En_Ig/z_en_ig.c"
+  ]
+ },
+ "objects/object_death/gGomessSkel": {
+  "19": [
+   "Y); } } if (limbIndex == GOMESS_LIMB_SCYTHE_HANDLE || limbIndex == GOMESS_LIMB_SCYTHE_BLADE) { if (!this->holdsScythe) {",
+   "src/overlays/actors/ovl_En_Death/z_en_death.c"
+  ],
+  "20": [
+   "Y); } } if (limbIndex == GOMESS_LIMB_SCYTHE_HANDLE || limbIndex == GOMESS_LIMB_SCYTHE_BLADE) { if (!this->holdsScythe) {",
+   "src/overlays/actors/ovl_En_Death/z_en_death.c"
+  ]
+ },
+ "objects/gameplay_keep/gameplay_keep_Skel_02AF58": {
+  "3": [
+   "s->fairyFlags & 0x200) && ((limbIndex == FAIRY_LIMB_4) || (limbIndex == 7) || (limbIndex == 11) || (limbIndex == 14))) {",
+   "src/overlays/actors/ovl_En_Elf/z_en_elf.c"
+  ]
+ },
+ "objects/gameplay_keep/gStrayFairySkel": {
+  "8": [
+   "{ EnElforg* this = (EnElforg*)thisx; if (this->direction < 0) { if (limbIndex == STRAY_FAIRY_LIMB_LEFT_FACING_HEAD) {",
+   "src/overlays/actors/ovl_En_Elforg/z_en_elforg.c"
+  ],
+  "0": [
+   "x == STRAY_FAIRY_LIMB_LEFT_FACING_HEAD) { *dList = NULL; } } else if (limbIndex == STRAY_FAIRY_LIMB_RIGHT_FACING_HEAD) {",
+   "src/overlays/actors/ovl_En_Elforg/z_en_elforg.c"
+  ]
+ },
+ "objects/object_famos/gFamosSkel": {
+  "2": [
+   "imer < 0) { if ((limbIndex == FAMOS_LIMB_SWORD) || (limbIndex == FAMOS_LIMB_SHIELD) || (limbIndex == FAMOS_LIMB_HEAD)) {",
+   "src/overlays/actors/ovl_En_Famos/z_en_famos.c"
+  ],
+  "3": [
+   "imer < 0) { if ((limbIndex == FAMOS_LIMB_SWORD) || (limbIndex == FAMOS_LIMB_SHIELD) || (limbIndex == FAMOS_LIMB_HEAD)) {",
+   "src/overlays/actors/ovl_En_Famos/z_en_famos.c"
+  ],
+  "4": [
+   "imer < 0) { if ((limbIndex == FAMOS_LIMB_SWORD) || (limbIndex == FAMOS_LIMB_SHIELD) || (limbIndex == FAMOS_LIMB_HEAD)) {",
+   "src/overlays/actors/ovl_En_Famos/z_en_famos.c"
+  ]
+ },
+ "objects/object_fr/gFrogSkel": {
+  "6": [
+   "{ EnFg* this = (EnFg*)thisx; if ((limbIndex == FROG_LIMB_RIGHT_EYE) || (limbIndex == FROG_LIMB_LEFT_EYE)) {",
+   "src/overlays/actors/ovl_En_Fg/z_en_fg.c",
+   "OG_LIMB_LOWER_BODY) { pos->z -= 500.0f; } if ((limbIndex == FROG_LIMB_RIGHT_EYE) || (limbIndex == FROG_LIMB_LEFT_EYE)) {",
+   "src/overlays/actors/ovl_En_Minifrog/z_en_minifrog.c"
+  ],
+  "7": [
+   "{ EnFg* this = (EnFg*)thisx; if ((limbIndex == FROG_LIMB_RIGHT_EYE) || (limbIndex == FROG_LIMB_LEFT_EYE)) {",
+   "src/overlays/actors/ovl_En_Fg/z_en_fg.c",
+   "OG_LIMB_LOWER_BODY) { pos->z -= 500.0f; } if ((limbIndex == FROG_LIMB_RIGHT_EYE) || (limbIndex == FROG_LIMB_LEFT_EYE)) {",
+   "src/overlays/actors/ovl_En_Minifrog/z_en_minifrog.c"
+  ],
+  "4": [
+   " (this->actor.colChkInfo.health == 0) { if ((limbIndex == FROG_LIMB_RIGHT_IRIS) || (limbIndex == FROG_LIMB_LEFT_IRIS)) {",
+   "src/overlays/actors/ovl_En_Fg/z_en_fg.c"
+  ],
+  "8": [
+   " (this->actor.colChkInfo.health == 0) { if ((limbIndex == FROG_LIMB_RIGHT_IRIS) || (limbIndex == FROG_LIMB_LEFT_IRIS)) {",
+   "src/overlays/actors/ovl_En_Fg/z_en_fg.c"
+  ]
+ },
+ "objects/object_fb/object_fb_Skel_006190": {
+  "19": [
+   "{ EnFish2* this = (EnFish2*)thisx; if ((limbIndex == OBJECT_FB_LIMB_14) || (limbIndex == OBJECT_FB_LIMB_15)) {",
+   "src/overlays/actors/ovl_En_Fish2/z_en_fish2.c"
+  ],
+  "20": [
+   "{ EnFish2* this = (EnFish2*)thisx; if ((limbIndex == OBJECT_FB_LIMB_14) || (limbIndex == OBJECT_FB_LIMB_15)) {",
+   "src/overlays/actors/ovl_En_Fish2/z_en_fish2.c"
+  ]
+ },
+ "objects/object_fsn/gFsnSkel": {
+  "16": [
+   "); rot->z += TRUNCF_BINANG(Math_CosS(this->fidgetTableZ[fidgetIndex]) * 200.0f); } } if (limbIndex == FSN_LIMB_TOUPEE) {",
+   "src/overlays/actors/ovl_En_Fsn/z_en_fsn.c"
+  ]
+ },
+ "objects/object_ps/object_ps_Skel_007230": {
+  "0": [
+   "mbIndex == OBJECT_PS_LIMB_07) { Matrix_RotateYS(this->headRot.y, MTXMODE_APPLY); } if (limbIndex == OBJECT_PS_LIMB_01) {",
+   "src/overlays/actors/ovl_En_Gb2/z_en_gb2.c"
+  ]
+ },
+ "objects/object_geldb/gGerudoRedSkel": {
+  "15": [
+   "sx; switch (limbIndex) { case GERUDO_RED_LIMB_VEIL: case GERUDO_RED_LIMB_RIGHT_SWORD: case GERUDO_RED_LIMB_LEFT_SWORD:",
+   "src/overlays/actors/ovl_En_Ge3/z_en_ge3.c"
+  ]
+ },
+ "objects/object_skb/gStalchildSkel": {
+  "10": [
+   "_APPLY); } if (((limbIndex == STALCHILD_LIMB_HEAD) || (limbIndex == STALCHILD_LIMB_LOWER_JAW)) && (this->unk_3E8 & 2)) {",
+   "src/overlays/actors/ovl_En_Hint_Skb/z_en_hint_skb.c",
+   "_APPLY); } if (((limbIndex == STALCHILD_LIMB_HEAD) || (limbIndex == STALCHILD_LIMB_LOWER_JAW)) && (this->unk_402 & 2)) {",
+   "src/overlays/actors/ovl_En_Rail_Skb/z_en_rail_skb.c",
+   "OLY_OPA_DISP++); gDPSetEnvColor(POLY_OPA_DISP++, sins, sins, sins, 255); CLOSE_DISPS(play->state.gfxCtx); } else {",
+   "src/overlays/actors/ovl_En_Skb/z_en_skb.c"
+  ],
+  "11": [
+   "_APPLY); } if (((limbIndex == STALCHILD_LIMB_HEAD) || (limbIndex == STALCHILD_LIMB_LOWER_JAW)) && (this->unk_3E8 & 2)) {",
+   "src/overlays/actors/ovl_En_Hint_Skb/z_en_hint_skb.c",
+   "_APPLY); } if (((limbIndex == STALCHILD_LIMB_HEAD) || (limbIndex == STALCHILD_LIMB_LOWER_JAW)) && (this->unk_402 & 2)) {",
+   "src/overlays/actors/ovl_En_Rail_Skb/z_en_rail_skb.c",
+   "->state.gfxCtx); } else { *dList = NULL; } } else if ((limbIndex == STALCHILD_LIMB_LOWER_JAW) && (this->unk_3D8 & 2)) {",
+   "src/overlays/actors/ovl_En_Skb/z_en_skb.c"
+  ]
+ },
+ "objects/object_hs/gHsSkel": {
+  "10": [
+   "rot->x += this->headRot.y; rot->z += this->headRot.x; break; case HS_LIMB_HIDDEN_HAIR:",
+   "src/overlays/actors/ovl_En_Hs/z_en_hs.c"
+  ],
+  "11": [
+   "st = NULL; return false; case OBJECT_HS_LIMB_0C: if (this->actor.params == HS_TYPE_UNK1) {",
+   "src/overlays/actors/ovl_En_Hs/z_en_hs.c"
+  ],
+  "12": [
+   "return false; } break; case OBJECT_HS_LIMB_0D: if (this->actor.params == HS_TYPE_UNK1) {",
+   "src/overlays/actors/ovl_En_Hs/z_en_hs.c"
+  ]
+ },
+ "objects/object_jso/gGaroSkel": {
+  "3": [
+   "*dList = NULL; } else if (limbIndex == GARO_LIMB_LEFT_SWORD) { if (this->swordState == EN_JSO_SWORD_STATE_RIGHT_DRAWN) {",
+   "ARO_LIMB_LEFT_SWORD) || (limbIndex == GARO_LIMB_RIGHT_SWORD)) { if (this->swordState == EN_JSO_SWORD_STATE_NONE_DRAWN) {",
+   "src/overlays/actors/ovl_En_Jso/z_en_jso.c"
+  ],
+  "5": [
+   "ARO_LIMB_LEFT_SWORD) || (limbIndex == GARO_LIMB_RIGHT_SWORD)) { if (this->swordState == EN_JSO_SWORD_STATE_NONE_DRAWN) {",
+   "List = NULL; } } else if ((limbIndex == GARO_LIMB_RIGHT_SWORD) && (this->swordState == EN_JSO_SWORD_STATE_LEFT_DRAWN)) {",
+   "src/overlays/actors/ovl_En_Jso/z_en_jso.c"
+  ]
+ },
+ "objects/object_jso/gGaroMasterSkel": {
+  "5": [
+   "WORD) && (this->action != EN_JSO2_ACTION_BLOW_UP)) { *dList = NULL; } if (limbIndex == GARO_MASTER_LIMB_RIGHT_SWORD) {",
+   "src/overlays/actors/ovl_En_Jso2/z_en_jso2.c"
+  ]
+ },
+ "objects/object_kz/gFighterPirateSkel": {
+  "4": [
+   "{ EnKaizoku* this = (EnKaizoku*)thisx; OPEN_DISPS(play->state.gfxCtx); if (limbIndex == KAIZOKU_LIMB_VEIL) {",
+   "src/overlays/actors/ovl_En_Kaizoku/z_en_kaizoku.c"
+  ]
+ },
+ "objects/object_kbt/object_kbt_Skel_00DEE8": {
+  "13": [
+   "{ EnKbt* this = (EnKbt*)thisx; if (!(this->unk_27C & 1) && (limbIndex == OBJECT_KBT_LIMB_0E)) {",
+   "src/overlays/actors/ovl_En_Kbt/z_en_kbt.c"
+  ]
+ },
+ "objects/object_kgy/object_kgy_Skel_00F910": {
+  "16": [
+   "{ EnKgy* this = (EnKgy*)thisx; if (!(this->unk_29C & 1)) { if (limbIndex == OBJECT_KGY_LIMB_11) {",
+   "src/overlays/actors/ovl_En_Kgy/z_en_kgy.c"
+  ],
+  "15": [
+   "->unk_29C & 1)) { if (limbIndex == OBJECT_KGY_LIMB_11) { *dList = NULL; } } else if (limbIndex == OBJECT_KGY_LIMB_10) {",
+   "src/overlays/actors/ovl_En_Kgy/z_en_kgy.c"
+  ]
+ },
+ "objects/object_knight/gIgosSkel": {
+  "17": [
+   "his->rightLegLowerRotation; } if (((limbIndex == IGOS_LIMB_JAW) || (limbIndex == IGOS_LIMB_HEAD)) && this->isHeadless) {",
+   "src/overlays/actors/ovl_En_Knight/z_en_knight.c"
+  ],
+  "18": [
+   "his->rightLegLowerRotation; } if (((limbIndex == IGOS_LIMB_JAW) || (limbIndex == IGOS_LIMB_HEAD)) && this->isHeadless) {",
+   "src/overlays/actors/ovl_En_Knight/z_en_knight.c"
+  ]
+ },
+ "objects/object_mnk/gMonkeyTiedUpPoleSkel": {
+  "0": [
+   "{ if (limbIndex == OBJECT_MNK_1_LIMB_01) {",
+   "src/overlays/actors/ovl_En_Mnk/z_en_mnk.c"
+  ]
+ },
+ "objects/object_mnk/gMonkeyHangingRopeSkel": {
+  "0": [
+   "if ((limbIndex == OBJECT_MNK_3_LIMB_01) || (limbIndex == OBJECT_MNK_3_LIMB_02) || (limbIndex == OBJECT_MNK_3_LIMB_03)) {",
+   "src/overlays/actors/ovl_En_Mnk/z_en_mnk.c"
+  ],
+  "1": [
+   "if ((limbIndex == OBJECT_MNK_3_LIMB_01) || (limbIndex == OBJECT_MNK_3_LIMB_02) || (limbIndex == OBJECT_MNK_3_LIMB_03)) {",
+   "src/overlays/actors/ovl_En_Mnk/z_en_mnk.c"
+  ],
+  "2": [
+   "if ((limbIndex == OBJECT_MNK_3_LIMB_01) || (limbIndex == OBJECT_MNK_3_LIMB_02) || (limbIndex == OBJECT_MNK_3_LIMB_03)) {",
+   "src/overlays/actors/ovl_En_Mnk/z_en_mnk.c"
+  ]
+ },
+ "objects/object_osn/gHappyMaskSalesmanSkel": {
+  "9": [
+   "OSN_ANIM_ORGAN_PLAY) || (this->animIndex == OSN_ANIM_ORGAN_TALK)) && (limbIndex == HAPPY_MASK_SALESMAN_LIMB_BACKPACK)) {",
+   "src/overlays/actors/ovl_En_Osn/z_en_osn.c"
+  ]
+ },
+ "objects/object_po/gPoeSkel": {
+  "17": [
+   "is->unk_197 == 0) || (limbIndex == POE_LIMB_LANTERN) || ((this->actionFunc == func_80B2D300) && (this->unk_18E >= 2))) {",
+   "src/overlays/actors/ovl_En_Poh/z_en_poh.c"
+  ]
+ },
+ "objects/object_po_composer/gPoeComposerSkel": {
+  "8": [
+   " EnPoComposer* this = (EnPoComposer*)thisx; if ((this->lightColor.a == 0) || (limbIndex == POE_COMPOSER_LIMB_LANTERN)) {",
+   "src/overlays/actors/ovl_En_Po_Composer/z_en_po_composer.c"
+  ]
+ },
+ "objects/object_po_sisters/gPoeSistersSkel": {
+  "7": [
+   "| (limbIndex == POE_SISTERS_LIMB_TORCH) || ((this->actionFunc == EnPoSisters_DeathStage1) && (this->deathTimer >= 8))) {",
+   "src/overlays/actors/ovl_En_Po_Sisters/z_en_po_sisters.c"
+  ]
+ },
+ "objects/object_rat/gRealBombchuSkel": {
+  "4": [
+   " if (limbIndex == REAL_BOMBCHU_LIMB_BODY) { pos->y -= this->revivePosY; } if (limbIndex == REAL_BOMBCHU_LIMB_TAIL_END) {",
+   "src/overlays/actors/ovl_En_Rat/z_en_rat.c"
+  ]
+ },
+ "objects/object_tab/gBartenSkel": {
+  "17": [
+   "B_HEAD) { func_80BE0A98(this, play); } if ((this->animIndex == ENTAB_ANIM_1) && (limbIndex == BARTEN_LIMB_LEFT_BROOM)) {",
+   "src/overlays/actors/ovl_En_Tab/z_en_tab.c"
+  ]
+ },
+ "objects/object_thiefbird/gTakkuriSkel": {
+  "9": [
+   "ird*)thisx; if ((limbIndex == TAKKURI_LIMB_RIGHT_EAR) || (limbIndex == TAKKURI_LIMB_LEFT_EAR)) { this->unk_3E4 = *dList;",
+   "src/overlays/actors/ovl_En_Thiefbird/z_en_thiefbird.c"
+  ],
+  "10": [
+   "ird*)thisx; if ((limbIndex == TAKKURI_LIMB_RIGHT_EAR) || (limbIndex == TAKKURI_LIMB_LEFT_EAR)) { this->unk_3E4 = *dList;",
+   "src/overlays/actors/ovl_En_Thiefbird/z_en_thiefbird.c"
+  ],
+  "15": [
+   " == TAKKURI_LIMB_LEFT_EAR)) { this->unk_3E4 = *dList; *dList = NULL; } else if (limbIndex == TAKKURI_LIMB_STOLEN_ITEM) {",
+   "src/overlays/actors/ovl_En_Thiefbird/z_en_thiefbird.c"
+  ]
+ },
+ "objects/object_trt/gKotakeSkel": {
+  "13": [
+   ".2f; this->items[i]->actor.scale.y = 0.2f; this->items[i]->actor.scale.z = 0.2f; } if (limbIndex == KOTAKE_LIMB_BROOM) {",
+   "src/overlays/actors/ovl_En_Trt/z_en_trt.c"
+  ]
+ },
+ "objects/object_tru/gKoumeSkel": {
+  "13": [
+   "ot); Matrix_MultVec3f(&D_80A8B3FC, &this->unk_1F8); } if (!(this->unk_34E & 0x200) && (limbIndex == KOUME_LIMB_BROOM)) {",
+   "src/overlays/actors/ovl_En_Tru/z_en_tru.c"
+  ]
+ },
+ "objects/object_vm/gBeamosSkel": {
+  "9": [
+   "->unk_216; rot->y += this->unk_218; } else if ((limbIndex == BEAMOS_LIMB_BODY) && (this->actionFunc == func_808CCCF0)) {",
+   "src/overlays/actors/ovl_En_Vm/z_en_vm.c"
+  ]
+ },
+ "objects/object_um/gUmSkel": {
+  "6": [
+   "this->unk_2F8.z; } } else if ((limbIndex == UM_LIMB_WAGON_CART_COVER) && (this->flags & OBJ_UM_FLAG_PLAYING_MINIGAME)) {",
+   "src/overlays/actors/ovl_Obj_Um/z_obj_um.c"
+  ]
+ }
+}

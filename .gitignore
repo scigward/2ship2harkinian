@@ -74,3 +74,5 @@ _packages/
 
 build/
 .cache
+mm3d/python/
+mm3d/tools/__pycache__/

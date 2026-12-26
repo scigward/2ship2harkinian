@@ -1,0 +1,545 @@
+{
+ "objects/object_dy_obj/gGreatFairySkel": [
+  "gGreatFairyParticleDL",
+  "gGreatFairyParticleSetupDL"
+ ],
+ "objects/object_boss01/gOdolwaSkel": [
+  "gOdolwaBugBrightLegMaterialDL",
+  "gOdolwaBugDullLegMaterialDL",
+  "gOdolwaEyeDL",
+  "gOdolwaFallingBlockDL",
+  "gOdolwaShadowMaterialDL",
+  "gOdolwaShadowModelDL",
+  "gOdolwaSwordTrailDL"
+ ],
+ "objects/object_boss01/gOdolwaBugSkel": [
+  "gOdolwaBugBrightLegMaterialDL",
+  "gOdolwaBugDullLegMaterialDL",
+  "gOdolwaEyeDL",
+  "gOdolwaFallingBlockDL",
+  "gOdolwaShadowMaterialDL",
+  "gOdolwaShadowModelDL",
+  "gOdolwaSwordTrailDL"
+ ],
+ "objects/object_boss02/gTwinmoldHeadSkel": [
+  "gTwinmoldDustMaterialDL",
+  "gTwinmoldDustModelDL"
+ ],
+ "objects/object_boss03/gGyorgSkel": [
+  "gGyorgBubbleMaterialDL",
+  "gGyorgBubbleModelDL"
+ ],
+ "objects/object_boss04/gWartSkel": [
+  "gWartShadowMaterialDL",
+  "gWartShadowModelDL"
+ ],
+ "objects/object_boss07/gMajorasMaskSkel": [
+  "gBossMaskGohtDL",
+  "gBossMaskGyorgDL",
+  "gBossMaskOdolwaDL",
+  "gBossMaskTwinmoldDL",
+  "gMajorasMaskBeamDL",
+  "gMajorasMaskFireDL",
+  "gMajorasMaskTentacleMaterialDL",
+  "gMajorasMaskTentacleModelDL",
+  "gMajorasMaskWhipShadowMaterialDL",
+  "gMajorasWrathDeathLightModelDL",
+  "gMajorasWrathShadowMaterialDL",
+  "gMajorasWrathShadowModelDL",
+  "gMajorasWrathSpinningTopDL",
+  "gMajorasWrathWhipMaterialDL",
+  "gMajorasWrathWhipModelDL"
+ ],
+ "objects/object_boss07/gMajorasIncarnationSkel": [
+  "gBossMaskGohtDL",
+  "gBossMaskGyorgDL",
+  "gBossMaskOdolwaDL",
+  "gBossMaskTwinmoldDL",
+  "gMajorasMaskBeamDL",
+  "gMajorasMaskFireDL",
+  "gMajorasMaskTentacleMaterialDL",
+  "gMajorasMaskTentacleModelDL",
+  "gMajorasMaskWhipShadowMaterialDL",
+  "gMajorasWrathDeathLightModelDL",
+  "gMajorasWrathShadowMaterialDL",
+  "gMajorasWrathShadowModelDL",
+  "gMajorasWrathSpinningTopDL",
+  "gMajorasWrathWhipMaterialDL",
+  "gMajorasWrathWhipModelDL"
+ ],
+ "objects/object_boss07/gMajorasWrathSkel": [
+  "gBossMaskGohtDL",
+  "gBossMaskGyorgDL",
+  "gBossMaskOdolwaDL",
+  "gBossMaskTwinmoldDL",
+  "gMajorasMaskBeamDL",
+  "gMajorasMaskFireDL",
+  "gMajorasMaskTentacleMaterialDL",
+  "gMajorasMaskTentacleModelDL",
+  "gMajorasMaskWhipShadowMaterialDL",
+  "gMajorasWrathDeathLightModelDL",
+  "gMajorasWrathShadowMaterialDL",
+  "gMajorasWrathShadowModelDL",
+  "gMajorasWrathSpinningTopDL",
+  "gMajorasWrathWhipMaterialDL",
+  "gMajorasWrathWhipModelDL"
+ ],
+ "objects/object_boss_hakugin/gGohtSkel": [
+  "gGohtLightOrbMaterialDL",
+  "gGohtLightOrbModelDL",
+  "gGohtLightningMaterialDL",
+  "gGohtLightningModelDL",
+  "gGohtRockMaterialDL",
+  "gGohtRockModelDL",
+  "gGohtStalactiteMaterialDL",
+  "gGohtStalactiteModelDL"
+ ],
+ "objects/object_moonend/gMoonendKFSkel_B5A0": [
+  "object_moonend_DL_010C40"
+ ],
+ "objects/object_syoten/gSyotenKFSkel_1328": [
+  "object_syoten_DL_002880",
+  "object_syoten_DL_002A20"
+ ],
+ "objects/object_dmask/object_dmask_Skel_010B0": [
+  "object_dmask_DL_001E70"
+ ],
+ "objects/object_dmask/object_dmask_Skel_042B0": [
+  "object_dmask_DL_001E70"
+ ],
+ "objects/object_dmask/object_dmask_Skel_001D0": [
+  "object_dmask_DL_001E70"
+ ],
+ "objects/object_dmask/object_dmask_Skel_013D0": [
+  "object_dmask_DL_001E70"
+ ],
+ "objects/object_kamejima/gTurtleSkel": [
+  "gTurtleAsleepDL"
+ ],
+ "objects/object_stk/gSkullKidSkel": [
+  "gSkullKidFluteDL",
+  "gSkullKidFluteHoldingLeftHandDL",
+  "gSkullKidLaughingEyesDL",
+  "gSkullKidLaughingHeadDL",
+  "gSkullKidLinkMask2DL",
+  "gSkullKidLinkMask3DL",
+  "gSkullKidMajorasMask1DL",
+  "gSkullKidMajorasMask2DL",
+  "gSkullKidMajorasMaskEyesDL",
+  "gSkullKidMaskHoldingRightHandDL",
+  "gSkullKidNormalEyesDL",
+  "gSkullKidNormalHeadDL",
+  "gSkullKidOcarinaHoldingRightHandDL",
+  "gSkullKidOcarinaOfTimeDL",
+  "gSkullKidOpenLeftHandDL",
+  "gSkullKidTwoFingersExtendedLeftHandDL",
+  "gSkullKidUntexturedLeftHandDL",
+  "gSkullKidUntexturedRightHandDL"
+ ],
+ "objects/object_zl4/gZl4Skel": [
+  "gDmZl4OcarinaDL"
+ ],
+ "objects/object_warp1/gWarpCrystalSkel": [
+  "gWarpBossWarpActivationBeamDL",
+  "gWarpBossWarpGlowDL",
+  "gWarpBossWarpLightShaftsDL",
+  "gWarpBossWarpPlatformDL",
+  "gWarpPortalDL"
+ ],
+ "objects/object_an1/gAnju1Skel": [
+  "gAnju1ChopsticksDL",
+  "gAnju1FoodTrayDL"
+ ],
+ "objects/gameplay_keep/gameplay_keep_Skel_014560": [
+  "gEffSparklesDL",
+  "gameplay_keep_DL_058BA0",
+  "gameplay_keep_DL_06F380",
+  "gameplay_keep_DL_06F9F0",
+  "gameplay_keep_DL_06FAE0"
+ ],
+ "objects/object_az/gBeaverOlderBrotherSkel": [
+  "gBeaverYoungerBrotherTailSplashDL",
+  "gBeaverYoungerBrotherTailVortexDL"
+ ],
+ "objects/object_az/gBeaverYoungerBrotherSkel": [
+  "gBeaverYoungerBrotherTailSplashDL",
+  "gBeaverYoungerBrotherTailVortexDL"
+ ],
+ "objects/object_bigpo/gBigPoeSkel": [
+  "gBigPoeCrispyBodyDL",
+  "gBigPoeLanternFallingDL",
+  "gBigPoeLanternMainDL",
+  "gBigPoeLanternPurpleTopDL",
+  "gBigPoeSoulDL"
+ ],
+ "objects/object_bigslime/gGekkoSkel": [
+  "gBigslimeBubbleDL",
+  "gBigslimeFrozenMaterialDL",
+  "gBigslimeIceShardDL",
+  "gBigslimeIceShardVtxDL",
+  "gBigslimeModelDL",
+  "gBigslimeNormalMaterialDL",
+  "gBigslimeShockwaveDL",
+  "gMinislimeFrozenDL",
+  "gMinislimeNormalDL"
+ ],
+ "objects/object_box/gBoxChestSkel": [
+  "gBoxChestBaseDL",
+  "gBoxChestBaseGildedDL",
+  "gBoxChestBaseOrnateDL",
+  "gBoxChestLidDL",
+  "gBoxChestLidGildedDL",
+  "gBoxChestLidOrnateDL"
+ ],
+ "objects/object_dai/object_dai_Skel_0130D0": [
+  "object_dai_DL_000230",
+  "object_dai_DL_0002E8",
+  "object_dai_DL_008710",
+  "object_dai_DL_0087B8",
+  "object_dai_DL_0089D8",
+  "object_dai_DL_008B00",
+  "object_dai_DL_00C538"
+ ],
+ "objects/object_daiku/object_daiku_Skel_00A850": [
+  "object_daiku_DL_008EC8",
+  "object_daiku_DL_009638",
+  "object_daiku_DL_00A390"
+ ],
+ "objects/object_death/gGomessSkel": [
+  "gGomessBatMaterialDL",
+  "gGomessBatsGuardingCoreDL",
+  "gGomessCoreDL",
+  "gGomessScytheBladeDL",
+  "gGomessScytheHandleDL"
+ ],
+ "objects/object_dekubaba/gDekuBabaSkel": [
+  "gDekuBabaBaseLeavesDL",
+  "gDekuBabaStemBaseDL",
+  "gDekuBabaStemTopDL",
+  "gDekuBabaStickDropDL"
+ ],
+ "objects/object_dekunuts/gDekuScrubSkel": [
+  "gDekuScrubFlowerDL",
+  "gDekuScrubFlowerFragmentDL"
+ ],
+ "objects/object_dns/gKingsChamberDekuGuardSkel": [
+  "gKingsChamberDekuGuardDekuFlowerDL"
+ ],
+ "objects/gameplay_keep/gDoorSkel": [
+  "gDoorLeftDL",
+  "gDoorRightDL",
+  "gameplay_keep_DL_0221B8"
+ ],
+ "objects/object_eg/gEyegoreSkel": [
+  "gEyegoreEffectImpactDL",
+  "gEyegoreEffectLargeBodyPieceDL",
+  "gEyegoreEffectSmallBodyPieceDL",
+  "gEyegoreEffectSolidDebrisDL",
+  "gEyegoreLaserDL"
+ ],
+ "objects/object_fr/gFrogSkel": [
+  "gFrogDustMaterialDL",
+  "gFrogDustModelDL"
+ ],
+ "objects/object_firefly/gFireKeeseSkel": [
+  "gKeeseRedEyesDL"
+ ],
+ "objects/object_fish/gFishingLoachSkel": [
+  "gFishingAquariumBottomDL",
+  "gFishingAquariumContainerDL",
+  "gFishingBubbleMaterialDL",
+  "gFishingBubbleModelDL",
+  "gFishingDustSplashMaterialDL",
+  "gFishingDustSplashModelDL",
+  "gFishingGroupFishMaterialDL",
+  "gFishingGroupFishModelDL",
+  "gFishingLilyPadMaterialDL",
+  "gFishingLilyPadModelDL",
+  "gFishingLineModelDL",
+  "gFishingLureFloatDL",
+  "gFishingLureHookDL",
+  "gFishingOwnerHairDL",
+  "gFishingOwnerHatDL",
+  "gFishingRainDropModelDL",
+  "gFishingRainSplashMaterialDL",
+  "gFishingRainSplashModelDL",
+  "gFishingReedMaterialDL",
+  "gFishingReedModelDL",
+  "gFishingRippleMaterialDL",
+  "gFishingRippleModelDL",
+  "gFishingRockMaterialDL",
+  "gFishingRockModelDL",
+  "gFishingRodSegmentDL",
+  "gFishingRodSetupDL",
+  "gFishingSinkingLureSegmentMaterialDL",
+  "gFishingSinkingLureSegmentModelDL",
+  "gFishingStreamSplashDL",
+  "gFishingWaterDustMaterialDL",
+  "gFishingWaterDustModelDL",
+  "gFishingWoodPostMaterialDL",
+  "gFishingWoodPostModelDL"
+ ],
+ "objects/object_fish/gFishingBassSkel": [
+  "gFishingAquariumBottomDL",
+  "gFishingAquariumContainerDL",
+  "gFishingBubbleMaterialDL",
+  "gFishingBubbleModelDL",
+  "gFishingDustSplashMaterialDL",
+  "gFishingDustSplashModelDL",
+  "gFishingGroupFishMaterialDL",
+  "gFishingGroupFishModelDL",
+  "gFishingLilyPadMaterialDL",
+  "gFishingLilyPadModelDL",
+  "gFishingLineModelDL",
+  "gFishingLureFloatDL",
+  "gFishingLureHookDL",
+  "gFishingOwnerHairDL",
+  "gFishingOwnerHatDL",
+  "gFishingRainDropModelDL",
+  "gFishingRainSplashMaterialDL",
+  "gFishingRainSplashModelDL",
+  "gFishingReedMaterialDL",
+  "gFishingReedModelDL",
+  "gFishingRippleMaterialDL",
+  "gFishingRippleModelDL",
+  "gFishingRockMaterialDL",
+  "gFishingRockModelDL",
+  "gFishingRodSegmentDL",
+  "gFishingRodSetupDL",
+  "gFishingSinkingLureSegmentMaterialDL",
+  "gFishingSinkingLureSegmentModelDL",
+  "gFishingStreamSplashDL",
+  "gFishingWaterDustMaterialDL",
+  "gFishingWaterDustModelDL",
+  "gFishingWoodPostMaterialDL",
+  "gFishingWoodPostModelDL"
+ ],
+ "objects/object_fish/gFishingOwnerSkel": [
+  "gFishingAquariumBottomDL",
+  "gFishingAquariumContainerDL",
+  "gFishingBubbleMaterialDL",
+  "gFishingBubbleModelDL",
+  "gFishingDustSplashMaterialDL",
+  "gFishingDustSplashModelDL",
+  "gFishingGroupFishMaterialDL",
+  "gFishingGroupFishModelDL",
+  "gFishingLilyPadMaterialDL",
+  "gFishingLilyPadModelDL",
+  "gFishingLineModelDL",
+  "gFishingLureFloatDL",
+  "gFishingLureHookDL",
+  "gFishingOwnerHairDL",
+  "gFishingOwnerHatDL",
+  "gFishingRainDropModelDL",
+  "gFishingRainSplashMaterialDL",
+  "gFishingRainSplashModelDL",
+  "gFishingReedMaterialDL",
+  "gFishingReedModelDL",
+  "gFishingRippleMaterialDL",
+  "gFishingRippleModelDL",
+  "gFishingRockMaterialDL",
+  "gFishingRockModelDL",
+  "gFishingRodSegmentDL",
+  "gFishingRodSetupDL",
+  "gFishingSinkingLureSegmentMaterialDL",
+  "gFishingSinkingLureSegmentModelDL",
+  "gFishingStreamSplashDL",
+  "gFishingWaterDustMaterialDL",
+  "gFishingWaterDustModelDL",
+  "gFishingWoodPostMaterialDL",
+  "gFishingWoodPostModelDL"
+ ],
+ "objects/object_wallmaster/gWallmasterSkel": [
+  "gWallmasterLittleFingerDL"
+ ],
+ "objects/object_fsn/gFsnSkel": [
+  "gFsnGlassesFrameDL",
+  "gFsnGlassesLensesDL"
+ ],
+ "objects/object_mu/gHoneyAndDarlingSkel": [
+  "gHoneyAndDarlingHeartMaterialDL",
+  "gHoneyAndDarlingHeartModelDL"
+ ],
+ "objects/object_oF1d_map/gGoronSkel": [
+  "gGoronDonGeroMaskDL",
+  "gGoronDustMaterialDL",
+  "gGoronDustModelDL",
+  "gGoronRolledUpDL",
+  "gGoronSnowballDL",
+  "gGoronSteamMaterialDL",
+  "gGoronSteamModelDL"
+ ],
+ "objects/object_giant/gGiantSkel": [
+  "gGiantBeardDL"
+ ],
+ "objects/object_gk/object_gk_Skel_0079C0": [
+  "object_gk_DL_006680",
+  "object_gk_DL_006688"
+ ],
+ "objects/object_in2/object_in2_Skel_0078B0": [
+  "object_in2_DL_007528"
+ ],
+ "objects/object_dnk/gDekuPalaceGuardSkel": [
+  "gDekuPalaceGuardFlowerDL"
+ ],
+ "objects/object_harfgibud/gPamelasFatherGibdoSkel": [
+  "gPamelasFatherGibdoEyebrowsDL"
+ ],
+ "objects/object_harfgibud/gPamelasFatherHumanSkel": [
+  "gPamelasFatherHumanEyebrowsDL"
+ ],
+ "objects/object_in/object_in_Skel_014EA8": [
+  "object_in_DL_007A70",
+  "object_in_DL_007C48"
+ ],
+ "objects/object_uch/gAlienSkel": [
+  "gAlienDeathFlashDL",
+  "gAlienEyeBeamDL"
+ ],
+ "objects/object_ma1/gRomaniSkel": [
+  "gRomaniBowDL",
+  "gRomaniSleepingDL",
+  "gRomaniWoodenBoxDL"
+ ],
+ "objects/object_boj/object_boj_Skel_00C240": [
+  "gBombShopBagDL",
+  "object_boj_DL_00BA30",
+  "object_boj_DL_00BCC8"
+ ],
+ "objects/object_jso/gGaroMasterSkel": [
+  "gGaroMasterEyesDL"
+ ],
+ "objects/object_kgy/object_kgy_Skel_00F910": [
+  "object_kgy_DL_00E8F0",
+  "object_kgy_DL_00F180"
+ ],
+ "objects/object_knight/gIgosSkel": [
+  "gKnightBlureState0DL",
+  "gKnightBlureState1DL",
+  "gKnightBlureState2DL"
+ ],
+ "objects/object_knight/gKnightSkel": [
+  "gKnightBlureState0DL",
+  "gKnightBlureState1DL",
+  "gKnightBlureState2DL"
+ ],
+ "objects/object_ma2/gCremiaSkel": [
+  "gCremiaWoodenBoxDL"
+ ],
+ "objects/object_niw/gNiwSkel": [
+  "gNiwFeatherDL",
+  "gNiwFeatherMaterialDL"
+ ],
+ "objects/object_okuta/gOctorokSkel": [
+  "gOctorokProjectileDL"
+ ],
+ "objects/object_osn/gHappyMaskSalesmanSkel": [
+  "gHappyMaskSalesmanMajorasMaskDL"
+ ],
+ "objects/object_ot/object_ot_Skel_004800": [
+  "object_ot_DL_000040",
+  "object_ot_DL_000078",
+  "object_ot_DL_0004A0"
+ ],
+ "objects/object_owl/gOwlFlyingSkel": [
+  "gOwlFeatherDL"
+ ],
+ "objects/object_owl/gOwlPerchingSkel": [
+  "gOwlFeatherDL"
+ ],
+ "objects/object_mm/object_mm_Skel_0096E8": [
+  "object_mm_DL_008348",
+  "object_mm_DL_0083E0",
+  "object_mm_DL_0085C8"
+ ],
+ "objects/object_po/gPoeSkel": [
+  "gPoeBurnDL",
+  "gPoeLanternDL",
+  "gPoeSoulDL"
+ ],
+ "objects/object_po_composer/gPoeComposerSkel": [
+  "gPoeComposerLanternBaseDL",
+  "gPoeComposerLanternGlassDL",
+  "gPoeComposerLanternTopDL"
+ ],
+ "objects/object_po_sisters/gPoeSistersSkel": [
+  "gPoeSistersBurnBodyDL",
+  "gPoeSistersTorchDL"
+ ],
+ "objects/object_dog/gDogSkel": [
+  "gDogSelectionArrowDL",
+  "gDogSelectionArrowEmptyDL"
+ ],
+ "objects/object_raf/gCarnivorousLilyPadSkel": [
+  "gCarnivorousLilyPadParticleDL"
+ ],
+ "objects/object_rsn/gBombShopkeeperSkel": [
+  "gBombShopkeeperBombDL"
+ ],
+ "objects/object_ssh/object_ssh_Skel_006470": [
+  "object_ssh_DL_0000D8"
+ ],
+ "objects/object_sdn/gSoldierSkel": [
+  "gSoldierBottleContentsDL",
+  "gSoldierBottleDL"
+ ],
+ "objects/gameplay_keep/gGameplayKeepKFSkel_6EB70": [
+  "gameplay_keep_DL_06AB30"
+ ],
+ "objects/object_test3/gKafeiSkel": [
+  "gKafeiPendantOfMemoriesDL",
+  "gKafeiSunMaskDL"
+ ],
+ "objects/gameplay_keep/gGameplayKeepKFSkel_85640": [
+  "gSoaringWarpCsFeatherDL",
+  "gSoaringWarpCsWindCapsuleDL"
+ ],
+ "objects/object_thiefbird/gTakkuriSkel": [
+  "gTakkuriFeatherMaterialDL",
+  "gTakkuriFeatherModelDL"
+ ],
+ "objects/object_tk/object_tk_Skel_00B9E8": [
+  "object_tk_DL_00B530"
+ ],
+ "objects/object_tru/gKoumeSkel": [
+  "gKoumeBottleDL",
+  "gKoumeChainDL",
+  "gKoumeDustMaterialDL",
+  "gKoumeDustModelDL",
+  "gKoumePotionDL"
+ ],
+ "objects/object_vm/gBeamosSkel": [
+  "gBeamosLaserDL"
+ ],
+ "objects/object_wdhand/gDexihandSkel": [
+  "gDexihandArmSegmentDL",
+  "gDexihandBaseDL"
+ ],
+ "objects/object_wiz/gWizrobeSkel": [
+  "gWizrobePlatformLightDL"
+ ],
+ "objects/object_zog/object_zog_Skel_029170": [
+  "object_zog_DL_0280A8"
+ ],
+ "objects/object_zoraegg/gZoraBabySkel": [
+  "gZoraEggDL"
+ ],
+ "objects/object_zos/gEvanSkel": [
+  "gEvanKeyboardDL",
+  "gEvanUnknownWhiteTriangleDL"
+ ],
+ "objects/object_zo/gZoraSkel": [
+  "gZoraBubbleMaterialDL",
+  "gZoraBubbleModelDL",
+  "gZoraRippleMaterialDL",
+  "gZoraRippleModelDL",
+  "gZoraSplashMaterialDL",
+  "gZoraSplashModelDL"
+ ],
+ "objects/object_link_goron/gLinkGoronShieldingSkel": [
+  "gLinkGoronCurledDL",
+  "object_link_goron_DL_00C540",
+  "object_link_goron_DL_0127B0",
+  "object_link_goron_DL_0134D0"
+ ]
+}

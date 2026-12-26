@@ -121,6 +121,13 @@ jobs:
       with:
         name: 2ship.o2r
         path: build-windows/mm
+    - name: Python for the 3DS converter
+      run: |
+        Invoke-WebRequest https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip -OutFile python.zip
+        if ((Get-FileHash python.zip).Hash -ne "7d2650fd9d1b9d002d4a315d5f354247fd6a44f30517c7ef577b08f57a0fb6d9") { exit 1 }
+        Expand-Archive python.zip mm3d/python
+        python -m pip install --only-binary=:all: --python-version 3.13 --platform win_amd64 --target mm3d/python/site numpy==2.5.5 pillow==13.0.0 av==19.1.0
+        Set-Content mm3d/python/python313._pth "python313.zip","../tools","site"
     - name: Build 2Ship
       env:
         VCPKG_ROOT: ${{github.workspace}}/vcpkg

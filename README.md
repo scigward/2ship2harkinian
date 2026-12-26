@@ -31,7 +31,11 @@ You can verify you have dumped a supported copy of the game by using the compati
 * Run `2ship.app`.
 * When prompted, select your supported copy of the game.
 
-### 4. Play!
+### 4. Majora's Mask 3D graphics (Windows, optional)
+* When the game asks, select your own decrypted copy of Majora's Mask 3D (USA, revision 1). The game makes the 3DS graphics from it.
+* If you have a 4K texture pack for Majora's Mask 3D, select its folder in the next question.
+
+### 5. Play!
 
 Congratulations, you are now sailing with 2 Ship 2 Harkinian! Have fun!
 

@@ -1,0 +1,1512 @@
+{
+ "object_ssh_Skel_006470": {
+  "groups": [
+   [
+    4,
+    "object_ssh_DL_005210",
+    [
+     4
+    ]
+   ]
+  ],
+  "empty": [
+   "object_ssh_DL_0000D8"
+  ]
+ },
+ "object_in_Skel_014EA8": {
+  "lists": {
+   "object_in_DL_007A70": [
+    11,
+    [
+     16
+    ]
+   ],
+   "object_in_DL_007C48": [
+    14,
+    [
+     5,
+     18
+    ]
+   ]
+  },
+  "drop": [
+   4,
+   7,
+   10,
+   13,
+   14,
+   17,
+   19,
+   20,
+   21,
+   22,
+   23
+  ],
+  "tint": {
+   "0": [
+    0,
+    "PRIMITIVE",
+    [
+     250,
+     190,
+     50
+    ]
+   ],
+   "1": [
+    0,
+    "PRIMITIVE",
+    [
+     250,
+     190,
+     50
+    ]
+   ],
+   "2": [
+    0,
+    "PRIMITIVE",
+    [
+     150,
+     120,
+     185
+    ]
+   ],
+   "3": [
+    0,
+    "PRIMITIVE",
+    [
+     150,
+     120,
+     185
+    ]
+   ]
+  },
+  "clips": {
+   "object_in_Anim_001BE0": "zelda2_in:anim/in2_kuyasii.csab"
+  },
+  "ban": [
+   "object_in_Anim_0187C8",
+   "object_in_Anim_019EB4",
+   "object_in_Anim_01A140",
+   "object_in_Anim_01B3C4",
+   "object_in_Anim_01B904",
+   "object_in_Anim_01C0B0"
+  ]
+ },
+ "gMajorasWrathSkel": {
+  "lists": {},
+  "drop": [
+   5
+  ],
+  "clips": {
+   "gMajorasWrathGrabAnim": "zelda2_boss07:anim/last_link1.csab"
+  }
+ },
+ "gAlienSkel": {
+  "ban": [
+   "gAlienHoldingCowAnim"
+  ]
+ },
+ "object_toryo_Skel_007150": {
+  "clips": {
+   "object_toryo_Anim_000E50": "zelda2_toryo:anim/dk1_matsu.csab",
+   "object_daiku_Anim_002FA0": "zelda2_toryo:anim/dk1_matsu.csab"
+  },
+  "refit": true
+ },
+ "gPoeSistersSkel": {
+  "place": "mesh",
+  "clips": {
+   "gPoeSistersAppearDisappearAnim": "zelda2_po_sisters:anim/pob_start.csab",
+   "gPoeSistersAttackAnim": "zelda2_po_sisters:anim/pob_atack.csab",
+   "gPoeSistersDamagedAnim": "zelda2_po_sisters:anim/pob_damage.csab",
+   "gPoeSistersFleeAnim": "zelda2_po_sisters:anim/pob_escape.csab",
+   "gPoeSistersFloatAnim": "zelda2_po_sisters:anim/pob_fly.csab",
+   "gPoeSistersMegCryAnim": "zelda2_po_sisters:anim/pob_cry.csab",
+   "gPoeSistersSwayAnim": "zelda2_po_sisters:anim/pob_wait.csab"
+  },
+  "groups": [
+   [
+    10,
+    "",
+    [
+     0
+    ]
+   ],
+   [
+    8,
+    "gPoeSistersMegBodyDL",
+    [
+     6,
+     11
+    ]
+   ],
+   [
+    8,
+    "gPoeSistersJoelleBodyDL",
+    [
+     8
+    ]
+   ],
+   [
+    8,
+    "gPoeSistersBethBodyDL",
+    [
+     9
+    ]
+   ],
+   [
+    8,
+    "gPoeSistersAmyBodyDL",
+    [
+     10
+    ]
+   ],
+   [
+    9,
+    "gPoeSistersMegFaceDL",
+    [
+     4,
+     7
+    ]
+   ],
+   [
+    9,
+    "gPoeSistersJoelleFaceDL",
+    [
+     1
+    ]
+   ],
+   [
+    9,
+    "gPoeSistersBethFaceDL",
+    [
+     2
+    ]
+   ],
+   [
+    9,
+    "gPoeSistersAmyFaceDL",
+    [
+     3
+    ]
+   ]
+  ],
+  "lists": {
+   "gPoeSistersTorchDL": [
+    7,
+    [
+     5
+    ]
+   ]
+  },
+  "refit": true,
+  "bones": {
+   "1": 2,
+   "2": 3,
+   "3": 4,
+   "4": 5,
+   "5": 6,
+   "6": 6,
+   "7": 6,
+   "8": 1,
+   "9": 1,
+   "10": 8
+  }
+ },
+ "gAhgSkel": {
+  "groups": [
+   [
+    14,
+    "overlays/ovl_En_Sth/gEnSthHeadDL",
+    [
+     4
+    ]
+   ]
+  ],
+  "drop": [
+   3
+  ],
+  "tint": {
+   "0": [
+    8,
+    "ENVIRONMENT",
+    null
+   ],
+   "1": [
+    9,
+    "ENVIRONMENT",
+    null
+   ]
+  }
+ },
+ "gSthSkel": {
+  "groups": [
+   [
+    14,
+    "overlays/ovl_En_Sth/gEnSthHeadDL",
+    [
+     11
+    ]
+   ]
+  ],
+  "drop": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10
+  ],
+  "tint": {
+   "0": [
+    8,
+    "ENVIRONMENT",
+    null
+   ],
+   "1": [
+    9,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "lists": {
+   "overlays/ovl_En_Sth/gEnSthExtraHairDL": [
+    14,
+    []
+   ]
+  }
+ },
+ "object_boj_Skel_00C240": {
+  "tint": {
+   "0": [
+    8,
+    "ENVIRONMENT",
+    null
+   ],
+   "1": [
+    9,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "groups": [
+   [
+    14,
+    "",
+    [
+     5,
+     6
+    ]
+   ],
+   [
+    14,
+    "object_boj_DL_00B1D8",
+    [
+     8
+    ]
+   ],
+   [
+    14,
+    "object_boj_DL_00AF90",
+    [
+     7
+    ]
+   ]
+  ],
+  "lists": {
+   "object_boj_DL_00BA30": [
+    10,
+    [
+     3
+    ]
+   ],
+   "gBombShopBagDL": [
+    7,
+    [
+     4
+    ]
+   ]
+  },
+  "drop": [
+   9,
+   10,
+   11
+  ],
+  "clips": {
+   "object_boj_Anim_00041C": "zelda2_boj:anim/Boj2_17.csab",
+   "object_boj_Anim_000AC4": "zelda2_boj:anim/Boj2_9_2.csab",
+   "object_boj_Anim_001908": "zelda2_boj:anim/Boj_14.csab",
+   "object_boj_Anim_0128F4": "zelda2_boj:anim/scm_teburawait.csab"
+  }
+ },
+ "object_daiku_Skel_00A850": {
+  "tint": {
+   "0": [
+    0,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "clips": {
+   "object_daiku_Anim_000C44": "zelda_daiku:Anim/dk2_hashiru.csab",
+   "object_daiku_Anim_00C92C": "zelda_daiku:Anim/dk2_tasuke.csab"
+  }
+ },
+ "gDogSkel": {
+  "tint": {
+   "0": [
+    0,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "clips": {
+   "gDogRunAnim": "zelda2_dog:anim/dog_run.csab"
+  }
+ },
+ "gFrogSkel": {
+  "tint": {
+   "0": [
+    0,
+    "ENVIRONMENT",
+    null
+   ],
+   "1": [
+    0,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "show": [
+   6,
+   7
+  ],
+  "empty": [
+   "gFrogRightEyeDL",
+   "gFrogLeftEyeDL"
+  ]
+ },
+ "gFighterPirateSkel": {
+  "tint": {
+   "0": [
+    0,
+    "ENVIRONMENT",
+    null,
+    "gray"
+   ],
+   "1": [
+    0,
+    "ENVIRONMENT",
+    null
+   ],
+   "2": [
+    0,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "hide": {
+   "4": [
+    2
+   ]
+  },
+  "clips": {
+   "gFighterPirateLowerWeaponsAnim": "zelda2_kz:anim/kz_togetout.csab",
+   "gFighterPirateDemonstrativeSwordSwingAnim": "zelda2_kz:anim/kz_getout.csab",
+   "gFighterPirateUnsheatheAnim": "zelda2_kz:anim/kz_kime.csab"
+  }
+ },
+ "gIronKnuckleSkel": {
+  "tint": {
+   "0": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "1": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "2": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "3": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "4": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "5": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "6": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "7": [
+    8,
+    "PRIMITIVE",
+    null
+   ],
+   "8": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "9": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "10": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "11": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "12": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "13": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "14": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "15": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "16": [
+    9,
+    "PRIMITIVE",
+    null
+   ],
+   "17": [
+    9,
+    "PRIMITIVE",
+    null
+   ]
+  },
+  "hide": {
+   "25": [
+    1
+   ],
+   "26": [
+    0,
+    8
+   ],
+   "21": [
+    3
+   ],
+   "23": [
+    4
+   ],
+   "22": [
+    12
+   ],
+   "24": [
+    13
+   ]
+  },
+  "drop": [
+   7,
+   17,
+   28
+  ]
+ },
+ "object_cs_Skel_00F82C": {
+  "tint": {
+   "0": [
+    10,
+    "PRIMITIVE",
+    null
+   ],
+   "1": [
+    10,
+    "PRIMITIVE",
+    null
+   ],
+   "2": [
+    10,
+    "PRIMITIVE",
+    null
+   ]
+  },
+  "hide": {
+   "18": [
+    6
+   ],
+   "19": [
+    7
+   ]
+  },
+  "clips": {
+   "object_cs_Anim_002930": "zelda2_cs:anim/csn_kinobori.csab",
+   "object_cs_Anim_0031C4": "zelda2_cs:anim/csn_kyoro.csab",
+   "object_cs_Anim_00349C": "zelda2_cs:anim/csn_odoroku.csab",
+   "object_cs_Anim_0036B0": "zelda2_cs:anim/csn_run03.csab",
+   "object_cs_Anim_004C1C": "zelda2_cs:anim/csn_suwari.csab",
+   "object_cs_Anim_005128": "zelda2_cs:anim/csn_suwaripiyo.csab",
+   "object_cs_Anim_0053F4": "zelda2_cs:anim/csn_talk01.csab",
+   "object_cs_Anim_0057C8": "zelda2_cs:anim/csn_talk02.csab",
+   "object_cs_Anim_0060E8": "zelda2_cs:anim/csn_tome.csab",
+   "object_cs_Anim_00FAF4": "zelda2_cs:anim/csn_wait02.csab",
+   "object_cs_Anim_01007C": "zelda2_cs:anim/csn_walk.csab"
+  },
+  "drop": [
+   0,
+   1,
+   10,
+   11
+  ]
+ },
+ "object_rz_Skel_00D8D8": {
+  "tint": {
+   "0": [
+    8,
+    "ENVIRONMENT",
+    null,
+    "trim"
+   ]
+  },
+  "clips": {
+   "gRosaSistersDancingAnim": "zelda2_rz:anim/rz_rensyu_loop.csab"
+  }
+ },
+ "gDekuScrubSkel": {
+  "glow": [
+   0
+  ],
+  "clips": {
+   "gDekuScrubUnburrowAnim": "zelda2_dekunuts:Anim/dn_jump.csab"
+  }
+ },
+ "object_hintnuts_Skel_0023B8": {
+  "glow": [
+   0
+  ],
+  "clips": {
+   "object_hintnuts_Anim_000168": "zelda_hintnuts:Anim/dnh_atack.csab",
+   "object_hintnuts_Anim_0024CC": "zelda_hintnuts:Anim/dnh_dig.csab",
+   "object_hintnuts_Anim_0026C4": "zelda_hintnuts:Anim/dnh_jump.csab",
+   "object_hintnuts_Anim_002894": "zelda_hintnuts:Anim/dnh_lookaround.csab",
+   "object_hintnuts_Anim_002B90": "zelda_hintnuts:Anim/dnh_start.csab",
+   "object_hintnuts_Anim_002F7C": "zelda_hintnuts:Anim/dnh_wait.csab"
+  }
+ },
+ "gStalchildSkel": {
+  "glow": [
+   0
+  ],
+  "hide": {
+   "10": [
+    0,
+    2,
+    4
+   ]
+  },
+  "clips": {
+   "gStalchildSwingOnBranchAnim": "zelda2_skb:anim/burasagari_wait.csab",
+   "gStalchildIdleAnim": "zelda2_skb:anim/babestl_kaiwa.csab",
+   "gStalchildSitTapToesAnim": "zelda2_skb:anim/yankey_wait.csab"
+  },
+  "ban": [
+   "gStalchildCollapseAnim"
+  ]
+ },
+ "gDekuPalaceGuardSkel": {
+  "glow": [
+   2
+  ],
+  "ban": [
+   "gDekuPalaceGuardHappyAnim"
+  ]
+ },
+ "gKingsChamberDekuGuardSkel": {
+  "glow": [
+   2
+  ]
+ },
+ "gOctorokSkel": {
+  "glow": [
+   0
+  ],
+  "clips": {
+   "gOctorokAppearAnim": "zelda2_oc:anim/oc_up.csab",
+   "gOctorokShootAnim": "zelda2_oc:anim/oc_atack.csab"
+  }
+ },
+ "gBeamosSkel": {
+  "drop": [
+   5
+  ]
+ },
+ "gFsnSkel": {
+  "show": [
+   16
+  ],
+  "hide": {
+   "16": [
+    2
+   ]
+  },
+  "clips": {
+   "gFsnTurnAroundAnim": "zelda2_fsn:anim/fsn_furimuki.csab"
+  }
+ },
+ "object_dai_Skel_0130D0": {
+  "show": [
+   9
+  ],
+  "clips": {
+   "object_dai_Anim_00563C": "zelda2_dai:anim/dg_korogeoti.csab"
+  },
+  "drop": [],
+  "during": [
+   [
+    [
+     0,
+     2,
+     4,
+     5
+    ],
+    "_(0010F8|0014BC|001E44|003CAC|0040E0|0048B4|005100)$"
+   ]
+  ],
+  "empty": [
+   "object_dai_DL_008710",
+   "object_dai_DL_0089D8",
+   "object_dai_DL_008B00"
+  ]
+ },
+ "object_fb_Skel_006190": {
+  "empty": [
+   "object_fb_DL_002000",
+   "object_fb_DL_002088"
+  ]
+ },
+ "gTakkuriSkel": {
+  "empty": [
+   "gTakkuriRightEarDL",
+   "gTakkuriLeftEarDL"
+  ]
+ },
+ "gMadameAromaSkel": {
+  "empty": [
+   "gMadameAromaShawlMiddleDL",
+   "gMadameAromaShawlUpperDL",
+   "gMadameAromaShawlLeftLowerMiddleDL",
+   "gMadameAromaShawlLeftLowerDL",
+   "gMadameAromaShawlRightLowerMiddleDL",
+   "gMadameAromaShawlRightLowerDL"
+  ]
+ },
+ "gHiploopSkel": {
+  "hide": {
+   "7": [
+    0
+   ]
+  },
+  "clips": {
+   "gHiploopRoarAnim": "zelda2_pp:anim/pp_mogaki.csab"
+  }
+ },
+ "gUmSkel": {
+  "hide": {
+   "6": [
+    4
+   ],
+   "11": [
+    0,
+    1,
+    2,
+    6,
+    7
+   ]
+  }
+ },
+ "gGerudoRedSkel": {
+  "hide": {
+   "15": [
+    0
+   ],
+   "10": [
+    1
+   ],
+   "4": [
+    4
+   ]
+  },
+  "clips": {
+   "gGerudoRedDismissAnim": "zelda2_gelb:anim/ga_hayaku.csab"
+  }
+ },
+ "gTingleSkel": {
+  "hide": {
+   "5": [
+    4
+   ]
+  },
+  "clips": {
+   "gTingleSpinAnim": "zelda2_bal:anim/bal_kaiten.csab",
+   "gTingleFloatThrowConfettiAnim": "zelda2_bal:anim/bal_kami.csab"
+  }
+ },
+ "gDekuButlerSkel": {
+  "hide": {
+   "13": [
+    5
+   ],
+   "14": [
+    3
+   ],
+   "15": [
+    4
+   ],
+   "24": [
+    2,
+    8
+   ],
+   "25": [
+    6
+   ]
+  },
+  "clips": {
+   "gDekuButlerPrayerStartAnim": "zelda2_dnj:anim/dnj_waitTOinori.csab",
+   "gDekuButlerShockLoopAnim": "zelda2_dnj:anim/dnj_kosinukasu_loop.csab"
+  }
+ },
+ "gMonkeyHangingRopeSkel": {
+  "refit": true,
+  "clips": {
+   "gMonkeyHangingRopeStruggleAnim": "zelda2_mnk:anim/mnk_rope_mogaku_mdl.csab"
+  }
+ },
+ "gMonkeySkel": {
+  "clips": {
+   "gMonkeyHangingStruggleAnim": "zelda2_mnk:anim/mnk_hang_mogaku.csab",
+   "object_mnk_Anim_005A08": "zelda2_mnk:anim/mnk_chuugaeri.csab"
+  }
+ },
+ "gBigPoeSkel": {
+  "clips": {
+   "gBigPoeAwakenSpawnAnim": "zelda2_bigpo:anim/pog_start.csab"
+  }
+ },
+ "gGekkoSkel": {
+  "clips": {
+   "gGekkoDamagedAnim": "zelda2_bigslime:anim/bsl_damage.csab",
+   "gGekkoCrawlAnim": "zelda2_bigslime:anim/bsl_clim.csab",
+   "gGekkoJumpOnSnapperAnim": "zelda2_bigslime:anim/bsl_ridefuse.csab",
+   "gGekkoSqueezeAnim": "zelda2_bigslime:anim/bsl_ridejump.csab",
+   "gGekkoHookPunchAnim": "zelda2_bigslime:anim/bsl_strertA.csab",
+   "gGekkoWindupPunchAnim": "zelda2_bigslime:anim/bsl_upperA.csab"
+  }
+ },
+ "gMajorasIncarnationSkel": {
+  "clips": {
+   "gMajorasIncarnationSquattingDanceAnim": "zelda2_boss07:anim/last2_kd.csab",
+   "gMajorasIncarnationFallOverStartAnim": "zelda2_boss07:anim/last2_koke.csab",
+   "gMajorasIncarnationEnergyBallAttackAnim": "zelda2_boss07:anim/last2_beam02.csab",
+   "gMajorasIncarnationFinalHitAnim": "zelda2_boss07:anim/last2_hensin4.csab"
+  }
+ },
+ "gDekuKingSkel": {
+  "clips": {
+   "gDekuKingLaughAnim": "zelda2_dno:anim/dno_gebohaha.csab",
+   "gDekuKingWailLoopAnim": "zelda2_dno:anim/dno_nageki.csab",
+   "gDekuKingFootStampLoopAnim": "zelda2_dno:anim/dno_jidanda.csab",
+   "gDekuKingIntimidateAnim": "zelda2_dno:anim/dno_horehore.csab"
+  }
+ },
+ "gGreatFairySkel": {
+  "clips": {
+   "gGreatFairyGivingUpgradeAnim": "zelda2_dy_obj:anim/be_mahoukousi_loop.csab",
+   "gGreatFairySpinLayDownAnim": "zelda2_dy_obj:anim/bigelf_syutugen.csab",
+   "gGreatFairyStartGivingUpgradeAnim": "zelda2_dy_obj:anim/be_mahoukousi.csab"
+  }
+ },
+ "gGiantSkel": {
+  "clips": {
+   "gGiantRaisedArmsLoopAnim": "zelda2_giant:anim/kyo_teage_loop.csab",
+   "gGiantStruggleLoopAnim": "zelda2_giant:anim/kyo_tukisasae_loopC.csab"
+  }
+ },
+ "gDragonflySkel": {
+  "clips": {
+   "gDragonflyRaiseTailAnim": "zelda2_kdz:anim/kdz_hight.csab"
+  }
+ },
+ "gPamelasFatherGibdoSkel": {
+  "clips": {
+   "gPamelasFatherCrouchedPanicAnim": "zelda2_harfgibud:anim/hg_kurusimu_loop.csab",
+   "gPamelasFatherLurchForwardAnim": "zelda2_harfgibud:anim/hg_walk.csab",
+   "gPamelasFatherPanicAnim": "zelda2_harfgibud:anim/hg_yurayura.csab",
+   "gPamelasFatherReachForwardAnim": "zelda2_harfgibud:anim/hg_garuru_loop.csab",
+   "gPamelasFatherReachDownToLiftAnim": "zelda2_harfgibud:anim/ho_siawase.csab"
+  },
+  "drop": [
+   0,
+   3,
+   4
+  ],
+  "empty": [
+   "gPamelasFatherGibdoEyebrowsDL"
+  ]
+ },
+ "gPamelasFatherHumanSkel": {
+  "clips": {
+   "gPamelasFatherCrouchedPanicAnim": "zelda2_harfgibud:anim/hg_kurusimu_loop.csab",
+   "gPamelasFatherReachForwardAnim": "zelda2_harfgibud:anim/hg_garuru_loop.csab",
+   "gPamelasFatherLurchForwardAnim": "zelda2_harfgibud:anim/hg_walk.csab",
+   "gPamelasFatherPanicAnim": "zelda2_harfgibud:anim/hg_yurayura.csab",
+   "gPamelasFatherReachDownToLiftAnim": "zelda2_harfgibud:anim/ho_siawase.csab"
+  },
+  "drop": [
+   1,
+   2
+  ],
+  "empty": [
+   "gPamelasFatherHumanEyebrowsDL"
+  ]
+ },
+ "object_ka_Skel_0065B0": {
+  "clips": {
+   "object_ka_Anim_0071EC": "zelda_ka:Anim/ka_hello.csab",
+   "object_ka_Anim_0081A4": "zelda_ka:Anim/ka_turndance.csab"
+  }
+ },
+ "object_kgy_Skel_00F910": {
+  "clips": {
+   "object_kgy_Anim_0008FC": "zelda2_kgy:anim/kgy_abareru.csab",
+   "object_kgy_Anim_010B84": "zelda2_kgy:anim/kgy_yorokobu.csab"
+  }
+ },
+ "gRomaniSkel": {
+  "clips": {
+   "gRomaniAbductedAnim": "zelda2_ma1:anim/romani_capture_loop.csab"
+  },
+  "groups": [
+   [
+    18,
+    "",
+    [
+     3
+    ]
+   ],
+   [
+    18,
+    "gRomaniBowDL",
+    [
+     2,
+     6
+    ]
+   ]
+  ]
+ },
+ "object_ot_Skel_004800": {
+  "clips": {
+   "object_ot_Anim_0008D8": "zelda2_ot:anim/ot_swim.csab"
+  }
+ },
+ "gBeanSalesmanSkel": {
+  "clips": {
+   "gBeanSalesmanEatingAnim": "zelda_ms:Anim/ms_matsu.csab"
+  }
+ },
+ "gPoeComposerSkel": {
+  "clips": {
+   "gPoeComposerPlayAnim": "zelda2_po_composer:anim/pom_ensou_loop.csab",
+   "gPoeComposerIdleAnim": "zelda2_po_composer:anim/pom_fly.csab"
+  },
+  "groups": [
+   [
+    9,
+    "",
+    [
+     4,
+     6
+    ]
+   ],
+   [
+    9,
+    "gPoeComposerFlatHeadDL",
+    [
+     2,
+     7
+    ]
+   ],
+   [
+    9,
+    "",
+    [
+     0,
+     3
+    ]
+   ],
+   [
+    9,
+    "gPoeComposerFlatHeadDL",
+    [
+     1,
+     8
+    ]
+   ]
+  ]
+ },
+ "object_pr_Skel_0038B8": {
+  "clips": {
+   "object_pr_Anim_000740": "zelda2_pr:anim/pr_gattuku.csab",
+   "object_pr_Anim_0021E8": "zelda2_pr:anim/pr_swim.csab"
+  }
+ },
+ "gBurlyGuySkel": {
+  "clips": {
+   "gBurlyGuyHeadScratchEndAnim": "zelda2_shn:anim/shn_w02TOw01.csab"
+  }
+ },
+ "gSkullKidSkel": {
+  "clips": {
+   "gSkullKidDangleFromMaskStartAnim": "zelda2_stk:anim/stk_tyubura.csab",
+   "gSkullKidBentOverLookUpAnim": "zelda2_stk:anim/stk_rarimiage.csab"
+  },
+  "drop": [
+   1,
+   15
+  ],
+  "groups": [
+   [
+    11,
+    "",
+    [
+     4
+    ]
+   ],
+   [
+    11,
+    "gSkullKidFluteHoldingLeftHandDL",
+    [
+     3,
+     14
+    ]
+   ],
+   [
+    11,
+    "gSkullKidTwoFingersExtendedLeftHandDL",
+    [
+     8
+    ]
+   ],
+   [
+    14,
+    "",
+    [
+     5
+    ]
+   ],
+   [
+    14,
+    "gSkullKidMaskHoldingRightHandDL",
+    [
+     9
+    ]
+   ],
+   [
+    14,
+    "gSkullKidOcarinaHoldingRightHandDL",
+    [
+     10,
+     16
+    ]
+   ],
+   [
+    16,
+    "",
+    [
+     6,
+     11
+    ]
+   ],
+   [
+    16,
+    "gSkullKidLaughingHeadDL",
+    [
+     7,
+     12
+    ]
+   ]
+  ]
+ },
+ "gKoumeSkel": {
+  "clips": {
+   "gKoumeDrinkAnim": "zelda2_tru:anim/trU_nomu.csab",
+   "gKoumeHealedAnim": "zelda2_tru:anim/trU_tatu.csab",
+   "gKoumeHoverAnim": "zelda2_tru:anim/trU_flywait.csab"
+  },
+  "tint": {
+   "9": [
+    0,
+    "ENVIRONMENT",
+    null
+   ]
+  },
+  "groups": [
+   [
+    18,
+    "",
+    [
+     4
+    ]
+   ],
+   [
+    18,
+    "gKoumeBottleDL",
+    [
+     3,
+     8
+    ]
+   ],
+   [
+    18,
+    "gKoumePotionDL",
+    [
+     3,
+     8,
+     9
+    ]
+   ]
+  ]
+ },
+ "gZoraBabySkel": {
+  "clips": {
+   "gZoraBabyHatchAnim": "zelda2_zoraegg:anim/zb_fuka.csab"
+  }
+ },
+ "gRedeadSkel": {
+  "clips": {
+   "gGibdoRedeadPirouetteAnim": "zelda2_rd:anim/wait_baree.csab",
+   "gGibdoRedeadArmsUpStartAnim": "zelda2_rd:anim/gibud_banzai.csab",
+   "gGibdoRedeadSlumpLoopAnim": "zelda2_rd:anim/gibud_stop_loop.csab",
+   "gGibdoRedeadSlumpStartAnim": "zelda2_rd:anim/gibud_stop.csab",
+   "gGibdoRedeadGrabEndAnim": "zelda2_rd:anim/re_dead_attack_end.csab"
+  },
+  "ban": [
+   "gGibdoRedeadStandUpAnim",
+   "gGibdoRedeadWipingTearsAnim"
+  ]
+ },
+ "gGibdoSkel": {
+  "clips": {
+   "gGibdoRedeadPirouetteAnim": "zelda2_rd:anim/wait_baree.csab",
+   "gGibdoRedeadArmsUpStartAnim": "zelda2_rd:anim/gibud_banzai.csab",
+   "gGibdoRedeadSlumpLoopAnim": "zelda2_rd:anim/gibud_stop_loop.csab",
+   "gGibdoRedeadSlumpStartAnim": "zelda2_rd:anim/gibud_stop.csab",
+   "gGibdoRedeadGrabEndAnim": "zelda2_rd:anim/re_dead_attack_end.csab"
+  },
+  "ban": [
+   "gGibdoRedeadStandUpAnim",
+   "gGibdoRedeadWipingTearsAnim"
+  ]
+ },
+ "gHappyMaskSalesmanSkel": {
+  "clips": {
+   "gHappyMaskSalesmanReminisceAnim": "zelda2_osn:Anim/om_nanto.csab",
+   "gHappyMaskSalesmanWalkAwayAnim": "zelda2_osn:Anim/om_saru.csab"
+  },
+  "during": [
+   [
+    [
+     2
+    ],
+    "^(?!.*OrganPlay)"
+   ],
+   [
+    [
+     3
+    ],
+    "OrganPlay"
+   ],
+   [
+    [
+     18,
+     19
+    ],
+    "MaskLook"
+   ]
+  ],
+  "empty": [
+   "gHappyMaskSalesmanMajorasMaskDL"
+  ]
+ },
+ "gKnightSkel": {
+  "ban": [
+   "gKnightIgosShrugAnim"
+  ]
+ },
+ "gIgosSkel": {
+  "ban": [
+   "gKnightIgosShrugAnim"
+  ],
+  "clips": {
+   "gKnightDamagedBackAnim": "zelda2_knight:king/anim/nsk_king_back_damage.csab",
+   "gKnightFastWalkShieldingAnim": "zelda2_knight:king/anim/nsk_king_fighting_run.csab",
+   "gKnightDamagedFrontAnim": "zelda2_knight:king/anim/nsk_king_front_damage.csab",
+   "gKnightEndBlockAndSitAnim": "zelda2_knight:king/anim/nsk_king_guardB.csab",
+   "gKnightLeftSwingAnim": "zelda2_knight:king/anim/nsk_king_koteL.csab",
+   "gKnightRightSwingAnim": "zelda2_knight:king/anim/nsk_king_koteR.csab",
+   "gKnightLaugh1Anim": "zelda2_knight:king/anim/nsk_king_laugh.csab",
+   "gKnightCaptainsHatCSBeginStandingAnim": "zelda2_knight:king/anim/nsk_king_nunuBD.csab"
+  }
+ },
+ "object_bsb_Skel_00C3E0": {
+  "clips": {
+   "object_bsb_Anim_006C48": "zelda2_bsb:anim/bsb_laugh.csab"
+  }
+ },
+ "gGaroSkel": {
+  "clips": {
+   "gGaroAppearAndDrawSwordsAnim": "zelda2_jso:anim/jso_demo_start.csab",
+   "gGaroLookAroundAnim": "zelda2_jso:anim/jso_kyoro.csab"
+  },
+  "ban": []
+ },
+ "gCremiaSkel": {
+  "clips": {
+   "gCremiaSittingLookDownAnim": "zelda2_ma2:anim/kl_gakkurisuwari.csab",
+   "gCremiaSittingAnim": "zelda2_ma2:anim/kl_suwari.csab"
+  }
+ },
+ "gWallmasterSkel": {
+  "clips": {
+   "gWallmasterStopWalkAnim": "zelda_wm2:Anim/wm_move_wait.csab",
+   "gWallmasterStandUpAnim": "zelda_wm2:Anim/wm_wait_move.csab"
+  },
+  "empty": [
+   "gWallmasterLittleFingerDL"
+  ]
+ },
+ "object_zob_Skel_010810": {
+  "clips": {
+   "object_zob_Anim_005E90": "zelda2_zob:anim/zB_talk04.csab",
+   "object_zob_Anim_011144": "zelda2_zob:anim/zB_wait02.csab"
+  }
+ },
+ "gMoonChildSkel": {
+  "clips": {
+   "gMoonChildWalkingAnim": "zelda2_ob:anim/mjk_run.csab"
+  }
+ },
+ "gBeaverOlderBrotherSkel": {
+  "clips": {
+   "gBeaverSwimWithSpinningTailAnim": "zelda2_az:anim/bev_propellerswim.csab",
+   "gBeaverSwimWithRaisedTailAnim": "zelda2_az:anim/bev_propellerswim2.csab",
+   "gBeaverBowAnim": "zelda2_az:anim/bev_thankyou.csab"
+  }
+ },
+ "gBigOctoSkel": {
+  "clips": {
+   "gBigOctoRiseOutOfWaterAnim": "zelda2_bigokuta:anim/ocd_damagejump.csab",
+   "gBigOctoHitAnim": "zelda2_bigokuta:anim/ocd_stop.csab"
+  }
+ },
+ "object_gg_Skel_00F6C0": {
+  "clips": {
+   "object_gg_Anim_00D174": "zelda2_gg:anim/gg_munen.csab",
+   "object_gg_Anim_00CDA0": "zelda2_gg:anim/gg_kyorokyoro.csab"
+  }
+ },
+ "gTurtleSkel": {
+  "clips": {
+   "gTurtleSpeak1Anim": "zelda2_kamejima:anim/kam_laughlong.csab",
+   "gTurtleYawnAnim": "zelda2_kamejima:anim/kam_yawnlong.csab"
+  }
+ },
+ "object_mm_Skel_0096E8": {
+  "clips": {
+   "object_mm_Anim_00A4E0": "zelda2_mm:anim/mm_tatsu.csab"
+  }
+ },
+ "object_pr_Skel_004188": {
+  "clips": {
+   "object_pr_Anim_003904": "zelda2_pr:anim/pr_stop.csab",
+   "object_pr_Anim_004274": "zelda2_pr:anim/prz_gattuku.csab",
+   "object_pr_Anim_004340": "zelda2_pr:anim/prz_swim.csab"
+  }
+ },
+ "object_tite_Skel_003A20": {
+  "clips": {
+   "object_tite_Anim_0001D4": "zelda_tt:Anim/tt_dmg.csab",
+   "object_tite_Anim_0004F8": "zelda_tt:Anim/tt_jump.csab",
+   "object_tite_Anim_00069C": "zelda_tt:Anim/tt_jump_end.csab",
+   "object_tite_Anim_00083C": "zelda_tt:Anim/tt_jump_start.csab",
+   "object_tite_Anim_000A14": "zelda_tt:Anim/tt_move.csab"
+  }
+ },
+ "gZl4Skel": {
+  "clips": {
+   "gDmZl4GivingItemStartAnim": "zelda2_zl:anim/cze_okarina_dasu.csab",
+   "gDmZl4TurningAround2Anim": "zelda2_zl:anim/cze_usiro_furimuki.csab"
+  },
+  "ban": [
+   "gDmZl4HoldingFluteInFrontAnim",
+   "gDmZl4TurningAroundAnim"
+  ]
+ },
+ "object_zog_Skel_029170": {
+  "clips": {
+   "object_zog_Anim_002344": "zelda2_zog:anim/mikau_dream_loop.csab",
+   "object_zog_Anim_0041D0": "zelda2_zog:anim/mikau_ruru_loop.csab",
+   "object_zog_Anim_00BF38": "zelda2_zog:anim/zG_jya_n2neruL.csab",
+   "object_zog_Anim_00ECBC": "zelda2_zog:anim/zG_neruL2guiter1L.csab",
+   "object_zog_Anim_001000": "zelda2_zog:anim/mikau_aruku.csab",
+   "object_zog_Anim_008EB8": "zelda2_zog:anim/zG_guiter1L.csab"
+  },
+  "lists": {
+   "object_zog_DL_0280A8": [
+    16,
+    [
+     5
+    ]
+   ]
+  },
+  "groups": [
+   [
+    15,
+    "",
+    [
+     3
+    ]
+   ],
+   [
+    15,
+    "object_zog_DL_0280A8",
+    [
+     2
+    ]
+   ]
+  ]
+ },
+ "gBeaverYoungerBrotherSkel": {
+  "clips": {
+   "gBeaverSwimWithSpinningTailAnim": "zelda2_az:anim/bev_propellerswim.csab",
+   "gBeaverSwimWithRaisedTailAnim": "zelda2_az:anim/bev_propellerswim2.csab",
+   "gBeaverBowAnim": "zelda2_az:anim/bev_thankyou.csab"
+  }
+ },
+ "gGomessSkel": {
+  "clips": {
+   "gGomessBeginDeathAnim": "zelda2_death:anim/d13_deadhit.csab",
+   "object_death_Anim_00B284": "zelda2_death:anim/d13_gahaha.csab"
+  }
+ },
+ "gEyegoreSkel": {
+  "clips": {
+   "gEyegoreRetreatAnim": "zelda2_eg:anim/eg_escape.csab",
+   "gEyegoreLeftPunchAnim": "zelda2_eg:anim/eg_hatakiL.csab",
+   "gEyegoreStunnedAnim": "zelda2_eg:anim/eg_mahi.csab",
+   "gEyegoreStunEndAnim": "zelda2_eg:anim/eg_mahiTOwalk.csab"
+  },
+  "ban": [
+   "gEyegoreLaserAnim",
+   "gEyegoreUnusedWalkAnim"
+  ]
+ },
+ "object_kbt_Skel_00DEE8": {
+  "clips": {
+   "object_kbt_Anim_000670": "zelda2_kbt:anim/kbt_neru.csab",
+   "object_kbt_Anim_000FE8": "zelda2_kbt:anim/kbt_nerutalk.csab"
+  }
+ },
+ "gPamelaSkel": {
+  "clips": {
+   "object_pamera_Anim_00C9F4": "zelda2_pamera:anim/pamera_siawase.csab",
+   "object_pamera_Anim_00B5B0": "zelda2_pamera:anim/pamera_osaeru_loop.csab"
+  }
+ },
+ "object_tk_Skel_00B9E8": {
+  "clips": {
+   "object_tk_Anim_003B10": "zelda2_tk:anim/tk_odorokuloop.csab"
+  }
+ },
+ "gKotakeSkel": {
+  "clips": {
+   "gKotakeHalfAwakeAnim": "zelda2_trt:anim/trT_wait01.csab",
+   "gKotakeSleepingAnim": "zelda2_trt:anim/trT_wait02.csab"
+  }
+ },
+ "gDeepPythonSkel": {
+  "clips": {
+   "gDeepPythonVerticalSwayAnim": "zelda2_utubo:anim/utubo_wait.csab"
+  }
+ },
+ "object_bai_Skel_007908": {
+  "clips": {
+   "object_bai_Anim_0008B4": "zelda2_bai:anim/bai_talk01.csab",
+   "object_bai_Anim_0011C0": "zelda2_bai:anim/bai_wait01.csab",
+   "object_bai_Anim_008198": "zelda2_bai:anim/bai_wait02.csab"
+  }
+ },
+ "gGohtSkel": {
+  "clips": {
+   "gGohtFallDownAnim": "zelda2_boss_hakugin:anim/iceb_kokeR.csab"
+  }
+ },
+ "gDekuPrincessSkel": {
+  "clips": {
+   "gDekuPrincessBounceLoopAnim": "zelda2_dnq:anim/dnq_attack2_loop.csab",
+   "gDekuPrincessThinkStartAnim": "zelda2_dnq:anim/dnq_waitTOhatena.csab",
+   "gDekuPrincessArmsTogetherStartAnim": "zelda2_dnq:anim/dnq_waitTOho.csab"
+  }
+ },
+ "object_gk_Skel_0079C0": {
+  "clips": {
+   "object_gk_Anim_00787C": "zelda2_gk:anim/gk_naki.csab",
+   "object_gk_Anim_009D88": "zelda2_gk:anim/gkid_dada_loop.csab"
+  },
+  "ban": [
+   "object_gk_Anim_009638"
+  ]
+ },
+ "gGaroMasterSkel": {
+  "clips": {
+   "gGaroAppearAndDrawSwordsAnim": "zelda2_jso:anim/jso_demo_start.csab",
+   "gGaroLookAroundAnim": "zelda2_jso:anim/jso_kyoro.csab"
+  },
+  "ban": [],
+  "hide": {
+   "3": [
+    1
+   ],
+   "5": [
+    2
+   ]
+  }
+ },
+ "gOdolwaSkel": {
+  "clips": {
+   "gOdolwaJumpDanceAnim": "zelda2_boss01:anim/dance_jump.csab",
+   "gOdolwaKickAnim": "zelda2_boss01:anim/jmp_kick.csab",
+   "gOdolwaShieldBashAnim": "zelda2_boss01:anim/jmp_punch.csab",
+   "gOdolwaSpinAttackAnim": "zelda2_boss01:anim/jmp_spin.csab",
+   "gOdolwaFallingSlashAnim": "zelda2_boss01:anim/jmp_jmp03.csab"
+  },
+  "ban": [
+   "gOdolwaHorizontalSlashAnim"
+  ]
+ },
+ "gGoronElderSkel": {
+  "ban": [
+   "gGoronElderStrongRememberingAnim"
+  ]
+ },
+ "gSoldierSkel": {
+  "clips": {
+   "gSoldierWaveAnim": "zelda2_sdn:anim/sdn_suwariwait.csab",
+   "gSoldierStandHandOnHipAnim": "zelda2_sdn:anim/sdn_wait01.csab",
+   "gSoldierStandAndLookDownAnim": "zelda2_sdn:anim/sdn_wait02.csab"
+  },
+  "tint": {
+   "9": [
+    0,
+    "ENVIRONMENT",
+    null
+   ]
+  }
+ },
+ "gGyorgSkel": {
+  "clips": {
+   "gGyorgStunnedAnim": "zelda2_boss03:anim/bus_sibire.csab"
+  },
+  "ban": [
+   "gGyorgFloppingAnim"
+  ]
+ },
+ "object_in2_Skel_0078B0": {
+  "lists": {
+   "object_in2_DL_007528": [
+    14,
+    [
+     6
+    ]
+   ]
+  },
+  "drop": [
+   1,
+   9,
+   10
+  ]
+ },
+ "gCarnivorousLilyPadSkel": {
+  "drop": [
+   1,
+   2,
+   3
+  ]
+ },
+ "gBusinessScrubSkel": {
+  "hide": {
+   "22": [
+    7
+   ]
+  },
+  "groups": [
+   [
+    25,
+    "",
+    [
+     8
+    ]
+   ],
+   [
+    25,
+    "gBusinessScrubEyesWideDL",
+    [
+     9
+    ]
+   ]
+  ],
+  "drop": [
+   10
+  ]
+ },
+ "gPoeSkel": {
+  "lists": {
+   "gPoeBurnDL": [
+    4,
+    [
+     3,
+     4
+    ]
+   ]
+  }
+ },
+ "gFireKeeseSkel": {
+  "empty": [
+   "gKeeseRedEyesDL"
+  ]
+ }
+}

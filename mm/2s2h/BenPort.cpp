@@ -38,6 +38,7 @@
 #include <SDL2/SDL_scancode.h>
 #endif
 #include "Extractor/Extract.h"
+#include "Extractor/Convert3ds.h"
 // OTRTODO
 // #include <functions.h>
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
@@ -205,6 +206,8 @@ typedef enum ExtractSteps {
     ES_EXTRACT_ARGS,
     ES_EXTRACT,
     ES_VERIFY,
+    ES_3DS_GRAPHICS,
+    ES_3DS_TEXTURES,
 } ExtractSteps;
 
 typedef enum PromptSteps {
@@ -335,6 +338,20 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
 
 #if not defined(__SWITCH__) && not defined(__WIIU__)
     CheckAndCreateModFolder();
+#endif
+
+#ifdef _WIN32
+    std::string mmPath = Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName);
+    std::string modsPath = Ship::Context::LocateFileAcrossAppDirs("mods", appShortName);
+    std::string graphicsPath = modsPath + "/mm3d_all.o2r";
+    std::string texturesPath = modsPath + "/mm3d_textures.o2r";
+    std::string convertError;
+    auto convert = [&](std::vector<std::string> convertArgs) {
+        extractionTask = threadPool->submit_task([&, convertArgs]() -> void {
+            convertError = RunConverter(installPath, convertArgs, extractCount, totalExtract);
+            extractCount = totalExtract = 0;
+        });
+    };
 #endif
 
     while (!extractDone) {
@@ -537,9 +554,61 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                                           "No ROM O2R files detected. Please generate a ROM O2R and relaunch.", "OK",
                                           "", [&]() { exit(0); });
                 }
+#ifdef _WIN32
+                extractStep = ES_3DS_GRAPHICS;
+#else
                 extractDone = true;
+#endif
                 continue;
             }
+#ifdef _WIN32
+            case ES_3DS_GRAPHICS: {
+                if (std::filesystem::exists(graphicsPath) ||
+                    !std::filesystem::exists(installPath + "/mm3d/tools/make_mod.py")) {
+                    extractStep = ES_3DS_TEXTURES;
+                    continue;
+                }
+                BenGui::RegisterPopup(
+                    "3DS Graphics",
+                    "2 Ship can use the models, animations and pictures of Majora's Mask 3D.\n"
+                    "It needs your own decrypted copy of the game (USA, revision 1).\n"
+                    "This takes about 5 minutes on a fast PC and happens only once.\n\nMake the 3DS graphics now?",
+                    "Yes", "No",
+                    [&]() {
+                        file = Pick3dsRom();
+                        if (!file.empty()) {
+                            convert({ file, mmPath, graphicsPath });
+                        }
+                    },
+                    [&]() { extractDone = true; });
+                continue;
+            }
+            case ES_3DS_TEXTURES: {
+                if (!std::filesystem::exists(graphicsPath) || std::filesystem::exists(texturesPath) ||
+                    !std::filesystem::exists(installPath + "/mm3d/tools/make_mod.py") ||
+                    !CVarGetInteger("gEnhancements.Graphics.TexturePack", 1)) {
+                    extractDone = true;
+                    continue;
+                }
+                BenGui::RegisterPopup(
+                    "3DS Texture Pack",
+                    "Do you also have a folder with a 4K texture pack for Majora's Mask 3D?\n"
+                    "This step is optional. You can do it later with the \"Texture Pack\" option.",
+                    "Yes", "No",
+                    [&]() {
+                        file = PickTextureFolder();
+                        if (!file.empty()) {
+                            convert({ file, mmPath, texturesPath, graphicsPath });
+                        }
+                    },
+                    [&]() {
+                        CVarSetInteger("gEnhancements.Graphics.TexturePack", 0);
+                        CVarSave();
+                        extractDone = true;
+                    });
+                continue;
+            }
+#endif
             default:
                 break;
         }
@@ -567,6 +636,21 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
             if (status == std::future_status::ready) {
                 try {
                     extractionTask->get();
+#ifdef _WIN32
+                    if (!convertError.empty()) {
+                        BenGui::RegisterPopup("3DS Graphics Error", convertError);
+                        convertError.clear();
+                    } else if (extractStep == ES_3DS_GRAPHICS) {
+                        // The look of the 3DS game. Each option stays in the menu
+                        for (const char* option :
+                             { "gEnhancements.Mods.AlternateAssets", "gEnhancements.Graphics.3DItemDrops",
+                               "gEnhancements.Graphics.ContactShadows.Enabled",
+                               "gEnhancements.Graphics.DepthOfField.Enabled", "gEnhancements.Graphics.Glow.Enabled" }) {
+                            CVarSetInteger(option, 1);
+                        }
+                        CVarSave();
+                    }
+#endif
                 } catch (const std::exception& e) {
                     BenGui::RegisterPopup("Extraction Crashed", e.what(), "Close", "", []() { exit(1); });
                 }
