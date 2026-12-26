@@ -1,39 +1,46 @@
 [comment]: <> (Todo: Make Light Mode Image)
 [comment]: <> (Todo: Make Dark Mode Image)
 
-# 2 Ship 2 Harkinian
+# 2 Ship 2 Harkinian with Majora's Mask 3D graphics
+
+This is a fork of [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian) for players who want to experience the original N64 game with the graphics of Majora's Mask 3D. The gameplay is still the N64 one. The models, textures, animations, places, lighting, menus and text come from the 3DS version.
+
+You can press Tab at any time to go back to the look of the original 2 Ship 2 Harkinian, and press it again to return.
+
+## Screenshots
+
+| | |
+| - | - |
+| ![South Clock Town](docs/screenshots/south.webp) | ![Romani Ranch](docs/screenshots/ranch.webp) |
+| ![Southern Swamp](docs/screenshots/swamp.webp) | ![Woods of Mystery](docs/screenshots/woods.webp) |
+| ![Zora Cape](docs/screenshots/cape.webp) | ![Goron Village](docs/screenshots/goron.webp) |
+
+The screenshots use an optional texture pack for Majora's Mask 3D, which is not included.
 
 ## Discord
 
-Official Discord: https://discord.com/invite/shipofharkinian
+Official Discord of 2 Ship 2 Harkinian: https://discord.com/invite/shipofharkinian
 
-If you're having any trouble after reading through this `README`, feel free ask for help in the 2 Ship 2 Harkinian Support text channels. Please keep in mind that we do not condone piracy.
+The people there make the original project, not this fork. If you're having trouble with the 3DS graphics, please don't ask for help there. Please keep in mind that we do not condone piracy.
 
 # Quick Start
 
-2Ship does not include any copyrighted assets.  You are required to provide a supported copy of the game.
+2Ship does not include any copyrighted assets.  You are required to provide a supported copy of the game. For the 3DS graphics, you also need your own copy of Majora's Mask 3D.
 
 ### 1. Verify your ROM dump
 You can verify you have dumped a supported copy of the game by using the compatibility checker at https://2ship.equipment/. If you'd prefer to manually validate your ROM dump, you can cross-reference its `sha1` hash with the hashes [here](docs/supportedHashes.json).
 
-### 2. Download 2 Ship 2 Harkinian from [Releases](https://github.com/HarbourMasters/2Ship2Harkinian/releases)
+### 2. Download the latest [Windows build](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-windows.zip)
+This fork is only built for Windows. For Linux and macOS, use the original [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian/releases).
 
 ### 3. Launch the Game!
-#### Windows
 * Extract the zip
 * Launch `2ship.exe`
-
-#### Linux
-* Place your supported copy of the game in the same folder as the appimage.
-* Execute `2ship.appimage`. You may have to `chmod +x` the appimage via terminal.
-
-#### macOS
-* Run `2ship.app`.
 * When prompted, select your supported copy of the game.
 
-### 4. Majora's Mask 3D graphics (Windows, optional)
-* When the game asks, select your own decrypted copy of Majora's Mask 3D (USA, revision 1). The game makes the 3DS graphics from it.
-* If you have a 4K texture pack for Majora's Mask 3D, select its folder in the next question.
+### 4. Majora's Mask 3D graphics
+* When the game asks, select your own decrypted copy of Majora's Mask 3D (USA, revision 1). The game makes the 3DS graphics from it, which takes a few minutes.
+* If you have a texture pack for Majora's Mask 3D, select its folder in the next question. Any size works.
 
 ### 5. Play!
 
@@ -51,7 +58,7 @@ Congratulations, you are now sailing with 2 Ship 2 Harkinian! Have fun!
 | - | - |
 | F1 | Toggle menubar |
 | F11 | Fullscreen |
-| Tab | Toggle Alternate assets |
+| Tab | Toggle the 3DS graphics and other alternate assets |
 | Ctrl+R | Reset |
 
 ### Graphics Backends
@@ -74,13 +81,6 @@ If you're interested in creating and/or packing your own custom asset `.o2r`/`.o
 # Development
 
 If you want to manually compile 2S2H, please consult the [building instructions](docs/BUILDING.md).
-
-# Nightly Builds
-If you want to playtest a continuous integration build, you can find them at the links below. Keep in mind that these are for playtesting only, and you will likely encounter bugs and possibly crashes. 
-
-* [Windows](https://nightly.link/HarbourMasters/2ship2harkinian/workflows/main/develop/2ship-windows.zip)
-* [Linux](https://nightly.link/HarbourMasters/2ship2harkinian/workflows/main/develop/2ship-linux.zip)
-* [Mac](https://nightly.link/HarbourMasters/2ship2harkinian/workflows/main/develop/2ship-mac.zip)
 
 <a href="https://github.com/Kenix3/libultraship/">
   <picture>
