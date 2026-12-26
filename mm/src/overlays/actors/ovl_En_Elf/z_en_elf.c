@@ -5,6 +5,7 @@
  */
 
 #include "z_en_elf.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
@@ -322,6 +323,7 @@ void EnElf_Init(Actor* thisx, PlayState* play2) {
     Actor_ProcessInitChain(thisx, sInitChain);
     SkelAnime_Init(play, &this->skelAnime, &gameplay_keep_Skel_02AF58, &gameplay_keep_Anim_029140, this->jointTable,
                    this->morphTable, FAIRY_LIMB_MAX);
+    NativeSkel_RegisterFairy(&this->skelAnime, FAIRY_GET_TYPE(thisx) == FAIRY_TYPE_0 ? 0 : 2);
     ActorShape_Init(&thisx->shape, 0.0f, NULL, 15.0f);
     thisx->shape.shadowAlpha = 255;
 
@@ -1564,13 +1566,16 @@ s32 EnElf_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* p
         Matrix_MultVec3f(&sZeroVec, &sp34);
         Matrix_Translate(sp34.x, sp34.y, sp34.z, MTXMODE_NEW);
         Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+        NativeSkel_DrawLast(play, "__OTR__mm3d/extra/fairy_glow");
     }
 
     //! @note: `limbIndex` extends past `FAIRY_LIMB_MAX`.
     //! This code was copied from OoT despite the number of limbs decreasing.
     //! In OoT, this was intented to not draw wings for big fairies
+    // mm3d: the 3DS game does it
     if ((this->fairyFlags & 0x200) &&
-        ((limbIndex == FAIRY_LIMB_4) || (limbIndex == 7) || (limbIndex == 11) || (limbIndex == 14))) {
+        ((NativeSkel_IsActive() && (limbIndex != FAIRY_LIMB_6)) || (limbIndex == FAIRY_LIMB_4) || (limbIndex == 7) ||
+         (limbIndex == 11) || (limbIndex == 14))) {
         *dList = NULL;
     }
     return false;

@@ -28,6 +28,8 @@
 #include "overlays/effects/ovl_Effect_Ss_Hahen/z_eff_ss_hahen.h"
 
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 
@@ -36,6 +38,8 @@
      ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
 #define MAJORA_TENTACLE_COUNT 25
+#define MAJORA_TENTACLE_3DS "mm3d/extra/majora_tentacle"
+#define MAJORA_FLAME_3DS "mm3d/extra/majora_flame"
 #define MAJORA_WHIP_LENGTH 44
 #define MAJORA_EFFECT_COUNT 50
 
@@ -1130,7 +1134,7 @@ void Boss07_SpawnFlameEffect(PlayState* play, Vec3f* pos, Vec3f* velocity, Vec3f
             effect->scale = scale / 1000.0f;
             effect->isFadingAway = false;
             effect->alpha = 0;
-            effect->texScroll = Rand_ZeroFloat(1000.0f);
+            effect->texScroll = RoomMesh_HasModel(MAJORA_FLAME_3DS) ? 0 : Rand_ZeroFloat(1000.0f); // mm3d: burns once
             break;
         }
     }
@@ -6594,9 +6598,37 @@ void Boss07_Mask_UpdateTentacles(Boss07* this, PlayState* play, Vec3f* base, Vec
     }
 }
 
+// mm3d: one skin on a joint per point. It gets thinner by itself, and the last point has no direction of its own
+static void Boss07_Mask_DrawTentacle3DS(PlayState* play, Vec3f* pos, Vec3f* rot, f32 lengthScale, f32 rotZ) {
+    NativeChain chain = { 0, MAJORA_TENTACLE_LENGTH };
+    s32 i;
+
+    chain.shown = 1;
+    for (i = 0; i < MAJORA_TENTACLE_LENGTH; i++, pos++) {
+        Matrix_Translate(pos->x, pos->y, pos->z, MTXMODE_NEW);
+        Matrix_RotateYF(rot->y, MTXMODE_APPLY);
+        Matrix_RotateXFApply(rot->x);
+        Matrix_RotateZF(rotZ, MTXMODE_APPLY);
+        Matrix_Scale(0.035f, 0.035f, lengthScale * 0.01f * 2.3f, MTXMODE_APPLY);
+        Matrix_Get(&chain.bones[i]);
+        if (i < MAJORA_TENTACLE_LENGTH - 2) {
+            rot++;
+        }
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+    NativeSkel_DrawPose(play, MAJORA_TENTACLE_3DS, 0, 0.0f, &chain, &POLY_OPA_DISP);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 void Boss07_Mask_DrawTentacles(Boss07* this, PlayState* play, Vec3f* pos, Vec3f* rot, f32 lengthScale, f32 rotZ) {
     s32 i;
     f32 thicknessScale;
+
+    if (RoomMesh_HasModel(MAJORA_TENTACLE_3DS)) {
+        Boss07_Mask_DrawTentacle3DS(play, pos, rot, lengthScale, rotZ);
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -7853,7 +7885,18 @@ void Boss07_BattleHandler_DrawEffects(PlayState* play) {
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
 
     for (i = 0; i < MAJORA_EFFECT_COUNT; i++, effect++) {
-        if (effect->type > MAJORA_EFFECT_NONE) {
+        if (effect->type > MAJORA_EFFECT_NONE && RoomMesh_HasModel(MAJORA_FLAME_3DS)) {
+            f32 scale = effect->scale * MIN(0.25f + 0.025f * effect->texScroll, 0.5f);
+
+            FrameInterpolation_RecordOpenChild(effect, effect->type);
+            gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, effect->alpha);
+            Matrix_Translate(effect->pos.x, effect->pos.y, effect->pos.z, MTXMODE_NEW);
+            Matrix_ReplaceRotation(&play->billboardMtxF);
+            Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+            MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, gfxCtx);
+            gSPModel(POLY_XLU_DISP++, MAJORA_FLAME_3DS, G_MODEL_FADE_AT(effect->texScroll * 3));
+            FrameInterpolation_RecordCloseChild();
+        } else if (effect->type > MAJORA_EFFECT_NONE) {
             FrameInterpolation_RecordOpenChild(effect, effect->type);
             gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 200, 20, 0, effect->alpha);
             gDPPipeSync(POLY_XLU_DISP++);

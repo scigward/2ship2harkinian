@@ -9,6 +9,7 @@
 
 #include "z_eff_ss_sbn.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rScrollStep regs[0]
 #define rScroll regs[1]
@@ -120,6 +121,61 @@ u32 EffectSsSbn_Init(PlayState* play, u32 index, EffectSs* this, void* initParam
     return 1;
 }
 
+// mm3d: the bone motion of the 3DS splash, 30 frames per second: stain size and slide, drip width, length and slide
+typedef struct {
+    f32 frame, key[5];
+} SbnKey;
+static const SbnKey sWallKeys[] = {
+    { 0.0f, { 0.333f, -20.0f, 0.333f, 0.333f, 0.0f } },       { 1.0f, { 0.741f, -18.895f, 0.916f, 0.916f, 0.688f } },
+    { 2.0f, { 1.074f, -17.786f, 1.333f, 1.333f, 1.382f } },   { 3.0f, { 1.334f, -16.672f, 1.583f, 1.583f, 2.075f } },
+    { 4.0f, { 1.519f, -15.557f, 1.667f, 1.667f, 2.773f } },   { 6.0f, { 1.67f, -13.315f, 1.667f, 1.667f, 4.175f } },
+    { 31.0f, { 1.701f, 14.275f, 1.598f, 1.692f, 24.854f } },  { 60.0f, { 1.736f, 36.008f, 1.406f, 1.793f, 82.345f } },
+    { 90.0f, { 1.773f, 58.764f, 1.131f, 2.007f, 125.749f } }, { 119.0f, { 1.808f, 80.765f, 0.846f, 2.347f, 240.751f } },
+    { 139.0f, { 1.833f, 96.0f, 0.667f, 2.666f, 320.0f } },
+};
+static const SbnKey sFloorKeys[] = {
+    { 0.0f, { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f } },    { 1.0f, { 2.332f, 0.0f, 2.249f, 2.249f, 0.0f } },
+    { 2.0f, { 3.665f, 0.0f, 3.5f, 3.5f, 0.0f } },  { 3.0f, { 5.0f, 0.0f, 3.511f, 3.511f, 0.0f } },
+    { 91.0f, { 5.0f, 0.0f, 4.558f, 4.558f, 0.0f } }, { 139.0f, { 5.0f, 0.0f, 6.0f, 6.0f, 0.0f } },
+};
+
+// Draws the 3DS splash at the current matrix, false without the 3DS models
+static s32 EffectSsSbn_Draw3DS(PlayState* play, EffectSs* this, const SbnKey* key, const char* drip,
+                               const char* stain) {
+    f32 frame = CLAMP((93 - this->life) * 1.5f, 0.0f, 139.0f);
+    f32 now[5];
+    f32 t;
+    s32 i;
+
+    if (!RoomMesh_HasModel(drip)) {
+        return false;
+    }
+    while (frame > key[1].frame) {
+        key++;
+    }
+    t = (frame - key[0].frame) / (key[1].frame - key[0].frame);
+    for (i = 0; i < 5; i++) {
+        now[i] = LERPIMP(key[0].key[i], key[1].key[i], t);
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Matrix_RotateYF(-M_PIf, MTXMODE_APPLY);
+    Matrix_Push();
+    Matrix_Translate(0.0f, 0.0f, now[4], MTXMODE_APPLY);
+    Matrix_Scale(now[2], 1.0f, now[3], MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_XLU_DISP++, drip, frame * 2);
+    Matrix_Pop();
+    Matrix_Translate(0.0f, 0.0f, now[1], MTXMODE_APPLY);
+    Matrix_Scale(now[0], 1.0f, now[0], MTXMODE_APPLY);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_XLU_DISP++, stain, frame * 2);
+
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 void EffectSsSbn_DrawSliding(PlayState* play, u32 index, EffectSs* this) {
     GraphicsContext* gfxCtx = play->state.gfxCtx;
     MtxF mtx;
@@ -131,6 +187,10 @@ void EffectSsSbn_DrawSliding(PlayState* play, u32 index, EffectSs* this) {
     Matrix_Mult(&mtx, MTXMODE_NEW);
     Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
     Matrix_Scale(0.05f, 0.05f, 0.05f, MTXMODE_APPLY);
+
+    if (EffectSsSbn_Draw3DS(play, this, sWallKeys, "mm3d/extra/pop_wall0", "mm3d/extra/pop_wall1")) {
+        return;
+    }
 
     OPEN_DISPS(gfxCtx);
 
@@ -172,6 +232,10 @@ void EffectSsSbn_Draw(PlayState* play, u32 index, EffectSs* this) {
     Matrix_Mult(&mtx, MTXMODE_NEW);
     Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
     Matrix_Scale(0.05f, 0.05f, 0.05f, MTXMODE_APPLY);
+
+    if (EffectSsSbn_Draw3DS(play, this, sFloorKeys, "mm3d/extra/pop_floor0", "mm3d/extra/pop_floor1")) {
+        return;
+    }
 
     OPEN_DISPS(gfxCtx);
 

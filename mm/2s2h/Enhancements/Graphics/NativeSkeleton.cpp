@@ -71,6 +71,9 @@ struct NativeDraw {
     std::vector<bool> had;          // limbs with a list of their own
     std::vector<Gfx*> list;         // what the actor's callback left for each limb
     std::vector<bool> skipped;
+    const NativeChain* chain = nullptr;
+    const char* last = nullptr;
+    Mtx* lastMtx;
     // the limb between NativeSkel_PreLimb and NativeSkel_Limb
     MtxF parent, limb;
     Vec3f pos;
@@ -300,6 +303,30 @@ void NativeSkel_Register(SkelAnime* skelAnime, const char* skeletonPath) {
     }
 }
 
+// The three share an N64 skeleton, but not a 3DS model
+void NativeSkel_RegisterFairy(SkelAnime* skelAnime, s32 kind) {
+    static const char* skeletons[] = { "__OTR__objects/gameplay_keep/gameplay_keep_Skel_02Atat",
+                                       "__OTR__objects/gameplay_keep/gameplay_keep_Skel_02Atae",
+                                       "__OTR__objects/gameplay_keep/gameplay_keep_Skel_02Afly" };
+    NativeSkel_Register(skelAnime, skeletons[kind]);
+}
+
+static std::unique_ptr<NativeDraw> StartDraw(NativeInstance& inst) {
+    const NativeModel& model = *inst.model;
+    auto draw = std::make_unique<NativeDraw>();
+    draw->inst = &inst;
+    draw->model = &model;
+    Matrix_Get(&draw->base);
+    draw->world.resize(model.bones);
+    draw->done.resize(model.bones);
+    draw->drawn.resize(model.bones);
+    draw->turned.resize(model.bones);
+    draw->had.resize(model.limbs);
+    draw->list.resize(model.limbs);
+    draw->skipped.resize(model.limbs);
+    return draw;
+}
+
 void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable) {
     sDraws.push_back(nullptr);
     auto it = sInstances.find(jointTable);
@@ -328,19 +355,7 @@ void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable) {
     }
     inst.animation = anime->animation;
     UpdatePose(inst, clip, play->gameplayFrames);
-
-    auto draw = std::make_unique<NativeDraw>();
-    draw->inst = &inst;
-    draw->model = &model;
-    Matrix_Get(&draw->base);
-    draw->world.resize(model.bones);
-    draw->done.resize(model.bones);
-    draw->drawn.resize(model.bones);
-    draw->turned.resize(model.bones);
-    draw->had.resize(model.limbs);
-    draw->list.resize(model.limbs);
-    draw->skipped.resize(model.limbs);
-    sDraws.back() = std::move(draw);
+    sDraws.back() = StartDraw(inst);
 }
 
 void NativeSkel_PreLimb(s32 limbIndex, Gfx* dList, Vec3f* pos, Vec3s* rot) {
@@ -549,6 +564,15 @@ static bool IsShown(const NativeDraw& draw, const NativeGroup& group) {
     return true;
 }
 
+// For the actor's callback: this list comes after the 3DS model, with the current matrix
+void NativeSkel_DrawLast(PlayState* play, const char* list) {
+    if (NativeDraw* draw = CurrentDraw()) {
+        draw->last = list;
+        draw->lastMtx = (Mtx*)GRAPH_ALLOC(play->state.gfxCtx, sizeof(Mtx));
+        Matrix_ToMtx(draw->lastMtx);
+    }
+}
+
 // Drawn last, because the callbacks can still set texture segments for the N64 lists
 void NativeSkel_End(PlayState* play, Gfx** gfx) {
     if (NativeDraw* draw = CurrentDraw()) {
@@ -563,7 +587,8 @@ void NativeSkel_End(PlayState* play, Gfx** gfx) {
         }
         for (u32 b = 0; b < model.bones; b++) {
             const s32 parent = model.parent[b];
-            MtxF world = BoneWorld(*draw, b);
+            const s32 link = draw->chain != nullptr ? b - draw->chain->first : -1;
+            MtxF world = link >= 0 && link < draw->chain->count ? draw->chain->bones[link] : BoneWorld(*draw, b);
             if (!draw->turned[b] && !mapped[b] && parent >= 0 && draw->turned[parent]) {
                 draw->drawn[b] = Mult(draw->drawn[parent], JointMtx(draw->inst->pose[b]));
                 draw->turned[b] = true;
@@ -584,13 +609,43 @@ void NativeSkel_End(PlayState* play, Gfx** gfx) {
         gSPMatrix((*gfx)++, &mtx[model.bones], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         for (u32 g = 0; g < model.groups; g++) {
             const NativeGroup& group = model.group[g];
+            if (draw->chain != nullptr && !(draw->chain->shown & (1 << g))) {
+                continue;
+            }
+            const bool red = draw->chain != nullptr && (draw->chain->red & (1 << g));
+            if (red) {
+                *gfx = Gfx_SetFog(*gfx, 255, 0, 0, 255, 0x384, 0x44B);
+            }
             if ((draw->inst->clip->groups & (1 << g)) && IsShown(*draw, group)) {
                 gSPDisplayList((*gfx)++, (Gfx*)group.path);
             }
+            if (red) {
+                *gfx = Play_SetFog(play, *gfx);
+            }
         }
         gSPSkinMatrices((*gfx)++, NULL, 0);
+        if (draw->last != nullptr) {
+            gSPMatrix((*gfx)++, draw->lastMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+            gSPDisplayList((*gfx)++, (Gfx*)draw->last);
+        }
     }
     sDraws.pop_back();
+}
+
+s32 NativeSkel_DrawPose(PlayState* play, const char* path, s32 clip, f32 frame, const NativeChain* chain, Gfx** gfx) {
+    auto model = ResourceMgr_IsAltAssetsEnabled() ? LoadModel(path) : nullptr;
+    if (model == nullptr) {
+        return false;
+    }
+    SkelAnime anime = {};
+    anime.curFrame = frame;
+    anime.animLength = model->clip[clip].frames;
+    NativeInstance inst = { &anime, model };
+    UpdatePose(inst, &model->clip[clip], 0);
+    sDraws.push_back(StartDraw(inst));
+    CurrentDraw()->chain = chain;
+    NativeSkel_End(play, gfx);
+    return true;
 }
 
 // Horses are drawn in one piece, with skin->mtx as the actor's matrix

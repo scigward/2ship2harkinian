@@ -7,11 +7,15 @@
 #include "z_en_bat.h"
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
 #include "objects/object_bat/object_bat.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_IGNORE_QUAKE | ACTOR_FLAG_CAN_ATTACH_TO_ARROW)
 
 #define BAD_BAT_FLAP_FRAME 5
+// mm3d: clip 0 flies, 1 hangs upside down, 2 dies
+#define BAD_BAT_3DS "mm3d/extra/bat"
 
 void EnBat_Init(Actor* thisx, PlayState* play);
 void EnBat_Destroy(Actor* thisx, PlayState* play);
@@ -188,12 +192,15 @@ s32 EnBat_IsGraveyardOnSecondDay(PlayState* play) {
 
 void EnBat_StepAnimation(EnBat* this, s32 frameStep) {
     s32 prevFrame = this->animationFrame;
+    s32 frameCount = ARRAY_COUNT(sWingsDLs);
+    s32 flapFrame = BAD_BAT_FLAP_FRAME;
 
-    this->animationFrame += frameStep;
-    if (this->animationFrame >= ARRAY_COUNT(sWingsDLs)) {
-        this->animationFrame -= ARRAY_COUNT(sWingsDLs);
+    if (RoomMesh_HasModel(BAD_BAT_3DS)) {
+        frameCount = (this->paramFlags & BAD_BAT_PARAMFLAG_PERCH) ? 120 : 12;
+        flapFrame = 4;
     }
-    if ((prevFrame < BAD_BAT_FLAP_FRAME) && (this->animationFrame >= BAD_BAT_FLAP_FRAME)) {
+    this->animationFrame = (this->animationFrame + frameStep) % frameCount;
+    if ((prevFrame < flapFrame) && (this->animationFrame >= flapFrame)) {
         Actor_PlaySfx(&this->actor, NA_SE_EN_FFLY_FLY);
     }
 }
@@ -349,15 +356,21 @@ void EnBat_SetupDie(EnBat* this, PlayState* play) {
 
     this->collider.base.acFlags &= ~AC_ON;
     this->actor.flags |= ACTOR_FLAG_UPDATE_CULLING_DISABLED;
+    if (RoomMesh_HasModel(BAD_BAT_3DS)) {
+        this->animationFrame = 0;
+    }
     this->actionFunc = EnBat_Die;
 }
 
 void EnBat_Die(EnBat* this, PlayState* play) {
     Math_StepToF(&this->actor.speed, 0.0f, 0.5f);
     this->actor.colorFilterTimer = 40;
+    if (RoomMesh_HasModel(BAD_BAT_3DS)) {
+        this->animationFrame = CLAMP_MAX(this->animationFrame + 1, 21);
+    }
 
     if (!(this->actor.flags & ACTOR_FLAG_ATTACHED_TO_ARROW)) {
-        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX) {
+        if (this->drawDmgEffType != ACTOR_DRAW_DMGEFF_FROZEN_NO_SFX && !RoomMesh_HasModel(BAD_BAT_3DS)) {
             Math_ScaledStepToS(&this->actor.shape.rot.x, 0x4000, 0x200);
             this->actor.shape.rot.z += 0x1780;
         }
@@ -523,6 +536,8 @@ void EnBat_Update(Actor* thisx, PlayState* play) {
 void EnBat_Draw(Actor* thisx, PlayState* play) {
     EnBat* this = (EnBat*)thisx;
     Gfx* gfx;
+    s32 clip = (this->paramFlags & BAD_BAT_PARAMFLAG_PERCH) != 0;
+    u8 alpha = 255;
 
     // Draw body and wings
     if (this->actor.projectedPos.z > 0.0f) {
@@ -532,11 +547,17 @@ void EnBat_Draw(Actor* thisx, PlayState* play) {
 
         gSPDisplayList(&gfx[0], gSetupDLs[SETUPDL_25]);
         MATRIX_FINALIZE_AND_LOAD(&gfx[1], play->state.gfxCtx);
-        gSPDisplayList(&gfx[2], gBadBatSetupDL);
-        gSPDisplayList(&gfx[3], gBadBatBodyDL);
-        gSPDisplayList(&gfx[4], sWingsDLs[this->animationFrame]);
-
-        POLY_OPA_DISP = &gfx[5];
+        POLY_OPA_DISP = &gfx[2];
+        if (this->actionFunc == EnBat_Die) {
+            alpha = CLAMP((22.0f - 1.5f * this->animationFrame) * 0.05f, 0.0f, 1.0f) * 255.0f;
+            clip = 2;
+        }
+        gDPSetEnvColor(POLY_OPA_DISP++, 255, 255, 255, alpha);
+        if (!NativeSkel_DrawPose(play, BAD_BAT_3DS, clip, this->animationFrame, NULL, &POLY_OPA_DISP)) {
+            gSPDisplayList(POLY_OPA_DISP++, gBadBatSetupDL);
+            gSPDisplayList(POLY_OPA_DISP++, gBadBatBodyDL);
+            gSPDisplayList(POLY_OPA_DISP++, sWingsDLs[this->animationFrame % ARRAY_COUNT(sWingsDLs)]);
+        }
 
         CLOSE_DISPS(play->state.gfxCtx);
     }
@@ -545,7 +566,9 @@ void EnBat_Draw(Actor* thisx, PlayState* play) {
     if (this->drawDmgEffAlpha > 0.0f) {
         s16 rollAngle;
 
-        if (this->animationFrame < BAD_BAT_FLAP_FRAME - 1) {
+        if (RoomMesh_HasModel(BAD_BAT_3DS)) {
+            rollAngle = 0;
+        } else if (this->animationFrame < BAD_BAT_FLAP_FRAME - 1) {
             rollAngle = this->animationFrame * (15 * (0x10000 / 360));
         } else {
             rollAngle = (this->animationFrame >= BAD_BAT_FLAP_FRAME)

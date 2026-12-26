@@ -358,6 +358,24 @@ extern "C" bool Hud3DS_DrawTimerDigits(PlayState* play, s32 timer, const s16* di
     return true;
 }
 
+extern "C" bool Hud3DS_DrawBossName(PlayState* play, TitleCardContext* titleCtx) {
+    // The rows of the sheet
+    static const char* sNames[] = { "Odolwa", "Goht", "Gyorg", "Twinmold", "sMask", "sIncarnation", "sWrath" };
+    if (!IsOn()) {
+        return false;
+    }
+    for (s32 i = 0; i < ARRAY_COUNT(sNames); i++) {
+        if (strstr((const char*)titleCtx->texture, sNames[i]) != nullptr) {
+            Color color = RGBA(titleCtx->intensity, titleCtx->intensity, titleCtx->intensity, 0xFF);
+            Begin(play, titleCtx->alpha);
+            PutMiddle(BOSS_NAMES, titleCtx->x, titleCtx->y, 512, 64, 0, i * 64, 512, 64, color);
+            End(play);
+            return true;
+        }
+    }
+    return false;
+}
+
 // The clock is a bar of three days. The 3DS screen is wider than the N64 screen, so the bar is smaller here
 static const f32 CLOCK_SCALE = 0.76f;
 

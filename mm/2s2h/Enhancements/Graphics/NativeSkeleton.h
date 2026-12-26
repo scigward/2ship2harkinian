@@ -9,6 +9,7 @@ extern "C" {
 
 // mm3d: characters drawn on their own 3DS skeleton and clips. The N64 limbs are still walked for the actor's callbacks.
 void NativeSkel_Register(SkelAnime* skelAnime, const char* skeletonPath);
+void NativeSkel_RegisterFairy(SkelAnime* skelAnime, s32 kind); // 0 Tatl, 1 Tael, 2 any other fairy
 void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable);
 void NativeSkel_PreLimb(s32 limbIndex, Gfx* dList, Vec3f* pos, Vec3s* rot);
 Gfx* NativeSkel_Limb(s32 limbIndex, Gfx* dList);
@@ -16,8 +17,18 @@ void NativeSkel_Transform(s32 limbIndex);
 void NativeSkel_PushLimb(PlayState* play, s32 limbIndex, Gfx** dList, Gfx** gfx);
 void NativeSkel_PopLimb(void);
 s32 NativeSkel_IsActive(void);
+void NativeSkel_DrawLast(PlayState* play, const char* list);
 s32 NativeSkel_DrawPart(s32 limbIndex, Gfx* dList, s32 withChildren);
 void NativeSkel_End(PlayState* play, Gfx** gfx);
+
+// Bones that the actor places itself, and one bit per group: drawn at all, drawn in red
+typedef struct {
+    s32 first, count;
+    MtxF bones[16];
+    u32 shown, red;
+} NativeChain;
+// For actors without an N64 skeleton. The frame has to be inside the clip, false without the 3DS model
+s32 NativeSkel_DrawPose(PlayState* play, const char* path, s32 clip, f32 frame, const NativeChain* chain, Gfx** gfx);
 s32 NativeSkel_BeginSkin(PlayState* play, Skin* skin, s32 setTranslation);
 void NativeSkel_EndSkin(PlayState* play, Gfx** gfx);
 

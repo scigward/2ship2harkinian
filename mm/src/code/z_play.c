@@ -1444,6 +1444,10 @@ void Play_DrawMain(PlayState* this) {
                 Environment_FillScreen(gfxCtx, 0, 0, 0, this->bgCoverAlpha, FILL_SCREEN_OPA);
             }
 
+            // First in the overlay list: after the world, before the cursors and title cards of the actors
+            Glow_Draw(this);
+            RoomMesh_DrawBloom(this);
+            DepthOfField_Draw(this);
             ContactShadows_Start(this);
 
             if (1) {
@@ -1496,9 +1500,6 @@ void Play_DrawMain(PlayState* this) {
                 DebugDisplay_DrawObjects(this);
             }
 
-            Glow_Draw(this);
-            RoomMesh_DrawBloom(this);
-            DepthOfField_Draw(this);
             Play_DrawMotionBlur(this);
 
             if ((R_PAUSE_BG_PRERENDER_STATE == PAUSE_BG_PRERENDER_SETUP) ||

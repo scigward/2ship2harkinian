@@ -7,6 +7,7 @@
 #include "z_bg_dy_yoseizo.h"
 #include "overlays/actors/ovl_Demo_Effect/z_demo_effect.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_UPDATE_DURING_OCARINA)
 
@@ -14,6 +15,19 @@ void BgDyYoseizo_Init(Actor* thisx, PlayState* play);
 void BgDyYoseizo_Destroy(Actor* thisx, PlayState* play);
 void BgDyYoseizo_Update(Actor* thisx, PlayState* play);
 void BgDyYoseizo_Draw(Actor* thisx, PlayState* play);
+
+// mm3d: the body and the three eyes of each fairy. The 3DS game gives Power the green ones and Wisdom the red ones
+#define PICTURES_3DS(type)                                                              \
+    {                                                                                   \
+        "__OTR__mm3d/extra/great_fairy_" type "_0", "__OTR__mm3d/extra/great_fairy_" type "_1", \
+            "__OTR__mm3d/extra/great_fairy_" type "_2", "__OTR__mm3d/extra/great_fairy_" type "_3" \
+    }
+static const char* s3DSPictures[][4] = { PICTURES_3DS("0"), PICTURES_3DS("1"), PICTURES_3DS("2"), PICTURES_3DS("3"),
+                                         PICTURES_3DS("4") };
+
+static s32 BgDyYoseizo_Is3DS(void) {
+    return RoomMesh_HasModel(s3DSPictures[0][0] + strlen("__OTR__"));
+}
 
 void func_80A0B184(BgDyYoseizo* this, PlayState* play);
 void func_80A0BB08(BgDyYoseizo* this, PlayState* play);
@@ -197,6 +211,9 @@ void BgDyYoseizo_SpawnEffects(BgDyYoseizo* this, s16 trajectoryType, s32 count) 
                 break;
         }
 
+        if ((effectType == GREAT_FAIRY_TYPE_POWER || effectType == GREAT_FAIRY_TYPE_WISDOM) && BgDyYoseizo_Is3DS()) {
+            effectType = GREAT_FAIRY_TYPE_POWER + GREAT_FAIRY_TYPE_WISDOM - effectType;
+        }
         primColor.r = sEffectPrimColors[effectType].r;
         primColor.g = sEffectPrimColors[effectType].g;
         primColor.b = sEffectPrimColors[effectType].b;
@@ -608,6 +625,13 @@ void BgDyYoseizo_Draw(Actor* thisx, PlayState* play) {
 
     // Set eyes and hair colour, not actually animated.
     AnimatedMat_DrawStepOpa(play, Lib_SegmentedToVirtual(gGreatFairyAppearenceTexAnim), appearance);
+    if (BgDyYoseizo_Is3DS()) {
+        s32 type = GREAT_FAIRY_GET_TYPE(&this->actor);
+        const char** pictures = s3DSPictures[type < ARRAY_COUNT(s3DSPictures) ? type : GREAT_FAIRY_TYPE_MAGIC];
+
+        gSPSegment(POLY_OPA_DISP++, 0x08, pictures[1 + this->eyeIndex]);
+        gSPSegment(POLY_OPA_DISP++, 0x0B, pictures[0]);
+    }
 
     // Draw mouth
     {

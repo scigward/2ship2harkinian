@@ -98,6 +98,23 @@ static u8 sAlphaTypeIndices[] = {
     2, 1, 1, 2, 0, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 1, 0, 1, 2, 0,
 };
 
+// mm3d: one beam per fairy, it fades as a whole
+static s32 EnDyExtra_Draw3DS(EnDyExtra* this, PlayState* play) {
+    static const char* sBeams[] = { "mm3d/extra/great_beam_0", "mm3d/extra/great_beam_1", "mm3d/extra/great_beam_2",
+                                    "mm3d/extra/great_beam_3", "mm3d/extra/great_beam_4" };
+
+    if (!RoomMesh_HasModel(sBeams[this->type])) {
+        return false;
+    }
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, 255, 255, 255, (u8)(this->alphaScale * 255.0f));
+    gSPModel(POLY_XLU_DISP++, sBeams[this->type], G_MODEL_FADE);
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 void EnDyExtra_Draw(Actor* thisx, PlayState* play) {
     s32 pad;
     EnDyExtra* this = (EnDyExtra*)thisx;
@@ -105,6 +122,10 @@ void EnDyExtra_Draw(Actor* thisx, PlayState* play) {
     Vtx* vertices = ResourceMgr_LoadVtxByName(Lib_SegmentedToVirtual(gGreatFairySpiralBeamVtx));
     s32 i;
     u8 alphas[3];
+
+    if (EnDyExtra_Draw3DS(this, play)) {
+        return;
+    }
 
     alphas[0] = 0.0f;
     alphas[1] = (s32)(this->alphaScale * 240.0f);

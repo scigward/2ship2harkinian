@@ -1040,7 +1040,7 @@ void TitleCard_Update(GameState* gameState, TitleCardContext* titleCtx) {
 }
 
 void TitleCard_Draw(GameState* gameState, TitleCardContext* titleCtx) {
-    if (titleCtx->alpha != 0) {
+    if (titleCtx->alpha != 0 && !Hud3DS_DrawBossName((PlayState*)gameState, titleCtx)) {
         s32 width = titleCtx->width;
         s32 height = titleCtx->height;
         s32 doubleWidth = width * 2;

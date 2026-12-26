@@ -9,6 +9,7 @@
 #include "objects/object_delf/object_delf.h"
 #include "z64animation.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
@@ -680,6 +681,7 @@ void DmChar00_Init(Actor* thisx, PlayState* play) {
     ActorShape_Init(&thisx->shape, 0.0f, ActorShadow_DrawCircle, 24.0f);
     SkelAnime_Init(play, &this->skelAnime, gameplay_keep_Skel_02AF58, &gameplay_keep_Anim_029140, this->jointTable,
                    this->morphTable, FAIRY_LIMB_MAX);
+    NativeSkel_RegisterFairy(&this->skelAnime, DMCHAR00_GET(thisx));
     ActorShape_Init(&thisx->shape, 0.0f, NULL, 15.0f);
     DmChar00_ChangeAnim(&this->skelAnime, &sAnimationInfo[DMCHAR00_ANIM_0], 0);
     Actor_SetScale(thisx, 0.01f);
@@ -1045,6 +1047,7 @@ s32 DmChar00_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
         Matrix_MultVec3f(&D_80AA7808, &sp1C);
         Matrix_Translate(sp1C.x, sp1C.y, sp1C.z, MTXMODE_NEW);
         Matrix_Scale(sp28, sp28, sp28, MTXMODE_APPLY);
+        NativeSkel_DrawLast(play, "__OTR__mm3d/extra/fairy_glow");
     }
     return false;
 }

@@ -48,7 +48,8 @@ enum {
     GOT,
     PLATE,
     MOVIE,
-    LETTERS
+    LETTERS,
+    BOSS_NAMES
 };
 enum {
     PART_GROUPS,

@@ -5,6 +5,8 @@
  */
 
 #include "z_en_elforg.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
@@ -52,6 +54,50 @@ static ColliderCylinderInit sCylinderInit = {
     },
     { 16, 32, 0, { 0, 0, 0 } },
 };
+
+// mm3d: the glow per area, which is also the name of the body in that color
+static const char* s3DSFairies[STRAY_FAIRY_AREA_MAX] = {
+    "__OTR__mm3d/extra/fairy_0", "__OTR__mm3d/extra/fairy_1", "__OTR__mm3d/extra/fairy_2",
+    "__OTR__mm3d/extra/fairy_3", "__OTR__mm3d/extra/fairy_4",
+};
+
+static const char* EnElforg_Get3DSModel(EnElforg* this) {
+    const char* model = s3DSFairies[this->area < STRAY_FAIRY_AREA_MAX ? this->area : STRAY_FAIRY_AREA_CLOCK_TOWN];
+
+    return RoomMesh_HasModel(model + strlen("__OTR__")) ? model : NULL;
+}
+
+// The 3DS fairy does not face the camera. Now and then it picks a new way to turn (0x424df8, at 30 updates per second)
+static void EnElforg_Turn3DS(EnElforg* this, PlayState* play) {
+    s16 target = this->actor.shape.rot.y;
+    s16 swing = 0x480 * Math_SinS((play->gameplayFrames * 0xC00) & 0x7FFF);
+
+    if (this->turnTimer-- <= 0) {
+        this->turnTimer = 200 + Rand_ZeroFloat(1200.0f);
+        this->turnKind = Rand_ZeroFloat(6.0f);
+    }
+    switch (this->turnKind) {
+        case 0:
+            target = this->actor.world.rot.y;
+            break;
+        case 1:
+            target = this->actor.yawTowardsPlayer;
+            break;
+        case 2:
+            target += 0x480;
+            break;
+        case 3:
+            target -= 0x480;
+            break;
+        case 4:
+            target += swing;
+            break;
+        case 5:
+            target -= swing;
+            break;
+    }
+    Math_SmoothStepToS(&this->actor.shape.rot.y, target, 2, 0x600, 0x180);
+}
 
 void EnElforg_InitializeParams(EnElforg* this) {
     this->actor.speed = 1.0f;
@@ -620,12 +666,21 @@ void EnElforg_Update(Actor* thisx, PlayState* play) {
     } else {
         this->direction = -Rand_ZeroFloat(20.0f) - 20.0f;
     }
+
+    if (EnElforg_Get3DSModel(this) != NULL) {
+        EnElforg_Turn3DS(this, play);
+    } else {
+        this->actor.shape.rot.y = 0;
+    }
 }
 
 s32 EnElforg_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx,
                               Gfx** gfx) {
     EnElforg* this = (EnElforg*)thisx;
 
+    if (limbIndex == STRAY_FAIRY_LIMB_GLOW && NativeSkel_IsActive()) {
+        *dList = (Gfx*)EnElforg_Get3DSModel(this);
+    }
     if (this->direction < 0) {
         if (limbIndex == STRAY_FAIRY_LIMB_LEFT_FACING_HEAD) {
             *dList = NULL;
@@ -640,6 +695,7 @@ s32 EnElforg_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f
 void EnElforg_Draw(Actor* thisx, PlayState* play) {
     s32 pad;
     EnElforg* this = (EnElforg*)thisx;
+    const char* model = EnElforg_Get3DSModel(this);
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -667,11 +723,20 @@ void EnElforg_Draw(Actor* thisx, PlayState* play) {
             break;
     }
 
-    Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+    if (model == NULL) {
+        Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+    }
 
     POLY_XLU_DISP =
         SkelAnime_DrawFlex(play, this->skelAnime.skeleton, this->skelAnime.jointTable, this->skelAnime.dListCount,
                            EnElforg_OverrideLimbDraw, NULL, &this->actor, POLY_XLU_DISP);
+
+    if (model != NULL) {
+        Matrix_Translate(0.0f, 0.0f, -125.0f, MTXMODE_APPLY);
+        Matrix_ReplaceRotation(&play->billboardMtxF);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, model + strlen("__OTR__"), G_MODEL_PLAIN);
+    }
 
     CLOSE_DISPS(play->state.gfxCtx);
 }

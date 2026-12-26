@@ -14,6 +14,8 @@
 
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS                                                                                 \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
@@ -1375,6 +1377,59 @@ Gfx* D_809DFA9C[] = {
 
 Vec3f D_809DFAF4 = { -10000.0f, -100000.0f, -100000.0f };
 
+// mm3d: the 3DS body is one skin on a head and 13 joints. They follow the flown path like the N64 segments, but closer
+#define TWINMOLD_JOINT_COUNT 13
+
+static const char* Boss02_Get3DSModel(Boss02* this) {
+    return TWINMOLD_GET_TYPE(&this->actor) == TWINMOLD_TYPE_RED ? "mm3d/extra/twinmold_red"
+                                                                : "mm3d/extra/twinmold_blue";
+}
+
+// The current matrix is the one of the head
+static void Boss02_Draw3DS(Boss02* this, PlayState* play, f32 floorY, f32 tailPitch, f32 tailYaw) {
+    NativeChain chain;
+    f32 stepLength = this->unk_0195 ? 78.125f : 62.5f; // flown in one update, in units of the model
+    s32 i;
+
+    chain.first = 19;
+    chain.count = TWINMOLD_JOINT_COUNT;
+    chain.shown = (1 << 13) | ((this->unk_1678 > 0) << 14);
+    chain.red = ((this->unk_0156 & 1) && (this->unk_0158 == 0)) ? (1 << 13) | (1 << 14) : 0;
+
+    Matrix_Push();
+    for (i = 0; i < TWINMOLD_JOINT_COUNT; i++) {
+        s32 isTail = i == TWINMOLD_JOINT_COUNT - 1;
+        s32 segment = isTail ? 21 : i * 22 / TWINMOLD_JOINT_COUNT;
+        f32 steps = (i == 0 ? 478.0f : 491.5f + 426.5f * i) / stepLength;
+        s32 from = steps;
+        s32 idx = (this->unk_014E + ARRAY_COUNT(this->unk_01BC) - from) % ARRAY_COUNT(this->unk_01BC);
+        s32 next = (idx + ARRAY_COUNT(this->unk_01BC) - 1) % ARRAY_COUNT(this->unk_01BC);
+        Vec3f pos;
+
+        Math_Vec3f_Lerp(&this->unk_01BC[idx], &this->unk_01BC[next], steps - from, &pos);
+        Matrix_Translate(pos.x, pos.y, pos.z, MTXMODE_NEW);
+        Matrix_RotateYF(this->unk_0B1C[idx].y + (isTail ? tailYaw : 0.0f), MTXMODE_APPLY);
+        Matrix_RotateXFApply((isTail ? tailPitch : 0.0f) - this->unk_0B1C[idx].x);
+        Matrix_RotateZF(this->unk_0B1C[idx].z, MTXMODE_APPLY);
+        Matrix_Scale(this->actor.scale.x, this->actor.scale.y, this->actor.scale.z, MTXMODE_APPLY);
+        Matrix_RotateYF(-(M_PIf / 2), MTXMODE_APPLY);
+        Matrix_Get(&chain.bones[i]);
+
+        if (segment < this->unk_1678 && floorY < pos.y) {
+            chain.shown |= 1 << i;
+        }
+        if ((this->unk_0156 & 1) && (segment >= this->unk_0158) && (this->unk_015A >= segment)) {
+            chain.red |= 1 << i;
+        }
+    }
+    Matrix_Pop();
+
+    OPEN_DISPS(play->state.gfxCtx);
+    NativeSkel_DrawPose(play, Boss02_Get3DSModel(this), 0, (u16)(this->unk_014C * (this->unk_0195 ? 2 : 1)) % 80, &chain,
+                        &POLY_OPA_DISP);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 void Boss02_Twinmold_Draw(Actor* thisx, PlayState* play2) {
     PlayState* play = play2;
     Boss02* this = (Boss02*)thisx;
@@ -1390,6 +1445,7 @@ void Boss02_Twinmold_Draw(Actor* thisx, PlayState* play2) {
     f32 spA0;
     f32 sp9C;
     f32 sp98;
+    s32 is3DS = RoomMesh_HasModel(Boss02_Get3DSModel(this));
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -1429,12 +1485,16 @@ void Boss02_Twinmold_Draw(Actor* thisx, PlayState* play2) {
     Matrix_MultVecZ(300.0f, &this->unk_017C);
     Math_Vec3f_Copy(&this->actor.focus.pos, &this->unk_017C);
 
-    if ((this->unk_0156 & 1) && (this->unk_0158 == 0)) {
-        POLY_OPA_DISP = Gfx_SetFog(POLY_OPA_DISP, 255, 0, 0, 255, 0x384, 0x44B);
-    }
+    if (is3DS) {
+        Boss02_Draw3DS(this, play, sp98, this->unk_0144 < 20 ? spAC : 0.0f, this->unk_0144 < 20 ? spA8 : 0.0f);
+    } else {
+        if ((this->unk_0156 & 1) && (this->unk_0158 == 0)) {
+            POLY_OPA_DISP = Gfx_SetFog(POLY_OPA_DISP, 255, 0, 0, 255, 0x384, 0x44B);
+        }
 
-    SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, NULL, NULL, &this->actor);
-    POLY_OPA_DISP = Play_SetFog(play, POLY_OPA_DISP);
+        SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, NULL, NULL, &this->actor);
+        POLY_OPA_DISP = Play_SetFog(play, POLY_OPA_DISP);
+    }
 
     spA4 = 0.0f;
     spA0 = 0.0f;
@@ -1443,6 +1503,10 @@ void Boss02_Twinmold_Draw(Actor* thisx, PlayState* play2) {
             phi_v0 = (D_809DF5E4[i + 1] + this->unk_014E) % ARRAY_COUNT(this->unk_01BC);
         } else {
             phi_v0 = (D_809DF5B4[i + 1] + this->unk_014E) % ARRAY_COUNT(this->unk_01BC);
+        }
+        if (is3DS) { // the hit spheres end at the 3DS tail
+            phi_v0 = (this->unk_014E + ARRAY_COUNT(this->unk_01BC) - (i + 1) * (this->unk_0195 ? 16 : 20) / 5) %
+                     ARRAY_COUNT(this->unk_01BC);
         }
 
         if ((i == 21) && (this->unk_0144 < 20)) {
@@ -1466,7 +1530,7 @@ void Boss02_Twinmold_Draw(Actor* thisx, PlayState* play2) {
         }
 
         if (i < this->unk_1678) {
-            if (sp98 < this->unk_01BC[phi_v0].y) {
+            if (sp98 < this->unk_01BC[phi_v0].y && !is3DS) {
                 gSPDisplayList(POLY_OPA_DISP++, D_809DFA9C[i]);
             }
             POLY_OPA_DISP = Play_SetFog(play, POLY_OPA_DISP);

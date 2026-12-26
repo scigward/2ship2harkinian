@@ -34,7 +34,7 @@ static const struct {
     { "__OTR__mm3d/ui/hud", 512, 256 },      { "__OTR__mm3d/ui/touch", 256, 128 },
     { "__OTR__mm3d/ui/hints", 512, 128 },    { "__OTR__mm3d/ui/got", 64, 32 },
     { "__OTR__mm3d/ui/plate", 256, 256 },    { "__OTR__mm3d/ui/movie", 400, 240 },
-    { "__OTR__mm3d/ui/letters", 320, 320 },
+    { "__OTR__mm3d/ui/letters", 320, 320 },  { "__OTR__mm3d/ui/boss_names", 512, 448 },
 };
 
 f32 gPageHeight;

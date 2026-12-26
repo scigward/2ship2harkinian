@@ -46,6 +46,7 @@ bool Hud3DS_DrawAButton(PlayState* play);
 bool Hud3DS_DrawClock(PlayState* play, s32 alpha);
 bool Hud3DS_DrawMinigame(PlayState* play);
 bool Hud3DS_DrawTimerIcon(PlayState* play, s32 timer);
+bool Hud3DS_DrawBossName(PlayState* play, TitleCardContext* titleCtx);
 bool Hud3DS_DrawTimerDigits(PlayState* play, s32 timer, const s16* digits, s32 count, u32 color);
 // The 3DS message box. The other functions work only while it is on
 bool TextBox3DS_IsOn(PlayState* play);

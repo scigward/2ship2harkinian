@@ -58,6 +58,8 @@ typedef struct EnElforg {
     /* 0x224 */ f32 targetSpeedXZ;
     /* 0x228 */ f32 targetDistanceFromHome;
     /* 0x22C */ EnElforgActionFunc actionFunc;
+    s16 turnTimer;
+    u8 turnKind;
 } EnElforg; // size = 0x230
 
 #endif // Z_EN_ELFORG_H
