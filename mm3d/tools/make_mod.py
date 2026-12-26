@@ -58,6 +58,7 @@ def clean():
 
 def textures():
     """a folder with the pictures of a 3DS texture pack, and the finished mod"""
+    if not os.path.exists('rom.txt'): fail('This step needs the 3DS game again. Delete mods/mm3d_all.o2r and start the game to select it.')
     rom = open('rom.txt', encoding='utf-8').read()
     if not os.path.exists(rom): fail('This step needs the 3DS game again. Put it back to ' + rom)
     os.makedirs(W, exist_ok=True); run(('fromrom', ['fromrom.py'], {}))
