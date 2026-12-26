@@ -7,10 +7,11 @@
 
 extern "C" MessageTableEntry* sMessageTableNES;
 extern "C" MessageTableEntry* sMessageTableCredits;
+static MessageTableEntry* sMessageTableAlt;
 
 MessageTableEntry* OTRMessage_LoadTable(const char* filePath, bool isNES) {
     auto file = std::static_pointer_cast<SOH::TextMM>(
-        Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(filePath));
+        Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(filePath, true));
 
     if (file == nullptr)
         return nullptr;
@@ -52,6 +53,7 @@ MessageTableEntry* OTRMessage_LoadTable(const char* filePath, bool isNES) {
 
 extern "C" void OTRMessage_Init() {
     sMessageTableNES = OTRMessage_LoadTable("text/message_data_static/message_data_static", true);
+    sMessageTableAlt = OTRMessage_LoadTable("alt/text/message_data_static/message_data_static", true);
 
     auto file2 =
         std::static_pointer_cast<SOH::TextMM>(Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(
@@ -64,4 +66,8 @@ extern "C" void OTRMessage_Init() {
         sMessageTableCredits[i].segment = file2->messages[i].msg.c_str();
         sMessageTableCredits[i].msgSize = file2->messages[i].msg.size();
     }
+}
+
+extern "C" void OTRMessage_SelectTable(PlayState* play, bool isAlt) {
+    play->msgCtx.messageTableNES = isAlt && sMessageTableAlt != nullptr ? sMessageTableAlt : sMessageTableNES;
 }

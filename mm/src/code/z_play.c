@@ -1115,6 +1115,7 @@ void Play_Update(PlayState* this) {
     if (HintPage3DS_Update(this)) {
         return;
     }
+    RoomMesh_FollowSwitch(this);
     if (!sBombersNotebookOpen) {
         if (this->pauseCtx.bombersNotebookOpen) {
             sBombersNotebookOpen = true;

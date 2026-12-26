@@ -40,6 +40,11 @@ static const struct {
 f32 gPageHeight;
 
 static std::shared_ptr<Ship::Blob> sBlob;
+static bool sIsOn = false;
+
+void SwitchPages(bool isOn) {
+    sIsOn = isOn;
+}
 
 bool LoadPages() {
     static bool sTried = false;
@@ -50,7 +55,7 @@ bool LoadPages() {
             sBlob = std::static_pointer_cast<Ship::Blob>(resources->LoadResource("mm3d/ui/notebook"));
         }
     }
-    return sBlob != nullptr;
+    return sIsOn && sBlob != nullptr;
 }
 
 const u8* GetPart(s32 part) {

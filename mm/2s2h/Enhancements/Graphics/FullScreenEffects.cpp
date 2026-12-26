@@ -6,6 +6,11 @@ extern "C" {
 #include "functions.h"
 #include "macros.h"
 #include "variables.h"
+#include "Graphics.h"
+}
+
+static bool IsOn(const char* option) {
+    return CVarGetInteger(option, 0) && !RoomMesh_IsModOff();
 }
 
 // the numbers are described at gSPEffect
@@ -18,7 +23,7 @@ static f32* NewParams(PlayState* play) {
 }
 
 extern "C" void ContactShadows_Start(PlayState* play) {
-    if (!CVarGetInteger("gEnhancements.Graphics.ContactShadows.Enabled", 0)) {
+    if (!IsOn("gEnhancements.Graphics.ContactShadows.Enabled")) {
         return;
     }
     OPEN_DISPS(play->state.gfxCtx);
@@ -28,7 +33,7 @@ extern "C" void ContactShadows_Start(PlayState* play) {
 
 // Drawn after the solid world and before the see-through parts, so water and smoke stay clean
 extern "C" void ContactShadows_Draw(PlayState* play) {
-    if (!CVarGetInteger("gEnhancements.Graphics.ContactShadows.Enabled", 0)) {
+    if (!IsOn("gEnhancements.Graphics.ContactShadows.Enabled")) {
         return;
     }
     f32* params = NewParams(play);
@@ -57,7 +62,7 @@ extern "C" void ContactShadows_Draw(PlayState* play) {
 
 extern "C" void DepthOfField_Draw(PlayState* play) {
     // the clocks and wings of the songs fly in front of an empty background, which counts as far
-    if (!CVarGetInteger("gEnhancements.Graphics.DepthOfField.Enabled", 0) || play->soaringCsOrSoTCsPlaying) {
+    if (!IsOn("gEnhancements.Graphics.DepthOfField.Enabled") || play->soaringCsOrSoTCsPlaying) {
         return;
     }
     // what the player aims at stays sharp
@@ -84,7 +89,7 @@ extern "C" void DepthOfField_Draw(PlayState* play) {
 }
 
 extern "C" void Glow_Start(PlayState* play) {
-    if (!CVarGetInteger("gEnhancements.Graphics.Glow.Enabled", 0)) {
+    if (!IsOn("gEnhancements.Graphics.Glow.Enabled")) {
         return;
     }
     OPEN_DISPS(play->state.gfxCtx);
@@ -93,7 +98,7 @@ extern "C" void Glow_Start(PlayState* play) {
 }
 
 extern "C" void Glow_Draw(PlayState* play) {
-    if (!CVarGetInteger("gEnhancements.Graphics.Glow.Enabled", 0)) {
+    if (!IsOn("gEnhancements.Graphics.Glow.Enabled")) {
         return;
     }
     f32* params = NewParams(play);

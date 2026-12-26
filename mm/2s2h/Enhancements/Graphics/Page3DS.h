@@ -71,7 +71,9 @@ enum {
 static const f32 PAGE_W = 720.0f, PAGE_H = 405.0f;
 extern f32 gPageHeight;
 
+// False without the 3DS files, and while the mods are off
 bool LoadPages();
+void SwitchPages(bool isOn);
 const u8* GetPart(s32 part);
 
 // Returns the width that the window shows at each side of the page

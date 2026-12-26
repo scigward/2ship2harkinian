@@ -10,6 +10,7 @@
 #include <ship/resource/ResourceManager.h>
 #include <ship/resource/archive/ArchiveManager.h>
 #include <ship/resource/type/Blob.h>
+#include "Page3DS.h"
 
 extern "C" {
 #include "functions.h"
@@ -19,6 +20,7 @@ extern "C" {
 #include "objects/gameplay_keep/gameplay_keep.h"
 bool ResourceMgr_IsAltAssetsEnabled();
 float OTRGetAspectRatio();
+void OTRMessage_SelectTable(PlayState* play, bool isAlt);
 s32 Environment_IsSceneUpsideDown(PlayState* play);
 extern f32 sSunPrimAlpha;
 extern Mtx* sSkyboxDrawMatrix;
@@ -53,7 +55,73 @@ static bool HasFile(const std::string& path) {
     return it->second;
 }
 
+extern "C" s32 RoomMesh_IsModOff(void) {
+    return !ResourceMgr_IsAltAssetsEnabled() && HasFile("mm3d/ui/notebook");
+}
+
+static void SwitchMenus(PlayState* play) {
+    SwitchPages(ResourceMgr_IsAltAssetsEnabled());
+    OTRMessage_SelectTable(play, ResourceMgr_IsAltAssetsEnabled());
+}
+
+// Link returns to this place after a fall. The spot of the reload can be a pit in the other floor.
+static RespawnData sOldRespawn;
+static bool sIsReload = false;
+
+// The floors, start places and paths of the 3DS scenes differ, so the scene loads again at the same spot
+static void ReloadScene(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    sOldRespawn = gSaveContext.respawn[RESPAWN_MODE_DOWN];
+    sIsReload = true;
+    Play_SetRespawnData(play, RESPAWN_MODE_DOWN, gSaveContext.save.entrance, play->roomCtx.curRoom.num,
+                        PLAYER_PARAMS(0xFF, PLAYER_START_MODE_D), &player->actor.world.pos, player->actor.shape.rot.y);
+    play->nextEntrance = gSaveContext.respawn[RESPAWN_MODE_DOWN].entrance;
+    play->transitionTrigger = TRANS_TRIGGER_START;
+    play->transitionType = TRANS_TYPE_INSTANT;
+    gSaveContext.nextTransitionType = TRANS_TYPE_FADE_BLACK_FAST;
+    gSaveContext.respawnFlag = -8;
+}
+
+// Not in a cutscene, a fight with a boss, a minigame, on a moving platform or while Link holds something
+static bool CanReload(PlayState* play) {
+    Player* player = GET_PLAYER(play);
+    if (gSaveContext.gameMode != GAMEMODE_NORMAL || player == nullptr ||
+        play->transitionTrigger != TRANS_TRIGGER_OFF || play->transitionMode != TRANS_MODE_OFF ||
+        play->csCtx.state != CS_STATE_IDLE || play->roomCtx.status != 0 || Player_InCsMode(play) ||
+        play->actorCtx.actorLists[ACTORCAT_BOSS].first != nullptr ||
+        gSaveContext.minigameStatus == MINIGAME_STATUS_ACTIVE) {
+        return false;
+    }
+    for (s32 timer = 0; timer < TIMER_ID_MAX; timer++) {
+        if (timer != TIMER_ID_MOON_CRASH && gSaveContext.timerStates[timer] != TIMER_STATE_OFF) {
+            return false;
+        }
+    }
+    if (player->stateFlags1 & (PLAYER_STATE1_DEAD | PLAYER_STATE1_CARRYING_ACTOR | PLAYER_STATE1_800000)) { // on Epona
+        return false;
+    }
+    return (player->stateFlags1 & PLAYER_STATE1_8000000) || // swims
+           ((player->actor.bgCheckFlags & BGCHECKFLAG_GROUND) && player->actor.floorBgId == BGCHECK_SCENE);
+}
+
+extern "C" void RoomMesh_FollowSwitch(PlayState* play) {
+    if (sIsReload && play->transitionTrigger == TRANS_TRIGGER_OFF && gSaveContext.respawnFlag != -8) {
+        sOldRespawn.data = gSaveContext.respawn[RESPAWN_MODE_DOWN].data; // 0 lets the game store the next spot
+        gSaveContext.respawn[RESPAWN_MODE_DOWN] = sOldRespawn;
+        sIsReload = false;
+    }
+    if (play->pauseCtx.state != PAUSE_STATE_OFF || play->pauseCtx.bombersNotebookOpen ||
+        play->msgCtx.msgMode != MSGMODE_NONE) {
+        return;
+    }
+    SwitchMenus(play);
+    if (sOwnFloor && sStartedWithMod != ResourceMgr_IsAltAssetsEnabled() && CanReload(play)) {
+        ReloadScene(play);
+    }
+}
+
 extern "C" void RoomMesh_SceneStart(PlayState* play) {
+    SwitchMenus(play);
     sOwnFloor = HasFile(std::string("mm3d/scenes/") + play->loadedScene->segment.fileName + "/floor");
     sStartedWithMod = ResourceMgr_IsAltAssetsEnabled();
 

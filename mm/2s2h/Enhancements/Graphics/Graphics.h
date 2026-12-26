@@ -15,6 +15,10 @@ void DepthOfField_Draw(PlayState* play);
 void Glow_Start(PlayState* play);
 void Glow_Draw(PlayState* play);
 void RoomMesh_SceneStart(PlayState* play);
+// True while the player has the 3DS files but switched the mods off (Tab)
+s32 RoomMesh_IsModOff(void);
+// Brings the menus and the place to the state of that switch
+void RoomMesh_FollowSwitch(PlayState* play);
 s32 RoomMesh_HasModel(const char* path);
 Gfx* RoomMesh_Sparkle(const char* list);
 s32 HookshotPointer_Draw(PlayState* play, Player* player, Vec3f* start, Vec3f* end);

@@ -5,6 +5,7 @@
 
 extern "C" {
 #include "variables.h"
+#include "Graphics.h"
 #include "overlays/actors/ovl_En_Slime/z_en_slime.h"
 #include "overlays/actors/ovl_En_Tanron5/z_en_tanron5.h"
 void EnItem00_Draw(Actor* thisx, PlayState* play);
@@ -12,7 +13,7 @@ void EnTanron5_ItemDrop_Draw(Actor* thisx, PlayState* play);
 }
 
 #define CVAR_NAME "gEnhancements.Graphics.3DItemDrops"
-#define CVAR CVarGetInteger(CVAR_NAME, 0)
+#define CVAR (CVarGetInteger(CVAR_NAME, 0) && !RoomMesh_IsModOff())
 
 bool ItemShouldSpinWhen3D(Actor* actor) {
     EnItem00* enItem00 = (EnItem00*)actor;
@@ -243,4 +244,4 @@ void Register3DItemDrops() {
     });
 }
 
-static RegisterShipInitFunc initFunc(Register3DItemDrops, { CVAR_NAME });
+static RegisterShipInitFunc initFunc(Register3DItemDrops, { CVAR_NAME, "gEnhancements.Mods.AlternateAssets" });

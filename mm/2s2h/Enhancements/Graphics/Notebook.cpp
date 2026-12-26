@@ -54,14 +54,17 @@ static const Rule* sRules;
 static const Words* sWords;
 
 static bool Load() {
-    if (sWords == nullptr && LoadPages()) {
+    if (!LoadPages()) {
+        return false;
+    }
+    if (sWords == nullptr) {
         sQuests = (const Quest*)GetPart(PART_QUESTS);
         sEvents = (const Event*)GetPart(PART_EVENTS);
         sPeople = (const Person*)GetPart(PART_PEOPLE);
         sRules = (const Rule*)GetPart(PART_RULES);
         sWords = (const Words*)GetPart(PART_WORDS);
     }
-    return sWords != nullptr;
+    return true;
 }
 
 // What the save knows
