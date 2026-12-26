@@ -1806,7 +1806,7 @@ void Environment_Update(PlayState* play, EnvironmentContext* envCtx, LightContex
 }
 
 void Environment_DrawSun(PlayState* play) {
-    if (!play->envCtx.sunDisabled) {
+    if (!play->envCtx.sunDisabled && !RoomMesh_HasModel("mm3d/effects/suncap")) {
         OPEN_DISPS(play->state.gfxCtx);
 
         if ((play->envCtx.sunPos.y > -800.0f) || Environment_IsSceneUpsideDown(play)) {
@@ -1858,6 +1858,16 @@ void Environment_DrawSunLensFlare(PlayState* play, EnvironmentContext* envCtx, V
     if ((play->envCtx.precipitation[PRECIP_RAIN_CUR] == 0) &&
         !(GET_ACTIVE_CAM(play)->stateFlags & CAM_STATE_UNDERWATER) && (play->skyboxId == SKYBOX_NORMAL_SKY)) {
         f32 v0 = Math_CosS(CURRENT_TIME - CLOCK_TIME(12, 0));
+
+        if (RoomMesh_HasModel("mm3d/effects/sun")) {
+            Vec3f screenPos;
+
+            Play_GetScreenPos(play, &vec, &screenPos);
+            sSunDepthTestX = screenPos.x;
+            sSunDepthTestY = CLAMP(screenPos.y, 0.0f, SCREEN_HEIGHT);
+            RoomMesh_DrawSunFlare(play, sSunScreenDepth != GPACK_ZDZ(G_MAXFBZ, 0));
+            return;
+        }
 
         Environment_DrawLensFlare(play, &play->envCtx, &play->view, play->state.gfxCtx, vec, 370.0f, v0 * 120.0f, 0x190,
                                   true);

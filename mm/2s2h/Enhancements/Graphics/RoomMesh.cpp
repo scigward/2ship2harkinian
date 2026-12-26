@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <string>
 #include <unordered_map>
@@ -16,6 +17,10 @@ extern "C" {
 #include "variables.h"
 #include "Graphics.h"
 bool ResourceMgr_IsAltAssetsEnabled();
+float OTRGetAspectRatio();
+s32 Environment_IsSceneUpsideDown(PlayState* play);
+extern f32 sSunPrimAlpha;
+extern Mtx* sSkyboxDrawMatrix;
 void Environment_UpdateLights(PlayState* play, EnvironmentContext* envCtx, LightContext* lightCtx);
 Light* Lights_FindSlot(Lights* lights);
 void Lights_BindDirectional(Lights* lights, LightParams* params, void* unused);
@@ -312,6 +317,33 @@ extern "C" void RoomMesh_UpdateSky(EnvironmentContext* envCtx) {
     }
 }
 
+extern "C" void RoomMesh_DrawSun(PlayState* play, bool isGlow) {
+    const Vec3f eye = play->view.eye, sun = play->envCtx.sunPos;
+    const f32 height = Environment_IsSceneUpsideDown(play) ? -sun.y : sun.y;
+    const f32 fade = std::clamp((height / 25.0f + 50.0f) / 75.0f, 0.0f, 1.0f);
+    // Ten times closer and smaller than in the 3DS game, so that the far plane never cuts it
+    const f32 size = (0.6f + 0.4f * fade) * 0.1f;
+    const f32 aside = hypotf(sun.x, sun.z);
+    Vec3f axis = { sun.z / aside, 0.0f, -sun.x / aside };
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL54_Opa(play->state.gfxCtx);
+    gSPClearGeometryMode(POLY_OPA_DISP++, G_FOG);
+    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, (u8)(fade * sSunPrimAlpha));
+
+    Matrix_Translate(eye.x + sun.x * 0.1f, eye.y + sun.y * 0.1f, eye.z + sun.z * 0.1f, MTXMODE_NEW);
+    if (isGlow) {
+        Matrix_RotateAxisF(atan2f(aside, sun.y), &axis, MTXMODE_APPLY);
+        Matrix_Scale(20.0f * size, 20.0f * size, 20.0f * size, MTXMODE_APPLY);
+    } else {
+        Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        Matrix_Scale(12.8f * size, 12.8f * size, 1.0f, MTXMODE_APPLY);
+    }
+    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_OPA_DISP++, isGlow ? "mm3d/effects/suncap" : "mm3d/effects/sun", G_MODEL_SKY);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 extern "C" s32 RoomMesh_DrawSky(Gfx** gfx) {
     if (!HasFile("mm3d/sky/hours") || !IsOn()) {
         return false;
@@ -324,9 +356,87 @@ extern "C" s32 RoomMesh_DrawSky(Gfx** gfx) {
         // the stars flicker, and this must not touch the random numbers of the game
         gDPSetPrimColor(g++, 0, 0, 0, 0, 0, (u8)(sSkyStars * (179 + rand() % 77)));
         gSPModel(g++, "mm3d/sky/stars", G_MODEL_SKY);
-        gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), 255);
     }
+    // The clouds cover the light around the sun, but not the sun itself
+    const bool hasSun =
+        gPlayState != NULL && !gPlayState->envCtx.sunDisabled && RoomMesh_HasModel("mm3d/effects/suncap");
+    if (hasSun) {
+        *gfx = g;
+        RoomMesh_DrawSun(gPlayState, true);
+        g = *gfx;
+        gSPMatrix(g++, sSkyboxDrawMatrix, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+    }
+    gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), 255);
     gSPModel(g++, "mm3d/sky/clouds", G_MODEL_SKY);
     *gfx = g;
+    if (hasSun) {
+        RoomMesh_DrawSun(gPlayState, false);
+    }
     return true;
+}
+
+// Sizes are pixels of the 240 lines of the 3DS screen. The place goes from the sun (0) through the middle (0.5)
+extern "C" void RoomMesh_DrawSunFlare(PlayState* play, s32 isCovered) {
+    static const char* sParts[] = { "mm3d/effects/flare0", "mm3d/effects/flare1", "mm3d/effects/flare2",
+                                    "mm3d/effects/flare3", "mm3d/effects/flare4", "mm3d/effects/flare5" };
+    static const struct {
+        u8 part;
+        f32 size, sizeAtEdge, place;
+    } sFlares[] = {
+        { 0, 60, 70, 0.1122f },  { 1, 22, 32, 0.1454f }, { 2, 10, 20, 0.1888f }, { 3, 11, 21, 0.2092f },
+        { 4, 15, 25, 0.2781f },  { 1, 10, 20, 0.3852f }, { 2, 16, 26, 0.5051f }, { 0, 40, 50, 0.5459f },
+        { 3, 24, 44, 0.5867f },  { 4, 32, 42, 0.6709f }, { 1, 12, 22, 0.7194f }, { 0, 70, 80, 0.7653f },
+        { 5, 112, 122, 0.8546f },
+    };
+    static const u8 sGlare[][3] = { { 255, 255, 160 }, { 255, 255, 255 }, { 255, 180, 160 }, { 255, 180, 160 } };
+    EnvironmentContext* env = &play->envCtx;
+    const Vec3f eye = play->view.eye;
+    const f32(*axes)[4] = play->billboardMtxF.mf;
+    const auto along = [&](int i) {
+        return axes[i][0] * env->sunPos.x + axes[i][1] * env->sunPos.y + axes[i][2] * env->sunPos.z;
+    };
+    const f32 depth = -along(2);
+    const f32 slope = tanf(DEG_TO_RAD(play->view.fovy * 0.5f)) / 120.0f;
+    const f32 x = along(0) / (depth * slope), y = along(1) / (depth * slope);
+    const bool isHidden =
+        isCovered || depth <= 0.0f || fabsf(x) > 120.0f * OTRGetAspectRatio() || fabsf(y) > 120.0f;
+    const f32 edge = std::min(std::max(fabsf(x) / 200.0f, fabsf(y) / 120.0f), 1.0f);
+
+    Math_SmoothStepToF(&env->lensFlareAlphaScale, isHidden ? 0.0f : 1.0f, 0.5f, 0.075f, 0.001f);
+    Math_SmoothStepToF(&env->glareAlpha, isHidden ? 0.0f : 1.0f - sinf(edge * M_PIf / 2), 0.5f, 0.0375f, 0.0005f);
+
+    OPEN_DISPS(play->state.gfxCtx);
+    if (env->lensFlareAlphaScale > 0.0f && depth > 0.0f) {
+        // Just behind the near plane, so that nothing covers them
+        const f32 distance = play->view.zNear * 1.05f, unit = slope * distance;
+        const f32 grow = std::min((SQ(x) + SQ(y)) * 1.8382e-5f, 1.0f);
+
+        POLY_XLU_DISP = Gfx_SetupDL65_NoCD(POLY_XLU_DISP);
+        gSPClearGeometryMode(POLY_XLU_DISP++, G_FOG);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, (u8)(env->lensFlareAlphaScale * 255.0f));
+        for (const auto& flare : sFlares) {
+            const f32 at = (1.0f - 2.0f * flare.place) * unit;
+            const f32 scale = std::lerp(flare.size, flare.sizeAtEdge, grow) * unit * 0.01f;
+
+            Matrix_Translate(eye.x, eye.y, eye.z, MTXMODE_NEW);
+            Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+            Matrix_Translate(x * at, y * at, -distance, MTXMODE_APPLY);
+            if (flare.part == 5) {
+                Matrix_RotateZF(atan2f(-y, -x), MTXMODE_APPLY);
+            }
+            Matrix_Scale(scale, scale, 1.0f, MTXMODE_APPLY);
+            MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+            gSPModel(POLY_XLU_DISP++, sParts[flare.part], G_MODEL_FADE_AT(0));
+        }
+    }
+    if (env->glareAlpha > 0.0f) {
+        const u8 *from = sGlare[sSkySet[0] % 4], *to = sGlare[sSkySet[1] % 4];
+
+        POLY_XLU_DISP = Gfx_SetupDL57(POLY_XLU_DISP);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, (u8)std::lerp(from[0], to[0], sSkyMix),
+                        (u8)std::lerp(from[1], to[1], sSkyMix), (u8)std::lerp(from[2], to[2], sSkyMix),
+                        (u8)(env->glareAlpha * 128.0f));
+        gSPDisplayList(POLY_XLU_DISP++, (Gfx*)D_0E000000_TO_SEGMENTED(clearFillRect));
+    }
+    CLOSE_DISPS(play->state.gfxCtx);
 }

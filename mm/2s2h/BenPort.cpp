@@ -1490,6 +1490,12 @@ extern "C" void ResourceMgr_PushCurrentDirectory(char* path) {
     Fast::gfx_push_current_dir(path);
 }
 
+// For code that expects the commands of the N64 list, a list from a mod can be shorter
+extern "C" Gfx* ResourceMgr_LoadOriginalGfxByName(const char* path) {
+    auto res = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(path, true);
+    return (Gfx*)&std::static_pointer_cast<Fast::DisplayList>(res)->Instructions[0];
+}
+
 extern "C" Gfx* ResourceMgr_LoadGfxByName(const char* path) {
     ResourceMgr_PreloadAltWhenItExists(path);
 

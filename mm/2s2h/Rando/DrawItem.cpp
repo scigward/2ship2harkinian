@@ -19,7 +19,7 @@ extern "C" {
 #include "assets/overlays/ovl_Arrow_Ice/ovl_Arrow_Ice.h"
 #include "assets/objects/object_gi_purse/object_gi_purse.h"
 
-Gfx* ResourceMgr_LoadGfxByName(const char* path);
+Gfx* ResourceMgr_LoadOriginalGfxByName(const char* path);
 }
 
 s32 StrayFairyOverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* pos, Vec3s* rot, Actor* thisx,
@@ -711,19 +711,19 @@ void Rando::DrawItem(RandoItemId randoItemId, RandoCheckId randoCheckId, Actor* 
 static RegisterShipInitFunc initializeGICopyDLs(
     []() {
         // Small keys
-        Gfx* baseDL = ResourceMgr_LoadGfxByName(gGiSmallKeyDL);
+        Gfx* baseDL = ResourceMgr_LoadOriginalGfxByName(gGiSmallKeyDL);
         memcpy(gGiSmallKeyCopyDL, baseDL, sizeof(gGiSmallKeyCopyDL));
         gGiSmallKeyCopyDL[5] = gsDPNoOp();
         gGiSmallKeyCopyDL[6] = gsDPNoOp();
 
         // Boss keys
-        baseDL = ResourceMgr_LoadGfxByName(gGiBossKeyDL);
+        baseDL = ResourceMgr_LoadOriginalGfxByName(gGiBossKeyDL);
         memcpy(gGiBossKeyCopyDL, baseDL, sizeof(gGiBossKeyCopyDL));
         gGiBossKeyCopyDL[5] = gsDPNoOp();
         gGiBossKeyCopyDL[6] = gsDPNoOp();
 
         // Token Flame
-        baseDL = ResourceMgr_LoadGfxByName(gSkulltulaTokenFlameDL);
+        baseDL = ResourceMgr_LoadOriginalGfxByName(gSkulltulaTokenFlameDL);
         memcpy(gSkulltulaTokenFlameCopyDL, baseDL, sizeof(gSkulltulaTokenFlameCopyDL));
         gSkulltulaTokenFlameCopyDL[5] = gsDPNoOp();
         gSkulltulaTokenFlameCopyDL[6] = gsDPNoOp();

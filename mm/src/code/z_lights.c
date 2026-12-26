@@ -9,6 +9,7 @@
 #include <string.h>
 #include "BenPort.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 LightsBuffer sLightsBuffer;
 
@@ -450,6 +451,32 @@ void Lights_GlowCheck(PlayState* play) {
     }
 }
 
+// mm3d: up to three layers that step toward the camera, and no glow close to the camera
+static Gfx* Lights_DrawGlow3DS(PlayState* play, Gfx* dl, LightPoint* params) {
+    static f32 sShrink[] = { 0.0f, 0.15f, 0.4f };
+    f32 x = play->view.eye.x - params->x;
+    f32 y = play->view.eye.y - params->y;
+    f32 z = play->view.eye.z - params->z;
+    f32 dist = sqrtf(SQ(x) + SQ(y) + SQ(z));
+    f32 fade = CLAMP((dist - 150.0f) / 150.0f, 0.0f, 1.0f);
+    s32 count = (s32)(fade * 2.0f) + 1;
+    s32 i;
+
+    for (i = 0; i < count && fade > 0.0f; i++) {
+        f32 step = i * params->radius / (6.0f * dist);
+        f32 scale = SQ((f32)params->radius) * 2.6e-6f * (1.0f - sShrink[i]);
+
+        Matrix_Translate(params->x + x * step, params->y + y * step, params->z + z * step, MTXMODE_NEW);
+        Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(dl++, play->state.gfxCtx);
+        gSPMatrix(dl++, D_01000000_TO_SEGMENTED, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_MODELVIEW);
+        gDPSetPrimColor(dl++, 0, 0, params->color[0] / count, params->color[1] / count, params->color[2] / count,
+                        (u8)(fade * 50.0f));
+        gSPModel(dl++, "mm3d/effects/glow", G_MODEL_FADE_AT(0));
+    }
+    return dl;
+}
+
 void Lights_DrawGlow(PlayState* play) {
     Gfx* dl;
     LightPoint* params;
@@ -474,6 +501,12 @@ void Lights_DrawGlow(PlayState* play) {
                     f32 scale = SQ((f32)params->radius) * 2e-6f;
 
                     FrameInterpolation_RecordOpenChild(light, 0);
+                    if (RoomMesh_HasModel("mm3d/effects/glow")) {
+                        dl = Lights_DrawGlow3DS(play, dl, params);
+                        FrameInterpolation_RecordCloseChild();
+                        light = light->next;
+                        continue;
+                    }
                     gDPSetPrimColor(dl++, 0, 0, params->color[0], params->color[1], params->color[2], 50);
 
                     Matrix_Translate(params->x, params->y, params->z, MTXMODE_NEW);

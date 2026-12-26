@@ -18,7 +18,7 @@ Gfx* EnBox_SetRenderMode2(GraphicsContext* gfxCtx);
 Gfx* EnBox_SetRenderMode3(GraphicsContext* gfxCtx);
 void EnBox_Draw(Actor* actor, PlayState* play);
 void Player_DrawStrayFairyParticles(PlayState* play, Vec3f* arg1);
-Gfx* ResourceMgr_LoadGfxByName(const char* path);
+Gfx* ResourceMgr_LoadOriginalGfxByName(const char* path);
 }
 
 static Gfx gBoxChestBaseCopyDL[42];
@@ -222,13 +222,13 @@ static RegisterShipInitFunc initFunc(
 static RegisterShipInitFunc initializeChestCopyDLs(
     []() {
         // Normal Chest
-        Gfx* baseDL = ResourceMgr_LoadGfxByName(gBoxChestBaseDL);
+        Gfx* baseDL = ResourceMgr_LoadOriginalGfxByName(gBoxChestBaseDL);
         memcpy(gBoxChestBaseCopyDL, baseDL, sizeof(gBoxChestBaseCopyDL));
         gBoxChestBaseCopyDL[7] = gsDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_16b_LOAD_BLOCK, 1, 0x09000000 | 1);
         gBoxChestBaseCopyDL[8] = gsDPNoOp();
         gBoxChestBaseCopyDL[28] = gsDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_16b_LOAD_BLOCK, 1, 0x0A000000 | 1);
         gBoxChestBaseCopyDL[29] = gsDPNoOp();
-        Gfx* lidDL = ResourceMgr_LoadGfxByName(gBoxChestLidDL);
+        Gfx* lidDL = ResourceMgr_LoadOriginalGfxByName(gBoxChestLidDL);
         memcpy(gBoxChestLidCopyDL, lidDL, sizeof(gBoxChestLidCopyDL));
         gBoxChestLidCopyDL[7] = gsDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_16b_LOAD_BLOCK, 1, 0x09000000 | 1);
         gBoxChestLidCopyDL[8] = gsDPNoOp();
@@ -236,13 +236,13 @@ static RegisterShipInitFunc initializeChestCopyDLs(
         gBoxChestLidCopyDL[27] = gsDPNoOp();
 
         // Ornate Chest
-        Gfx* baseOrnateDL = ResourceMgr_LoadGfxByName(gBoxChestBaseOrnateDL);
+        Gfx* baseOrnateDL = ResourceMgr_LoadOriginalGfxByName(gBoxChestBaseOrnateDL);
         memcpy(gBoxChestBaseOrnateCopyDL, baseOrnateDL, sizeof(gBoxChestBaseOrnateCopyDL));
         gBoxChestBaseOrnateCopyDL[7] = gsDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_16b_LOAD_BLOCK, 1, 0x09000000 | 1);
         gBoxChestBaseOrnateCopyDL[8] = gsDPNoOp();
         gBoxChestBaseOrnateCopyDL[25] = gsDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_16b_LOAD_BLOCK, 1, 0x0A000000 | 1);
         gBoxChestBaseOrnateCopyDL[26] = gsDPNoOp();
-        Gfx* lidOrnateDL = ResourceMgr_LoadGfxByName(gBoxChestLidOrnateDL);
+        Gfx* lidOrnateDL = ResourceMgr_LoadOriginalGfxByName(gBoxChestLidOrnateDL);
         memcpy(gBoxChestLidOrnateCopyDL, lidOrnateDL, sizeof(gBoxChestLidOrnateCopyDL));
         gBoxChestLidOrnateCopyDL[7] = gsDPSetTextureImage(G_IM_FMT_RGBA, G_IM_SIZ_16b_LOAD_BLOCK, 1, 0x09000000 | 1);
         gBoxChestLidOrnateCopyDL[8] = gsDPNoOp();

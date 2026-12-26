@@ -15,7 +15,7 @@ extern "C" {
 void ResourceMgr_PatchGfxByName(const char* path, const char* patchName, int index, Gfx instruction);
 void ResourceMgr_UnpatchGfxByName(const char* path, const char* patchName);
 char* ResourceMgr_LoadTexOrDListByName(const char* path);
-Gfx* ResourceMgr_LoadGfxByName(const char* path);
+Gfx* ResourceMgr_LoadOriginalGfxByName(const char* path);
 char* ResourceMgr_LoadVtxArrayByName(const char* path);
 }
 
@@ -243,7 +243,7 @@ void PatchMiniGameCrossAndCircleSymbols() {
                              gObjJgameLightCorrectDL };
 
     for (auto& dl : dLists) {
-        Gfx* instructions = ResourceMgr_LoadGfxByName(dl);
+        Gfx* instructions = ResourceMgr_LoadOriginalGfxByName(dl);
 
         // Use a mask to unset and set the new format while preserving the rest of the instruction
         const uintptr_t mask = UINTPTR_MAX ^ (_SHIFTL(7, 21, 3));

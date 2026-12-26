@@ -29,6 +29,7 @@ void RoomMesh_BindLightsAt(PlayState* play, Vec3f* pos);
 Gfx* RoomMesh_BushLeaf(Gfx* leaf);
 void RoomMesh_UpdateSky(EnvironmentContext* envCtx);
 s32 RoomMesh_DrawSky(Gfx** gfx);
+void RoomMesh_DrawSunFlare(PlayState* play, s32 isCovered);
 bool Notebook3DS_Draw(GraphicsContext* gfxCtx);
 bool Notebook3DS_Update(Input* input);
 // The page of the Sheikah Stone. False while it is closed
