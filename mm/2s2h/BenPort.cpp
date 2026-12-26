@@ -592,7 +592,7 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                 }
                 BenGui::RegisterPopup(
                     "3DS Texture Pack",
-                    "Do you also have a folder with a 4K texture pack for Majora's Mask 3D?\n"
+                    "Do you also have a texture pack for Majora's Mask 3D? Any size works.\n"
                     "This step is optional. You can do it later with the \"Texture Pack\" option.",
                     "Yes", "No",
                     [&]() {
@@ -1348,6 +1348,7 @@ extern "C" void Graph_ProcessGfxCommands(Gfx* commands) {
         gfx_texture_cache_clear();
         PlayerCustomFlipbooks_Patch();
         SOH::SkeletonPatcher::UpdateSkeletons();
+        ShipInit::Init("gEnhancements.Mods.AlternateAssets");
         // GameInteractor::Instance->ExecuteHooks<GameInteractor::OnAssetAltChange>();
     }
 

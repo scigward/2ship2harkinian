@@ -26,3 +26,11 @@ def city(s):
         x=rot((x+y+v[0]+F(s,i+8))&M,37)*k1&M;y=rot((y+v[1]+F(s,i+48))&M,42)*k1&M;x^=w[1];y=(y+v[0]+F(s,i+40))&M;z=rot((z+w[0])&M,33)*k1&M
         v=weak(s,i,v[1]*k1&M,(x+w[0])&M);w=weak(s,i+32,(z+w[1])&M,(y+F(s,i+16))&M);z,x=x,z;i+=64;n-=64
     return h16((h16(v[0],w[0])+sm(y)*k1+z)&M,(h16(v[1],w[1])+x)&M)
+RAW={'RGBA8':4,'RGB8':3,'RGBA5551':2,'RGB565':2,'RGBA4444':2}
+def names(raw,w,h,fmt):
+    """a picture's number in packs with "use_new_hash", and in older packs, which count the unpacked picture"""
+    import numpy as np, cmb
+    if fmt in RAW:
+        n=RAW[fmt]; a=np.frombuffer(raw,np.uint8,w*h*n).reshape(h//8,w//8,64,n)[:,:,np.argsort(cmb.SWIZ)].reshape(h//8,w//8,8,8,n).transpose(0,2,1,3,4).reshape(h,w,n)[::-1]
+    else: a=cmb.decode_tex(raw,w,h,fmt)
+    return city(raw),city(np.ascontiguousarray(a).astype(np.uint8).tobytes())

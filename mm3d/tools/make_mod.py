@@ -61,7 +61,7 @@ def textures():
     rom = open('rom.txt', encoding='utf-8').read()
     if not os.path.exists(rom): fail('This step needs the 3DS game again. Put it back to ' + rom)
     os.makedirs(W, exist_ok=True); run(('fromrom', ['fromrom.py'], {}))
-    with open(W + 'textures.log', 'w') as log: code = subprocess.call([sys.executable, 'pack4k.py', MOD, GAME, OUT + '.tmp'], stderr=log, env=dict(os.environ, TEXTS=MOD))
+    with open(W + 'textures.log', 'w') as log: code = subprocess.call([sys.executable, 'texpack.py', MOD, GAME, OUT + '.tmp'], stderr=log, env=dict(os.environ, TEXTS=MOD))
     if code == 3: fail('This folder has no textures for Majora\'s Mask 3D.')
     if code: raise RuntimeError('textures')
     os.replace(OUT + '.tmp', OUT)

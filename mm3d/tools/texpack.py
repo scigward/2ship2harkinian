@@ -1,9 +1,26 @@
-"""the pictures of a 3DS texture pack as an extra mod: python pack4k.py mod.o2r pack_folder out.o2r [largest side]. Needs ../out/map4k.json of map4k.py"""
+"""the pictures of a 3DS texture pack as an extra mod: python texpack.py mod.o2r pack_folder out.o2r [largest side]. Needs ../out/texmap.json of texmap.py"""
 import sys, os, io, re, json, struct, zipfile, concurrent.futures as cf
 import numpy as np
 from PIL import Image
-import n64
+import cmb, n64
+from city import names
 Image.MAX_IMAGE_PIXELS = None
+
+class Pack:
+    """the pictures of a pack by number, found like the 3DS emulators do it: file names, pack.json, new and old numbers"""
+    def __init__(self, folder):
+        self.at, self.flip = {}, True; files = [os.path.join(d, f) for d, _, fs in os.walk(folder) for f in fs]; plain = {}; more = {}
+        for p in files:
+            f = os.path.basename(p)
+            if f.lower() == 'pack.json': c = json.load(open(p, encoding='utf-8-sig')); self.flip = c.get('options', {}).get('flip_png_files', True); more.update(c.get('textures', {}))
+            if not re.fullmatch(r'[^.]+\.(png|dds)', f, re.I) or 'BLOOM' in p: continue      # "name.norm.png" is no color picture, and the bloom one is a trick for the emulator
+            plain[f] = p; m = re.match(r'tex1_\d+x\d+_([0-9A-F]+)_\d', f, re.I)
+            if m: self.at[int(m[1], 16)] = p
+        for n, fs in more.items(): self.at.update((int(n, 16), plain[os.path.basename(f)]) for f in ([fs] if isinstance(fs, str) else fs) if os.path.basename(f) in plain)
+    def find(self, *raw): new, old = names(*raw); return self.at.get(new) or self.at.get(old)
+    def open(self, p):
+        """a picture upside down, as most packs store it"""
+        im = Image.open(p).convert('RGBA'); return im if self.flip and p.lower().endswith('.png') else im.transpose(Image.FLIP_TOP_BOTTOM)
 
 def half(im, cover):
     """half the size. The color comes from the seen points, and a cut-out shape keeps its covered area, else thin grass vanishes far away"""
@@ -28,30 +45,38 @@ def plain_file(im):
 
 def sheets(pack):
     """the screens that nbconv.py puts together, 4 times larger"""
-    import glob, re, mfl, nbconv
-    from city import city
-    P = {int(m[3], 16): os.path.join(d, f) for d, _, fs in os.walk(pack) for f in fs if (m := re.match(r'tex1_(\d+)x(\d+)_([0-9A-F]{16})_', f))}
-    def big(b, w, h, old):      # the raw 3DS picture -> its larger one, or the old one stretched
-        p = P.get(city(b)); im = Image.open(p).convert('RGBA') if p else Image.fromarray(np.ascontiguousarray(old)); return np.asarray(im.resize((w * 4, h * 4), Image.BOX if p else Image.BICUBIC))
+    import glob, mfl, nbconv
+    hits = []
+    def big(b, w, h, fmt, old):      # the raw 3DS picture -> its larger one, or the old one stretched
+        p = pack.find(b, w, h, fmt); hits.append(p); im = pack.open(p) if p else Image.fromarray(np.ascontiguousarray(old)); return np.asarray(im.resize((w * 4, h * 4), Image.BOX if p else Image.BICUBIC))
     def get(name):
-        b = open(max(glob.glob(mfl.U + '**/' + name, recursive=True), key=lambda p: '_en' in p), 'rb').read(); a = mfl.texture(name); n = struct.unpack_from('<I', b, 0x24)[0]; return big(b[0x48:0x48 + n], a.shape[1], a.shape[0], a)
-    out = {nbconv.SHEETS[i]: nbconv.sheet(i, get) for i in (15, 19, 20, 22)}
-    hud = Image.fromarray(out['hud']); old = Image.fromarray(nbconv.sheet(15).astype(np.uint8))      # the pack leaves some symbols out
+        b = open(max(glob.glob(mfl.U + '**/' + name, recursive=True), key=lambda p: '_en' in p), 'rb').read(); a = mfl.texture(name); n = struct.unpack_from('<I', b, 0x24)[0]; f, t = struct.unpack_from('<2H', b, 0x30); return big(b[0x48:0x48 + n], a.shape[1], a.shape[0], cmb.FMT[t << 16 | f], a)
+    out = {}
+    for i in (15, 19, 20, 22):
+        hits.clear(); a = nbconv.sheet(i, get)
+        if any(hits): out[nbconv.SHEETS[i]] = a
+    if 'hud' in out: out['hud'] = whole_hud(out['hud'], nbconv.sheet(15))
+    hits.clear(); a = nbconv.boss_names(4, lambda b, w: big(b[72:], w, 64, 'ETC1a4', cmb.decode_tex(b[72:], w, 64, 'ETC1a4')[::-1]))
+    if any(hits): out['boss_names'] = a
+    return out
+
+def whole_hud(a, old):
+    """some packs leave symbols of the buttons out"""
+    hud = Image.fromarray(a); old = Image.fromarray(old.astype(np.uint8))
     for x, y, w, h in (88, 28, 18, 17), (111, 28, 18, 17), (176, 56, 16, 23):
         if np.asarray(hud.crop((x * 4, y * 4, (x + w) * 4, (y + h) * 4)))[..., 3].mean() < 8: hud.paste(old.crop((x, y, x + w, y + h)).resize((w * 4, h * 4), Image.BICUBIC), (x * 4, y * 4))
-    b = np.array(hud.crop((25, 526, 65, 582))); b[..., 2] = 0      # the B of "Barrier" in yellow, for the button without its letter
+    b = np.array(hud.crop((25, 526, 65, 582))); b[..., 2] = 0      # the B of "Barrier" in yellow, for a button without its letter
     q = np.asarray(hud.crop((250, 4, 282, 28))).astype(int)
-    if not ((q[..., 0] > 200) & (q[..., 2] < 90) & (q[..., 3] > 200)).any(): b = Image.fromarray(b).crop(Image.fromarray(b).getbbox()); b = b.resize((round(b.width * 38 / b.height), 38), Image.LANCZOS); hud.alpha_composite(b, (265 - b.width // 2, 0))
-    out['hud'] = np.asarray(hud)
-    out['boss_names'] = nbconv.boss_names(4, lambda b, w: big(b[72:], w, 64, nbconv.cmb.decode_tex(b[72:], w, 64, 'ETC1a4')[::-1])); return out
+    ink = q[..., :3].mean(2)[q[..., 3] > 200]
+    if not (ink.size and ink.min() < 50 and ink.max() > 130): b = Image.fromarray(b).crop(Image.fromarray(b).getbbox()); b = b.resize((round(b.width * 38 / b.height), 38), Image.LANCZOS); hud.alpha_composite(b, (265 - b.width // 2, 0))
+    return np.asarray(hud)
 
 def letters(pack):
     """the letters of the message box and of the menus"""
-    import glob, tempfile, mfl, nbconv, textmod, text3ds as T
-    from city import city
-    F = T.files()['/message/ltn16.gzf']; p = glob.glob(pack + '/**/tex1_256x256_%016X_*' % city(bytes(F[0x1680:0x9680])), recursive=True)
+    import tempfile, mfl, nbconv, textmod, text3ds as T
+    F = T.files()['/message/ltn16.gzf']; p = pack.find(bytes(F[0x1680:0x9680]), 256, 256, 'A4')
     if not p: return {}
-    P = Image.open(p[0]).convert('RGBA').getchannel('A'); at = {}
+    P = pack.open(p).getchannel('A'); at = {}
     for i in range(struct.unpack_from('<I', F, 0x14)[0]):
         c, _, s, _, u, v = struct.unpack_from('<I3H2B', F, 0x48 + 12 * i)
         if s == 0: at[chr(c)] = u, v      # only the first sheet is in the pack
@@ -68,12 +93,12 @@ def letters(pack):
     return out
 
 def convert(job):
-    path, old, src, flip, side = job; v = old[8]; w, h = struct.unpack_from('<II', old, 68); a = np.frombuffer(old, np.uint8, offset=92 if v else 80)
+    path, old, pack, src, flip, side = job; v = old[8]; w, h = struct.unpack_from('<II', old, 68); a = np.frombuffer(old, np.uint8, offset=92 if v else 80)
     if v: hs, vs = struct.unpack_from('<ff', old, 80); a = a[:round(w * hs) * round(h * vs) * 4].reshape(round(h * vs), round(w * hs), 4)
     else: a = a[:w * h * 4].reshape(h, w, 4)
-    im = Image.open(src).convert('RGBA'); plain = a[..., 3].min() == 255
+    im = pack.open(src); plain = a[..., 3].min() == 255
     if plain: im.putalpha(255)
-    if not flip: im = im.transpose(Image.FLIP_TOP_BOTTOM)      # the pack is upside down
+    if not flip: im = im.transpose(Image.FLIP_TOP_BOTTOM)
     s = max(max(im.size) / side, im.width / a.shape[1] / 4 if path.startswith('mm3d/ui/') else 0)      # the screens have no smaller sizes, more than 4 times gets rough
     if s > 1: im = im.resize((round(im.width / s), round(im.height / s)), Image.BOX)
     if path.startswith('objects/mm3d_tex/r'): body = dds(im, 'DXT1' if plain else 'DXT5'); data = n64.header(b'OTEX') + struct.pack('<IIII', 1, a.shape[1], a.shape[0], len(body)) + body
@@ -81,13 +106,16 @@ def convert(job):
     return path, data
 
 if __name__ == '__main__':
-    mod, pack, out = sys.argv[1:4]; side = int(sys.argv[4]) if len(sys.argv) > 4 else 4096; M = {k: v for k, v in json.load(open('../out/map4k.json')).items() if not v[0].startswith('BLOOM')}; z = zipfile.ZipFile(mod)      # that one is a trick for the emulator
-    P = {f: os.path.join(d, f) for d, _, fs in os.walk(pack) for f in fs}; name = lambda k: M[k][0].split('\\')[-1]; M = {k: v for k, v in M.items() if name(k) in P}
-    if len(M) < 100: sys.exit(3)
+    mod, pack, out = sys.argv[1:4]; side = int(sys.argv[4]) if len(sys.argv) > 4 else 4096; pack = Pack(pack); z = zipfile.ZipFile(mod); M = {}
+    for k, v in json.load(open('../out/texmap.json')).items():
+        for new, old, flip in v:
+            p = pack.at.get(int(new, 16)) or pack.at.get(int(old, 16))
+            if p: M[k] = p, flip; break
+    if not M: sys.exit(3)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_STORED) as o, cf.ThreadPoolExecutor(6) as E:
         jobs = sorted(M)
         for at in range(0, len(jobs), 48):      # a few at a time, the pictures are large
-            for path, data in E.map(convert, [(k, z.read(k), P[name(k)], M[k][1], side) for k in jobs[at:at + 48]]):
+            for path, data in E.map(convert, [(k, z.read(k), pack, *M[k], side) for k in jobs[at:at + 48]]):
                 o.writestr(path if path.startswith('alt/') else 'alt/' + path, data)
             print('%d/%d' % (min(at + 48, len(jobs)), len(jobs) + 1), flush=True)
         for n, a in letters(pack).items(): o.writestr('alt/' + n, plain_file(Image.fromarray(a)))

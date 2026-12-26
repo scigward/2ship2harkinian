@@ -1444,7 +1444,7 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Texture Pack", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.TexturePack")
         .Options(CheckboxOptions()
-                     .Tooltip("Uses the large pictures of a 3DS texture pack. The game asks for the folder of the "
+                     .Tooltip("Uses the pictures of a 3DS texture pack. The game asks for the folder of the "
                               "pack at the next start. A change starts after a restart.")
                      .DefaultValue(true));
     AddWidget(path, "Authentic Logo", WIDGET_CVAR_CHECKBOX)
