@@ -8,6 +8,7 @@
 #include "objects/object_syoten/object_syoten.h"
 
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
@@ -481,10 +482,47 @@ s32 DemoSyoten_OverrideLimbDraw(PlayState* play, KFSkelAnimeFlex* kfSkelAnime, s
     return true;
 }
 
+// mm3d: every part is one model with its own motion. Two of them run once from their cue, the others repeat
+static s32 DemoSyoten_Draw3DS(DemoSyoten* this, PlayState* play) {
+    static const char* sModels[] = { "mm3d/extra/syoten0", "mm3d/extra/syoten1", "mm3d/extra/syoten2",
+                                     "mm3d/extra/syoten3", "mm3d/extra/syoten4" };
+    s32 type = DEMOSYOTEN_GET_F(&this->actor);
+    s32 time = G_MODEL_FADE;
+
+    if (!RoomMesh_HasModel(sModels[type])) {
+        return false;
+    }
+
+    if ((type == DEMOSYOTEN_F_2) || (type == DEMOSYOTEN_F_4)) {
+        if (!Cutscene_IsCueInChannel(play, this->cueType)) {
+            return true; // the cue ended after the update of this frame
+        }
+
+        s32 start = play->csCtx.actorCues[Cutscene_GetCueChannel(play, this->cueType)]->startFrame;
+        s32 frame = play->csCtx.curFrame - start;
+
+        time = G_MODEL_FADE_AT(CLAMP(frame * 3, 0, (type == DEMOSYOTEN_F_2) ? 298 : 118));
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, 255);
+    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+    gSPModel(POLY_XLU_DISP++, sModels[type], time);
+    CLOSE_DISPS(play->state.gfxCtx);
+    return true;
+}
+
 void func_80C173B4(Actor* thisx, PlayState* play) {
     s32 pad;
     DemoSyoten* this = (DemoSyoten*)thisx;
     Mtx* mtxStack;
+
+    if (RoomMesh_HasModel("mm3d/extra/syoten0")) {
+        Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        DemoSyoten_Draw3DS(this, play); // the 3DS ball does not fade, it goes at once
+        return;
+    }
 
     AnimatedMat_DrawXlu(play, Lib_SegmentedToVirtual(&object_syoten_Matanimheader_001298));
 
@@ -531,6 +569,10 @@ void DemoSyoten_Draw(Actor* thisx, PlayState* play) {
         Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
     }
 
+    if (DemoSyoten_Draw3DS(this, play)) {
+        return;
+    }
+
     if (this->unk_3E4 & 8) {
         func_80C17468(play);
     }
@@ -559,6 +601,10 @@ void func_80C17690(Actor* thisx, PlayState* play) {
 
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     Matrix_RotateYS(BINANG_ROT180(Camera_GetCamDirYaw(GET_ACTIVE_CAM(play))), MTXMODE_APPLY);
+
+    if (DemoSyoten_Draw3DS(this, play)) {
+        return;
+    }
 
     if (this->unk_3E4 & 8) {
         func_80C17468(play);

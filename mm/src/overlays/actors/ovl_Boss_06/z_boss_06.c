@@ -12,6 +12,7 @@
 #include "objects/object_knight/object_knight.h"
 
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 
 #define FLAGS                                                                                 \
@@ -712,11 +713,20 @@ void Boss06_Draw(Actor* thisx, PlayState* play2) {
 
         Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y + this->curtainHeight,
                          this->actor.world.pos.z, MTXMODE_NEW);
-        Matrix_Scale(this->actor.scale.x, this->actor.scale.y, 0.0f, MTXMODE_APPLY);
-        Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
+        if (RoomMesh_HasModel("mm3d/extra/ikana_curtain")) {
+            Matrix_Scale(this->actor.scale.x, this->actor.scale.y, this->actor.scale.z, MTXMODE_APPLY);
+            Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
 
-        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-        gSPDisplayList(POLY_OPA_DISP++, gIkanaThroneRoomCurtainDL);
+            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+            // The 3DS curtain burns with its own animation of 60 frames. The fire grows by 0.6 per update
+            gSPModel(POLY_OPA_DISP++, "mm3d/extra/ikana_curtain", MIN((s32)(this->fireEffectDistanceAdd * 5.0f), 118));
+        } else {
+            Matrix_Scale(this->actor.scale.x, this->actor.scale.y, 0.0f, MTXMODE_APPLY);
+            Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
+
+            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+            gSPDisplayList(POLY_OPA_DISP++, gIkanaThroneRoomCurtainDL);
+        }
 
         if (this->fireEffectScale > 0.0f) {
             Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y + 84.0f, this->actor.world.pos.z - 2.0f,

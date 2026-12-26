@@ -39,7 +39,9 @@
 
 #define MAJORA_TENTACLE_COUNT 25
 #define MAJORA_TENTACLE_3DS "mm3d/extra/majora_tentacle"
+#define MAJORA_WHIP_3DS "mm3d/extra/majora_whip"
 #define MAJORA_FLAME_3DS "mm3d/extra/majora_flame"
+#define MAJORA_BALL_3DS "mm3d/extra/majora_ball"
 #define MAJORA_WHIP_LENGTH 44
 #define MAJORA_EFFECT_COUNT 50
 
@@ -3478,6 +3480,29 @@ void Boss07_Wrath_UpdateWhips(Boss07* this, PlayState* play, Vec3f* base, Vec3f*
     }
 }
 
+// mm3d: one skin on a joint per point, the joints past the free part stay on its end
+static void Boss07_Wrath_DrawWhip3DS(Boss07* this, PlayState* play, Vec3f* pos, Vec3f* rot, f32 lengthScale, s32 hand,
+                                     s32 count) {
+    NativeChain chain = { (hand == MAJORAS_WRATH_HAND_RIGHT) ? 66 : 17, MAJORA_WHIP_LENGTH };
+    Vec3f* scale = &this->actor.scale;
+    s32 i;
+
+    chain.shown = (hand == MAJORAS_WRATH_HAND_RIGHT) ? 1 : 2;
+    for (i = 0; i < MAJORA_WHIP_LENGTH; i++) {
+        s32 joint = CLAMP_MAX(i, count - 1);
+
+        Matrix_Translate(pos[joint].x, pos[joint].y, pos[joint].z, MTXMODE_NEW);
+        Matrix_RotateYF(rot[joint].y, MTXMODE_APPLY);
+        Matrix_RotateXFApply(rot[joint].x);
+        Matrix_Scale(1.5f * lengthScale * scale->x, scale->y, scale->z, MTXMODE_APPLY);
+        Matrix_Get(&chain.bones[i]);
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+    NativeSkel_DrawPose(play, MAJORA_WHIP_3DS, 0, 0.0f, &chain, &POLY_OPA_DISP);
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 void Boss07_Wrath_DrawWhip(Boss07* this, PlayState* play, Vec3f* pos, Vec3f* rot, f32 lengthScale, s32 hand) {
     s32 topSegIndex;
     s32 i;
@@ -3509,7 +3534,13 @@ void Boss07_Wrath_DrawWhip(Boss07* this, PlayState* play, Vec3f* pos, Vec3f* rot
     gSPDisplayList(POLY_OPA_DISP++, gMajorasWrathWhipMaterialDL);
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 155, 155, 80, 255);
 
-    for (i = 0; i < (sWhipLength - topSegIndex) - 1; i++, pos++, rot++) {
+    i = 0;
+    if (topSegIndex < sWhipLength - 1 && RoomMesh_HasModel(MAJORA_WHIP_3DS)) {
+        i = sWhipLength; // mm3d: one skin, no pieces
+        Boss07_Wrath_DrawWhip3DS(this, play, pos, rot, lengthScale, hand, sWhipLength - topSegIndex - 1);
+    }
+
+    for (; i < (sWhipLength - topSegIndex) - 1; i++, pos++, rot++) {
         Matrix_Translate(pos->x, pos->y, pos->z, MTXMODE_NEW);
         Matrix_RotateYF(rot->y, MTXMODE_APPLY);
         Matrix_RotateXFApply(rot->x);
@@ -6910,12 +6941,22 @@ void Boss07_Projectile_Draw(Actor* thisx, PlayState* play2) {
                    sProjectileEnvColors[this->projectileColorIndex][1],
                    sProjectileEnvColors[this->projectileColorIndex][2], 128);
     Matrix_Translate(this->actor.world.pos.x, this->actor.world.pos.y, this->actor.world.pos.z, MTXMODE_NEW);
-    Matrix_Scale(this->actor.scale.x, this->actor.scale.y, 0.0f, MTXMODE_APPLY);
-    Matrix_ReplaceRotation(&play->billboardMtxF);
-    Matrix_RotateZS(this->actor.shape.rot.z, MTXMODE_APPLY);
-    MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-    gSPDisplayList(POLY_XLU_DISP++, gLightOrbMaterial1DL);
-    gSPDisplayList(POLY_XLU_DISP++, gLightOrbModelDL);
+    if ((MAJORA_GET_TYPE(&this->actor) == MAJORA_TYPE_PROJECTILE_INCARNATION) && RoomMesh_HasModel(MAJORA_BALL_3DS)) {
+        f32 scale = this->actor.scale.x * 0.05f;
+
+        Matrix_ReplaceRotation(&play->billboardMtxF);
+        Matrix_RotateZS(this->actor.shape.rot.z, MTXMODE_APPLY);
+        Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, MAJORA_BALL_3DS, G_MODEL_PLAIN);
+    } else {
+        Matrix_Scale(this->actor.scale.x, this->actor.scale.y, 0.0f, MTXMODE_APPLY);
+        Matrix_ReplaceRotation(&play->billboardMtxF);
+        Matrix_RotateZS(this->actor.shape.rot.z, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPDisplayList(POLY_XLU_DISP++, gLightOrbMaterial1DL);
+        gSPDisplayList(POLY_XLU_DISP++, gLightOrbModelDL);
+    }
 
     CLOSE_DISPS(play->state.gfxCtx);
 }

@@ -6,6 +6,7 @@
 
 #include "z_en_wdhand.h"
 #include "objects/object_wdhand/object_wdhand.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE)
 
@@ -42,6 +43,31 @@ ActorProfile En_Wdhand_Profile = {
     /**/ EnWdhand_Update,
     /**/ EnWdhand_Draw,
 };
+
+// mm3d: the parts of the arm, its first one is shorter
+static const char* sSegments3DS[EN_WDHAND_NUM_SEGMENTS] = {
+    "mm3d/extra/dexihand_arm0",
+    "mm3d/extra/dexihand_arm1",
+    "mm3d/extra/dexihand_arm2",
+};
+
+// -1 is the stump that the arm starts on
+static f32 EnWdhand_GetLength(s32 limbIndex) {
+    s32 is3DS = RoomMesh_HasModel(sSegments3DS[0]);
+
+    if (limbIndex < 0) {
+        return is3DS ? 900.0f : 300.0f;
+    }
+    return (is3DS && limbIndex == 0) ? 1500.0f : 2300.0f;
+}
+
+static void EnWdhand_DrawSegment(s32 limbIndex, Gfx** gfx) {
+    if (RoomMesh_HasModel(sSegments3DS[limbIndex])) {
+        gSPModel((*gfx)++, sSegments3DS[limbIndex], 0);
+    } else {
+        gSPDisplayList((*gfx)++, gDexihandArmSegmentDL);
+    }
+}
 
 static ColliderJntSphElementInit sJntSphElementsInit[EN_WDHAND_NUM_COLLIDER_ELEMENTS] = {
     {
@@ -188,8 +214,8 @@ void EnWdhand_Init(Actor* thisx, PlayState* play) {
     Matrix_RotateYS(this->actor.shape.rot.y, MTXMODE_APPLY);
     Matrix_RotateXS(this->actor.shape.rot.x, MTXMODE_APPLY);
     Matrix_RotateZS(this->actor.shape.rot.z, MTXMODE_APPLY);
-    // Get a world position offset by 3 units
-    Matrix_MultVecY(3.0f, &this->endPoints[EN_WDHAND_HAND_POINT]);
+    // Get the world position of the stump
+    Matrix_MultVecY(EnWdhand_GetLength(-1) * 0.01f, &this->endPoints[EN_WDHAND_HAND_POINT]);
     // Save this matrix for later
     Matrix_MtxFCopy(&this->relativeToWorldTransform, Matrix_GetCurrent());
     // Write the rotation back to the actor
@@ -542,13 +568,13 @@ void EnWdhand_GrabbedPlayer(EnWdhand* this, PlayState* play) {
         Matrix_Put(&this->relativeToWorldTransform);
         Matrix_Scale(0.01f, 0.01f, 0.01f, MTXMODE_APPLY);
 
-        Matrix_MultVecY(300.0f, &limbPos);
+        Matrix_MultVecY(EnWdhand_GetLength(-1), &limbPos);
 
         for (i = 0; i < EN_WDHAND_NUM_SEGMENTS; i++) {
             Matrix_Push();
             // Further rotate and translate
             EnWdhand_SetTransform(this, i, false, &limbPos);
-            Matrix_MultVecY(2300.0f, &limbPos);
+            Matrix_MultVecY(EnWdhand_GetLength(i), &limbPos);
             Matrix_Pop();
         }
 
@@ -613,12 +639,12 @@ void EnWdhand_SetupDie(EnWdhand* this) {
     Matrix_Put(&this->relativeToWorldTransform);
     Matrix_Scale(0.01f, 0.01f, 0.01f, MTXMODE_APPLY);
 
-    Matrix_MultVecY(300.0f, &this->endPoints[EN_WDHAND_HAND_POINT]);
+    Matrix_MultVecY(EnWdhand_GetLength(-1), &this->endPoints[EN_WDHAND_HAND_POINT]);
 
     for (i = 0; i < this->limbIndexAfterCut; i++) {
         Matrix_Push();
         EnWdhand_SetTransform(this, i, false, &this->endPoints[EN_WDHAND_HAND_POINT]);
-        Matrix_MultVecY(2300.0f, &this->endPoints[EN_WDHAND_HAND_POINT]);
+        Matrix_MultVecY(EnWdhand_GetLength(i), &this->endPoints[EN_WDHAND_HAND_POINT]);
         Matrix_Pop();
     }
 
@@ -773,12 +799,14 @@ void EnWdhand_Update(Actor* thisx, PlayState* play) {
 }
 
 void EnWdhand_UpdateColliderLocationsForLimb(EnWdhand* this, s32 limbIndex, Vec3f* limbPos) {
+    f32 length = EnWdhand_GetLength(limbIndex);
+
     EnWdhand_SetTransform(this, limbIndex, true, limbPos);
-    Matrix_MultVecY(575.0f, limbPos);
+    Matrix_MultVecY(length * 0.25f, limbPos);
     EnWdhand_Vec3fToVec3s(&this->collider.elements[2 * limbIndex + 0].dim.worldSphere.center, limbPos);
-    Matrix_MultVecY(1725.0f, limbPos);
+    Matrix_MultVecY(length * 0.75f, limbPos);
     EnWdhand_Vec3fToVec3s(&this->collider.elements[2 * limbIndex + 1].dim.worldSphere.center, limbPos);
-    Matrix_MultVecY(2300.0f, limbPos);
+    Matrix_MultVecY(length, limbPos);
 }
 
 void EnWdhand_Draw(Actor* thisx, PlayState* play) {
@@ -796,7 +824,7 @@ void EnWdhand_Draw(Actor* thisx, PlayState* play) {
     MATRIX_FINALIZE_AND_LOAD(&gfx[1], play->state.gfxCtx);
     gSPDisplayList(&gfx[2], gDexihandBaseDL);
 
-    Matrix_MultVecY(300.0f, &limbPos);
+    Matrix_MultVecY(EnWdhand_GetLength(-1), &limbPos);
 
     gfx = &gfx[3];
 
@@ -805,7 +833,7 @@ void EnWdhand_Draw(Actor* thisx, PlayState* play) {
         Matrix_Push();
         EnWdhand_UpdateColliderLocationsForLimb(this, i, &limbPos);
         MATRIX_FINALIZE_AND_LOAD(gfx++, play->state.gfxCtx);
-        gSPDisplayList(gfx++, gDexihandArmSegmentDL);
+        EnWdhand_DrawSegment(i, &gfx);
         Matrix_Pop();
     }
 
@@ -823,7 +851,7 @@ void EnWdhand_Draw(Actor* thisx, PlayState* play) {
         Matrix_Push();
         EnWdhand_UpdateColliderLocationsForLimb(this, i, &limbPos);
         MATRIX_FINALIZE_AND_LOAD(gfx++, play->state.gfxCtx);
-        gSPDisplayList(gfx++, gDexihandArmSegmentDL);
+        EnWdhand_DrawSegment(i, &gfx);
         Matrix_Pop();
     }
 

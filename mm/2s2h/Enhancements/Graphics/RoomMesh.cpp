@@ -295,10 +295,21 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
 // The 3DS sky: which two color sets this hour mixes, and how far the stars are out
 static u8 sSkySet[2];
 static f32 sSkyMix, sSkyStars;
+// The weather of the 3DS sky (fine, cloudy, dark): the old one fades into the new one in five seconds
+static u8 sSkyWeather[2];
+static f32 sWeatherMix;
+
+// The rain and the snow have the cloudy sky, and the last day is dark from nine o'clock on
+static u8 SkyWeather() {
+    if (gWeatherMode != WEATHER_MODE_CLEAR) {
+        return 1;
+    }
+    const bool isEnd = CURRENT_DAY == 3 && (CURRENT_TIME >= CLOCK_TIME(9, 0) || CURRENT_TIME < CLOCK_TIME(6, 0));
+    return isEnd && SubS_FindActor(gPlayState, NULL, ACTORCAT_SWITCH, ACTOR_EN_TEST4) != NULL ? 2 : 0;
+}
 
 // The file has 9 slots for each sky: start, end, first and second color set. A set number is 24 per sky plus the
-// weather (fine, cloudy, dark) by 4 plus the part of the day, and the last part is the night
-// ponytail: always fine weather, the other two only come up in story scenes
+// part of the day, and the last part is the night
 extern "C" void RoomMesh_UpdateSky(EnvironmentContext* envCtx) {
     if (!HasFile("mm3d/sky/hours")) {
         return;
@@ -321,9 +332,33 @@ extern "C" void RoomMesh_UpdateSky(EnvironmentContext* envCtx) {
         }
         break;
     }
+
+    if (gPlayState->gameplayFrames < 2) {
+        sSkyWeather[0] = sSkyWeather[1] = gWeatherMode != WEATHER_MODE_CLEAR;
+        sWeatherMix = 1.0f;
+    }
+    sWeatherMix = std::min(sWeatherMix + 0.01f, 1.0f);
+    // The 3DS game starts no change while the sky goes from one part of the day to the next
+    if (sWeatherMix >= 1.0f && sSkySet[0] == sSkySet[1] && sSkyWeather[1] != SkyWeather()) {
+        sSkyWeather[0] = sSkyWeather[1];
+        sSkyWeather[1] = SkyWeather();
+        sWeatherMix = 0.0f;
+    }
+}
+
+// Draws the model of the old and of the new weather. The dome is solid, so its old model never fades
+static Gfx* DrawWeather(Gfx* g, const char* const (&models)[3], bool isSolid) {
+    for (int i = sWeatherMix < 1.0f ? 0 : 1; i < 2; i++) {
+        const f32 alpha = i == 1 ? sWeatherMix : isSolid ? 1.0f : 1.0f - sWeatherMix;
+        gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), (u8)(alpha * 255.0f));
+        gSPModel(g++, models[sSkyWeather[i]], G_MODEL_SKY);
+    }
+    return g;
 }
 
 extern "C" void RoomMesh_DrawSun(PlayState* play, bool isGlow) {
+    static const char* sSuns[] = { "mm3d/effects/sun", "mm3d/effects/sun_dull" };
+    static const char* sCaps[] = { "mm3d/effects/suncap", "mm3d/effects/suncap_dull" };
     const Vec3f eye = play->view.eye, sun = play->envCtx.sunPos;
     const f32 height = Environment_IsSceneUpsideDown(play) ? -sun.y : sun.y;
     const f32 fade = std::clamp((height / 25.0f + 50.0f) / 75.0f, 0.0f, 1.0f);
@@ -335,7 +370,6 @@ extern "C" void RoomMesh_DrawSun(PlayState* play, bool isGlow) {
     OPEN_DISPS(play->state.gfxCtx);
     Gfx_SetupDL54_Opa(play->state.gfxCtx);
     gSPClearGeometryMode(POLY_OPA_DISP++, G_FOG);
-    gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, (u8)(fade * sSunPrimAlpha));
 
     Matrix_Translate(eye.x + sun.x * 0.1f, eye.y + sun.y * 0.1f, eye.z + sun.z * 0.1f, MTXMODE_NEW);
     if (isGlow) {
@@ -346,7 +380,11 @@ extern "C" void RoomMesh_DrawSun(PlayState* play, bool isGlow) {
         Matrix_Scale(12.8f * size, 12.8f * size, 1.0f, MTXMODE_APPLY);
     }
     MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-    gSPModel(POLY_OPA_DISP++, isGlow ? "mm3d/effects/suncap" : "mm3d/effects/sun", G_MODEL_SKY);
+    for (int i = sWeatherMix < 1.0f ? 0 : 1; i < 2; i++) {
+        const f32 alpha = i == 1 ? sWeatherMix : 1.0f - sWeatherMix;
+        gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, (u8)(fade * alpha * sSunPrimAlpha));
+        gSPModel(POLY_OPA_DISP++, (isGlow ? sCaps : sSuns)[sSkyWeather[i] != 0], G_MODEL_SKY);
+    }
     CLOSE_DISPS(play->state.gfxCtx);
 }
 
@@ -354,10 +392,11 @@ extern "C" s32 RoomMesh_DrawSky(Gfx** gfx) {
     if (!HasFile("mm3d/sky/hours") || !IsOn()) {
         return false;
     }
+    static const char* sDomes[] = { "mm3d/sky/dome", "mm3d/sky/dome1", "mm3d/sky/dome2" };
+    static const char* sClouds[] = { "mm3d/sky/clouds", "mm3d/sky/clouds1", "mm3d/sky/clouds2" };
     Gfx* g = *gfx;
     gSPClearGeometryMode(g++, G_FOG);
-    gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), 255);
-    gSPModel(g++, "mm3d/sky/dome", G_MODEL_SKY);
+    g = DrawWeather(g, sDomes, true);
     if (sSkyStars > 0.0f) {
         // the stars flicker, and this must not touch the random numbers of the game
         gDPSetPrimColor(g++, 0, 0, 0, 0, 0, (u8)(sSkyStars * (179 + rand() % 77)));
@@ -372,9 +411,7 @@ extern "C" s32 RoomMesh_DrawSky(Gfx** gfx) {
         g = *gfx;
         gSPMatrix(g++, sSkyboxDrawMatrix, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     }
-    gDPSetPrimColor(g++, 0, 0, sSkySet[0], sSkySet[1], (u8)(sSkyMix * 255.0f), 255);
-    gSPModel(g++, "mm3d/sky/clouds", G_MODEL_SKY);
-    *gfx = g;
+    *gfx = DrawWeather(g, sClouds, false);
     if (hasSun) {
         RoomMesh_DrawSun(gPlayState, false);
     }
@@ -383,8 +420,12 @@ extern "C" s32 RoomMesh_DrawSky(Gfx** gfx) {
 
 // Sizes are pixels of the 240 lines of the 3DS screen. The place goes from the sun (0) through the middle (0.5)
 extern "C" void RoomMesh_DrawSunFlare(PlayState* play, s32 isCovered) {
-    static const char* sParts[] = { "mm3d/effects/flare0", "mm3d/effects/flare1", "mm3d/effects/flare2",
-                                    "mm3d/effects/flare3", "mm3d/effects/flare4", "mm3d/effects/flare5" };
+    static const char* sParts[2][6] = {
+        { "mm3d/effects/flare0", "mm3d/effects/flare1", "mm3d/effects/flare2", "mm3d/effects/flare3",
+          "mm3d/effects/flare4", "mm3d/effects/flare5" },
+        { "mm3d/effects/flare0_dull", "mm3d/effects/flare1_dull", "mm3d/effects/flare2_dull",
+          "mm3d/effects/flare3_dull", "mm3d/effects/flare4_dull", "mm3d/effects/flare5_dull" },
+    };
     static const struct {
         u8 part;
         f32 size, sizeAtEdge, place;
@@ -432,7 +473,7 @@ extern "C" void RoomMesh_DrawSunFlare(PlayState* play, s32 isCovered) {
             }
             Matrix_Scale(scale, scale, 1.0f, MTXMODE_APPLY);
             MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-            gSPModel(POLY_XLU_DISP++, sParts[flare.part], G_MODEL_FADE_AT(0));
+            gSPModel(POLY_XLU_DISP++, sParts[sSkyWeather[1] != 0][flare.part], G_MODEL_FADE_AT(0));
         }
     }
     if (env->glareAlpha > 0.0f) {

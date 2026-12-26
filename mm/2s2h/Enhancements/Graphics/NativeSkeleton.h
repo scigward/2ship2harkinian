@@ -24,7 +24,7 @@ void NativeSkel_End(PlayState* play, Gfx** gfx);
 // Bones that the actor places itself, and one bit per group: drawn at all, drawn in red
 typedef struct {
     s32 first, count;
-    MtxF bones[16];
+    MtxF bones[44];
     u32 shown, red;
 } NativeChain;
 // For actors without an N64 skeleton. The frame has to be inside the clip, false without the 3DS model

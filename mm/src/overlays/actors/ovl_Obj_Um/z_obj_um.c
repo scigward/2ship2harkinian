@@ -9,6 +9,7 @@
 #include "overlays/actors/ovl_En_In/z_en_in.h"
 #include "overlays/effects/ovl_Effect_Ss_Hitmark/z_eff_ss_hitmark.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS                                                                                  \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
@@ -1886,6 +1887,15 @@ void ObjUm_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
     };
     Gfx* spE4[] = { NULL, NULL, object_um_DL_004B60, object_um_DL_0043E0, NULL, NULL };
     f32 spCC[] = { 0.0f, 1070.0f, 1070.0f, 1070.0f, 1070.0f, 2100.0f };
+    // the 3DS game has its own pot for each damage, and turns each of the three a bit
+    static const char* sPots3DS[] = { NULL,
+                                      "mm3d/extra/milk_pot_broken",
+                                      "mm3d/extra/milk_pot_cracked",
+                                      "mm3d/extra/milk_pot_chipped",
+                                      "mm3d/extra/milk_pot",
+                                      "mm3d/extra/milk_pot" };
+    static s16 sPotAngles3DS[] = { 0x4000 - 1638, 0x4000 + 910, 0x4000 - 2184 };
+    s32 is3DS = RoomMesh_HasModel("mm3d/extra/milk_pot");
     Vec3f spC0 = gZeroVec3f;
     Vec3f calcPotPos;
     f32 spB0;
@@ -1927,6 +1937,10 @@ void ObjUm_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
             } else {
                 sp80.y = -0x4000;
             }
+            if (is3DS) {
+                sp88.y = 2350.0f;
+                sp80.y = sPotAngles3DS[i];
+            }
 
             Matrix_Push();
             Matrix_TranslateRotateZYX(&sp88, &sp80);
@@ -1953,7 +1967,9 @@ void ObjUm_PostLimbDraw(PlayState* play2, s32 limbIndex, Gfx** dList, Vec3s* rot
 
             gSPMatrix(POLY_OPA_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
-            if (spFC[this->potsLife[i]] != NULL) {
+            if (is3DS && (this->potsLife[i] != 0)) {
+                gSPModel(POLY_OPA_DISP++, sPots3DS[this->potsLife[i]], 0);
+            } else if (spFC[this->potsLife[i]] != NULL) {
                 gSPDisplayList(POLY_OPA_DISP++, spFC[this->potsLife[i]]);
 
                 if (spE4[this->potsLife[i]] != NULL) {

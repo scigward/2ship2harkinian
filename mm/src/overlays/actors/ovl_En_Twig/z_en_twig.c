@@ -5,6 +5,8 @@
  */
 #include "z_en_twig.h"
 #include "objects/object_twig/object_twig.h"
+#include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -236,6 +238,33 @@ void EnTwig_Update(Actor* thisx, PlayState* play2) {
     this->actionFunc(this, play);
 }
 
+// The 3DS river has eight fences in place of the eight nets. Their models hold the final places
+static s32 EnTwig_DrawFence(Actor* thisx, PlayState* play) {
+    static const struct {
+        s16 z;
+        const char* model;
+    } sFences[] = {
+        { -75, "mm3d/extra/river_fence1" },   { -2484, "mm3d/extra/river_fence2" },
+        { 3273, "mm3d/extra/river_fence3" },  { -2414, "mm3d/extra/river_fence4" },
+        { -358, "mm3d/extra/river_fence5" },  { -4366, "mm3d/extra/river_fence6" },
+        { -4274, "mm3d/extra/river_fence7" }, { 3070, "mm3d/extra/river_fence8" },
+    };
+    s32 i;
+
+    for (i = 0; i < ARRAY_COUNT(sFences); i++) {
+        if ((s16)thisx->home.pos.z == sFences[i].z && RoomMesh_HasModel(sFences[i].model)) {
+            OPEN_DISPS(play->state.gfxCtx);
+            Gfx_SetupDL25_Opa(play->state.gfxCtx);
+            Matrix_Translate(0.0f, 0.0f, 0.0f, MTXMODE_NEW);
+            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+            gSPModel(POLY_OPA_DISP++, sFences[i].model, 0);
+            CLOSE_DISPS(play->state.gfxCtx);
+            return true;
+        }
+    }
+    return false;
+}
+
 void EnTwig_Draw(Actor* thisx, PlayState* play) {
     EnTwig* this = (EnTwig*)thisx;
 
@@ -244,7 +273,9 @@ void EnTwig_Draw(Actor* thisx, PlayState* play) {
             Gfx_DrawDListOpa(play, object_twig_DL_001C38);
             break;
         case 2:
-            Gfx_DrawDListOpa(play, object_twig_DL_0014C8);
+            if (!EnTwig_DrawFence(thisx, play)) {
+                Gfx_DrawDListOpa(play, object_twig_DL_0014C8);
+            }
             break;
     }
 }

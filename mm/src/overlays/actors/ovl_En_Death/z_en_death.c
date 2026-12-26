@@ -9,6 +9,7 @@
 #include "overlays/actors/ovl_Arrow_Light/z_arrow_light.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS                                                                                 \
     (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE | ACTOR_FLAG_UPDATE_CULLING_DISABLED | \
@@ -1392,6 +1393,15 @@ void EnDeath_DrawScythe(EnDeath* this, PlayState* play) {
     CLOSE_DISPS(play->state.gfxCtx);
 }
 
+// mm3d: the swarm is made of common bats, at one and a half times their speed
+static void EnDeath_DrawBat(PlayState* play, s32 index, Gfx* dList, Gfx** gfx) {
+    f32 frame = fmodf(play->gameplayFrames * 2.25f + index * 5.0f, 12.0f);
+
+    if (!NativeSkel_DrawPose(play, "mm3d/extra/bat", 0, frame, NULL, gfx)) {
+        gSPDisplayList((*gfx)++, dList);
+    }
+}
+
 void EnDeath_DrawBats(EnDeath* this, PlayState* play) {
     // Each bat is animated by cycling through these display lists
     static Gfx* sMinideathDLs[MINIDEATH_ANIM_LENGTH] = {
@@ -1412,6 +1422,7 @@ void EnDeath_DrawBats(EnDeath* this, PlayState* play) {
     gfx = POLY_OPA_DISP;
 
     gSPDisplayList(gfx++, gSetupDLs[SETUPDL_25]);
+    gDPSetEnvColor(gfx++, 255, 255, 255, 255);
     gSPDisplayList(gfx++, gGomessBatMaterialDL);
 
     cmf = Matrix_GetCurrent();
@@ -1451,7 +1462,7 @@ void EnDeath_DrawBats(EnDeath* this, PlayState* play) {
                     cmf->mf[3][2] = effect->pos.z + quakeOffset.z;
 
                     MATRIX_FINALIZE_AND_LOAD(gfx++, play->state.gfxCtx);
-                    gSPDisplayList(gfx++, sMinideathDLs[effect->animFrame]);
+                    EnDeath_DrawBat(play, i * 3 + j, sMinideathDLs[effect->animFrame], &gfx);
                     FrameInterpolation_RecordCloseChild();
                 }
             }
@@ -1467,7 +1478,7 @@ void EnDeath_DrawBats(EnDeath* this, PlayState* play) {
                     cmf->mf[3][2] = effect->pos.z + quakeOffset.z;
 
                     MATRIX_FINALIZE_AND_LOAD(gfx++, play->state.gfxCtx);
-                    gSPDisplayList(gfx++, sMinideathDLs[effect->animFrame]);
+                    EnDeath_DrawBat(play, i * 3 + j, sMinideathDLs[effect->animFrame], &gfx);
                     FrameInterpolation_RecordCloseChild();
                 }
             }
@@ -1488,7 +1499,7 @@ void EnDeath_DrawBats(EnDeath* this, PlayState* play) {
                 cmf->mf[3][2] = miniDeath->actor.world.pos.z - effect->vel.z;
 
                 MATRIX_FINALIZE_AND_LOAD(gfx++, play->state.gfxCtx);
-                gSPDisplayList(gfx++, sMinideathDLs[effect->animFrame]);
+                EnDeath_DrawBat(play, i * 3 + j, sMinideathDLs[effect->animFrame], &gfx);
                 FrameInterpolation_RecordCloseChild();
             }
         }
@@ -1502,7 +1513,7 @@ void EnDeath_DrawBats(EnDeath* this, PlayState* play) {
         cmf->mf[3][2] = this->corePos.z + quakeOffset.z;
 
         MATRIX_FINALIZE_AND_LOAD(gfx++, play->state.gfxCtx);
-        gSPDisplayList(gfx++, sMinideathDLs[0]);
+        EnDeath_DrawBat(play, 0, sMinideathDLs[0], &gfx);
     }
 
     POLY_OPA_DISP = gfx;

@@ -151,7 +151,7 @@ index 3eb0996..c079b02 100644
      virtual void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) = 0;
      virtual std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
 diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
-index 4c6a705..2c65d2c 100644
+index 4c6a705..df4cd0b 100644
 --- a/include/fast/interpreter.h
 +++ b/include/fast/interpreter.h
 @@ -80,6 +80,7 @@ enum class ShaderOpts {
@@ -204,7 +204,7 @@ index 4c6a705..2c65d2c 100644
 +    void GfxSpVertex(size_t numVertices, size_t destIndex, const F3DVtx* vertices,
 +                     const float (*world)[3] = nullptr);
 +    void GfxSpSkinVertex(size_t numVertices, size_t destIndex, const uint8_t* skin, size_t offset);
-+    bool GetEye(float eye[3]) const;
++    static bool GetEye(const float (&m)[4][4], float eye[3]);
 +    void DrawModel(const char* path, float time, uint32_t tint, float day);
 +    void HoldModels(bool hold);
 +    void ApplyViewport();
@@ -1478,7 +1478,7 @@ index 0000000..42e74b7
 +} // namespace Fast
 +#endif
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..aa5a737 100644
+index 01883c8..4a235a6 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -1567,7 +1567,7 @@ index 01883c8..aa5a737 100644
  void Interpreter::GfxSpPopMatrix(uint32_t count) {
      while (count--) {
          if (mRsp->modelview_matrix_stack_size > 0) {
-@@ -1584,7 +1592,320 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+@@ -1584,7 +1592,316 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
      }
  }
  
@@ -1676,9 +1676,8 @@ index 01883c8..aa5a737 100644
 +    mRsp->lights_changed = true;
 +}
 +
-+// The point that the current matrix puts at the camera: x, y and w are all zero there
-+bool Interpreter::GetEye(float eye[3]) const {
-+    const auto& m = mRsp->MP_matrix;
++// The point that a matrix puts at the camera: x, y and w are all zero there
++bool Interpreter::GetEye(const float (&m)[4][4], float eye[3]) {
 +    const float a[3] = { m[0][0], m[1][0], m[2][0] };
 +    const float b[3] = { m[0][1], m[1][1], m[2][1] };
 +    const float c[3] = { m[0][3], m[1][3], m[2][3] };
@@ -1742,8 +1741,8 @@ index 01883c8..aa5a737 100644
 +void Interpreter::DrawModel(const char* path, float time, uint32_t tint, float day) {
 +    ModelFrame f = {};
 +    f.day[0] = day;
-+    float eye[3];
-+    if (!GetEye(eye)) {
++    // The view is part of the projection. The model matrix has no say, the game draws some effects flat
++    if (!GetEye(mRsp->P_matrix, f.eye)) {
 +        return;
 +    }
 +    // Characters fade only in a see-through render mode, elsewhere the game does not care about the alpha
@@ -1764,10 +1763,7 @@ index 01883c8..aa5a737 100644
 +        f.camera[i][2] = p[i][2];
 +        f.camera[i][3] = p[i][3];
 +    }
-+    for (int i = 0; i < 3; i++) {
-+        f.eye[i] = eye[0] * mv[0][i] + eye[1] * mv[1][i] + eye[2] * mv[2][i] + mv[3][i];
-+    }
-+    // The view is part of the projection, so its columns are the camera axes
++    // The columns of the projection are the camera axes
 +    for (int axis = 0; axis < 3; axis++) {
 +        const int column = axis == 2 ? 3 : axis;
 +        const float size = sqrtf(p[0][column] * p[0][column] + p[1][column] * p[1][column] + p[2][column] * p[2][column]);
@@ -1889,7 +1885,7 @@ index 01883c8..aa5a737 100644
      for (size_t i = 0; i < n_vertices; i++, dest_index++) {
          const F3DVtx_t* v = &vertices[i].v;
          const F3DVtx_tn* vn = &vertices[i].n;
-@@ -1594,21 +1915,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1594,21 +1911,25 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
              return;
          }
  
@@ -1927,7 +1923,7 @@ index 01883c8..aa5a737 100644
          }
  
          x = AdjXForAspectRatio(x);
-@@ -1634,7 +1959,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1634,7 +1955,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
  
              for (int i = 0; i < mRsp->current_num_lights - 1; i++) {
                  float intensity = 0;
@@ -1947,7 +1943,7 @@ index 01883c8..aa5a737 100644
                      // Calculate distance from the light to the vertex
                      float dist_vec[3] = { mRsp->current_lights[i].p.pos[0] - world_pos[0],
                                            mRsp->current_lights[i].p.pos[1] - world_pos[1],
-@@ -1728,6 +2064,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1728,6 +2060,22 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
          d->u = U;
          d->v = V;
  
@@ -1970,7 +1966,7 @@ index 01883c8..aa5a737 100644
          // trivial clip rejection
          d->clip_rej = 0;
          if (x < -w) {
-@@ -1763,7 +2115,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+@@ -1763,7 +2111,8 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
                  winv = std::numeric_limits<int16_t>::max();
              }
  
@@ -1980,7 +1976,7 @@ index 01883c8..aa5a737 100644
              fog_z = Ship::Math::clamp(fog_z, 0.0f, 255.0f);
              d->color.a = fog_z; // Use alpha variable to store fog factor
          } else {
-@@ -1855,19 +2208,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -1855,19 +2204,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
          mRenderingState.decal_mode = zmode_decal;
      }
  
@@ -2001,7 +1997,7 @@ index 01883c8..aa5a737 100644
  
      uint64_t cc_id = mRdp->combine_mode;
      uint64_t cc_options = 0;
-@@ -1895,6 +2236,12 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -1895,6 +2232,12 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
          use_alpha = true;
      }
  
@@ -2014,7 +2010,7 @@ index 01883c8..aa5a737 100644
      if (use_alpha) {
          cc_options |= SHADER_OPT(ALPHA);
      }
-@@ -2115,8 +2462,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2115,8 +2458,9 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
              if (!usedTextures[t]) {
                  continue;
              }
@@ -2026,7 +2022,7 @@ index 01883c8..aa5a737 100644
  
              uint32_t uv_tile = effective_tile[t];
              int shifts = mRdp->texture_tile[uv_tile].shifts;
-@@ -2141,7 +2489,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+@@ -2141,7 +2485,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
  
              if ((mRdp->other_mode_h & (3U << G_MDSFT_TEXTFILT)) != G_TF_POINT) {
                  // Linear filter adds 0.5f to the coordinates
@@ -2035,7 +2031,7 @@ index 01883c8..aa5a737 100644
                      u += 0.5f;
                      v += 0.5f;
                  }
-@@ -2395,6 +2743,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
+@@ -2395,6 +2739,11 @@ void Interpreter::GfxSpMovewordF3dex2(uint8_t index, uint16_t offset, uintptr_t
          case G_MW_FOG:
              mRsp->fog_mul = (int16_t)(data >> 16);
              mRsp->fog_offset = (int16_t)data;
@@ -2047,7 +2043,7 @@ index 01883c8..aa5a737 100644
              break;
          case G_MW_SEGMENT: {
              int segNumber = offset / 4;
-@@ -3313,6 +3666,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
+@@ -3313,6 +3662,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
      Interpreter* gfx = mInstance.lock().get();
      gfx->mRsp->fog_mul = 0;
      gfx->mRsp->fog_offset = 0;
@@ -2055,7 +2051,7 @@ index 01883c8..aa5a737 100644
      return false;
  }
  
-@@ -3681,6 +4035,92 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
+@@ -3681,6 +4031,92 @@ bool gfx_vtx_otr_filepath_handler_custom(F3DGfx** cmd0) {
      return false;
  }
  
@@ -2148,7 +2144,7 @@ index 01883c8..aa5a737 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
-@@ -4732,6 +5172,10 @@ static constexpr UcodeHandler otrHandlers = {
+@@ -4732,6 +5168,10 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
      { OTR_G_POP_SHADER, { "G_POP_SHADER", gfx_pop_shader } },
@@ -2159,7 +2155,7 @@ index 01883c8..aa5a737 100644
      { RDP_G_LOADBLOCK_WIDE, { "G_LOADBLOCK_WIDE", gfx_load_block_wide_handler_rdp } }, // RDP_G_LOADBLOCK_WIDE (-15)
      { RDP_G_VTX_WIDE, { "G_VTX_WIDE", gfx_vtx_handler_f3dex2 } },                      // RDP_G_VTX_WIDE (-16)
      { RDP_G_TRI1_WIDE, { "G_TRI1_WIDE", gfx_tri1_handler_f3dex2 } },                   // RDP_G_TRI1_WIDE (-17)
-@@ -4864,6 +5308,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
+@@ -4864,6 +5304,7 @@ static void gfx_set_ucode_handler(UcodeHandlers ucode) {
          case ucode_f3dex2:
              gfx->mRsp->fog_mul = 0;
              gfx->mRsp->fog_offset = 0;
@@ -2167,7 +2163,7 @@ index 01883c8..aa5a737 100644
              break;
          default:
              break;
-@@ -4899,8 +5344,9 @@ static void gfx_step() {
+@@ -4899,8 +5340,9 @@ static void gfx_step() {
      if (otrHandlers.contains(opcode)) {
          // OTR filepath handlers expect w1 to be a valid string pointer.
          // Guard against null or N64-segment addresses that would crash in strlen/strncmp.
@@ -2179,7 +2175,7 @@ index 01883c8..aa5a737 100644
              uintptr_t w1 = (uintptr_t)cmd->words.w1;
              if (w1 < 0x10000
  #if UINTPTR_MAX > 0xFFFFFFFFu
-@@ -4939,6 +5385,7 @@ void Interpreter::SpReset() {
+@@ -4939,6 +5381,7 @@ void Interpreter::SpReset() {
      while (!mShaderStack.empty()) {
          mShaderStack.pop();
      }
@@ -2187,7 +2183,7 @@ index 01883c8..aa5a737 100644
      mRsp->modelview_matrix_stack_size = 1;
      mRsp->current_num_lights = 2;
      mRsp->lights_changed = true;
-@@ -5420,6 +5867,7 @@ void gfx_cc_get_features(uint64_t shader_id0, uint64_t shader_id1, struct CCFeat
+@@ -5420,6 +5863,7 @@ void gfx_cc_get_features(uint64_t shader_id0, uint64_t shader_id1, struct CCFeat
      cc_features->opt_invisible = (shader_id1 & SHADER_OPT(INVISIBLE)) != 0;
      cc_features->opt_grayscale = (shader_id1 & SHADER_OPT(GRAYSCALE)) != 0;
      cc_features->opt_prim_depth = (shader_id1 & SHADER_OPT(PRIM_DEPTH)) != 0;

@@ -8,6 +8,7 @@
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "system_malloc.h"
 
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
@@ -271,6 +272,10 @@ void func_80919768(Actor* thisx, PlayState* play2) {
     f32 aux;
     s16 sp92;
     Vec3f activeCamEye;
+
+    if (RoomMesh_HasModel("mm3d/effects/gEffSparkles")) {
+        return; // mm3d: the 3DS game draws these too small to see
+    }
 
     activeCamEye = GET_ACTIVE_CAM(play)->eye;
     sp92 = Math_Vec3f_Yaw(&activeCamEye, &thisx->world.pos);

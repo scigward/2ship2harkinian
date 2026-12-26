@@ -7,6 +7,8 @@
 #include "z_obj_kinoko.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -67,8 +69,42 @@ void ObjKinoko_Update(Actor* thisx, PlayState* play) {
     }
 }
 
+// The 3DS mushroom sends up a smoke puff every 40 frames. A puff lives for 80 frames
+static void ObjKinoko_DrawPuffs(Actor* thisx, PlayState* play) {
+    s32 i;
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    gDPSetEnvColor(POLY_XLU_DISP++, 200, 44, 110, 0);
+    gSPSegment(POLY_XLU_DISP++, 0x08, Lib_SegmentedToVirtual(gEffDust1Tex));
+
+    for (i = 0; i < 2; i++) {
+        // The 3DS game runs 30 frames per second, this one 20
+        f32 age = fmodf(play->gameplayFrames * 1.5f, 40.0f) + i * 40.0f;
+        f32 scale = (age < 9.0f) ? 0.1f + age / 15.0f : 3.2f - 2.5f * expf((9.0f - age) * 0.027f);
+
+        FrameInterpolation_RecordOpenChild(thisx, (s32)(play->gameplayFrames * 1.5f / 40.0f) - i);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 14, 19, 59, (u8)(6.0f * MIN(age, 80.0f - age)));
+        Matrix_Translate(thisx->world.pos.x, thisx->world.pos.y + age - 0.0075f * SQ(age), thisx->world.pos.z,
+                         MTXMODE_NEW);
+        Matrix_ReplaceRotation(&play->billboardMtxF);
+        Matrix_Scale(scale, scale, 1.0f, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPDisplayList(POLY_XLU_DISP++, gEffDustDL);
+        FrameInterpolation_RecordCloseChild();
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
 void ObjKinoko_Draw(Actor* thisx, PlayState* play) {
     Gfx* gfx;
+
+    if (RoomMesh_HasModel("mm3d/effects/gEffDust")) {
+        ObjKinoko_DrawPuffs(thisx, play);
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 
