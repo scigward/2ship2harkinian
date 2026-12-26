@@ -1209,6 +1209,8 @@ void DmChar08_Draw(Actor* thisx, PlayState* play) {
     }
     if (this->unk_1FF == 0) {
         Scene_SetRenderModeXlu(play, 0, 1);
+        // The 3DS model fades by this alpha
+        gDPSetEnvColor(POLY_OPA_DISP++, 0, 0, 0, 255);
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, gTurtleAsleepDL);
     } else if (this->unk_1FF == 1) {

@@ -14,6 +14,7 @@ typedef struct EffKamejimaWave {
     /* 0x144 */ f32 scaleOffset;
     /* 0x148 */ UNK_TYPE1 pad148[4];
     /* 0x14C */ EffKamejimaWaveActionFunc actionFunc;
+    s16 frame; // since the wave came up
 } EffKamejimaWave; // size = 0x150
 
 typedef enum EffKamejimaWaveParam {

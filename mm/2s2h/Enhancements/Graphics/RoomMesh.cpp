@@ -184,8 +184,20 @@ extern "C" s32 RoomMesh_BindActorLights(PlayState* play, Actor* actor) {
     return true;
 }
 
+// For actors that draw many things in different places
+extern "C" void RoomMesh_BindLightsAt(PlayState* play, Vec3f* pos) {
+    if (sLightReady && IsOn()) {
+        BindLights(play, &play->lightCtx, false, *pos, 0.0f);
+    }
+}
+
 extern "C" s32 RoomMesh_HasModel(const char* path) {
     return IsOn() && HasFile(path);
+}
+
+extern "C" Gfx* RoomMesh_BushLeaf(Gfx* leaf) {
+    static Gfx sLeaf[] = { gsDma0p(G_MODEL, "mm3d/extra/bush_leaf", G_MODEL_PLAIN), gsSPEndDisplayList() };
+    return RoomMesh_HasModel("mm3d/extra/bush_leaf") ? sLeaf : leaf;
 }
 
 // The light tunnel in front of the camera while a song plays, 100 game frames long

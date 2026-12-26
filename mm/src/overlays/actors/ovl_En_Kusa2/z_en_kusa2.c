@@ -13,6 +13,7 @@
 #include "2s2h/ShipUtils.h"
 #include "GameInteractor/GameInteractor.h"
 #include <string.h>
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_THROW_ONLY)
 
@@ -1356,7 +1357,7 @@ void func_80A5E6F0(Actor* thisx, PlayState* play) {
             Matrix_Scale(s->unk_00, s->unk_00, s->unk_00, MTXMODE_APPLY);
 
             MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-            gSPDisplayList(POLY_OPA_DISP++, D_80A5EB68[i & 1]);
+            gSPDisplayList(POLY_OPA_DISP++, RoomMesh_BushLeaf(D_80A5EB68[i & 1]));
             FrameInterpolation_RecordCloseChild();
         }
     }

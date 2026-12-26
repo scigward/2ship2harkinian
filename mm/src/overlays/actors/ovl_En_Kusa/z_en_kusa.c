@@ -13,6 +13,7 @@
 
 #include "2s2h/ShipUtils.h"
 #include "GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_THROW_ONLY)
 
@@ -296,7 +297,7 @@ void EnKusa_SpawnFragments(EnKusa* this, PlayState* play) {
     s32 i;
     s32 scaleIndex;
     Vec3f* directon;
-    s32 pad;
+    const bool isBush = KUSA_GET_TYPE(&this->actor) == ENKUSA_TYPE_BUSH;
 
     for (i = 0; i < ARRAY_COUNT(sUnitDirections); i++) {
         directon = &sUnitDirections[i];
@@ -311,7 +312,7 @@ void EnKusa_SpawnFragments(EnKusa* this, PlayState* play) {
         scaleIndex = (s32)(Rand_ZeroOne() * 111.1f) & 7;
 
         EffectSsKakera_Spawn(play, &pos, &velocity, &pos, -100, 64, 40, 3, 0, sFragmentScales[scaleIndex], 0, 0, 0x50,
-                             -1, 1, gKakeraLeafMiddleDL);
+                             -1, 1, isBush ? RoomMesh_BushLeaf(gKakeraLeafMiddleDL) : gKakeraLeafMiddleDL);
 
         pos.x = this->actor.world.pos.x + (directon->x * this->actor.scale.x * 40.0f);
         pos.y = this->actor.world.pos.y + (directon->y * this->actor.scale.y * 40.0f) + 10.0f;
@@ -323,7 +324,7 @@ void EnKusa_SpawnFragments(EnKusa* this, PlayState* play) {
         scaleIndex = (s32)(Rand_ZeroOne() * 111.1f) % 7;
 
         EffectSsKakera_Spawn(play, &pos, &velocity, &pos, -100, 64, 40, 3, 0, sFragmentScales[scaleIndex], 0, 0, 0x50,
-                             -1, 1, gKakeraLeafTipDL);
+                             -1, 1, isBush ? RoomMesh_BushLeaf(gKakeraLeafTipDL) : gKakeraLeafTipDL);
     }
 }
 

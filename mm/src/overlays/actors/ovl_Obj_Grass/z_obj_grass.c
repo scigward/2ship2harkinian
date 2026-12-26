@@ -12,6 +12,7 @@
 #include "objects/gameplay_keep/gameplay_keep.h"
 
 #include "2s2h/ShipUtils.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 #include "GameInteractor/GameInteractor.h"
@@ -138,7 +139,7 @@ void ObjGrass_SpawnFragments(Vec3f* basePos, PlayState* play) {
 
         EffectSsKakera_Spawn(play, &pos, &velocity, &pos, -100, 64, 40, 3, 0,
                              sFragmentScales[(s32)(Rand_ZeroOne() * 111.1f) & 7], 0, 0, 80, -1, GAMEPLAY_KEEP,
-                             gKakeraLeafMiddleDL);
+                             RoomMesh_BushLeaf(gKakeraLeafMiddleDL));
 
         pos.x = basePos->x + (dir->x * 16.0f);
         pos.y = basePos->y + (dir->y * 16.0f) + 10.0f;
@@ -150,7 +151,7 @@ void ObjGrass_SpawnFragments(Vec3f* basePos, PlayState* play) {
 
         EffectSsKakera_Spawn(play, &pos, &velocity, &pos, -100, 64, 40, 3, 0,
                              sFragmentScales[(s32)(Rand_ZeroOne() * 111.1f) % 7], 0, 0, 80, -1, GAMEPLAY_KEEP,
-                             gKakeraLeafTipDL);
+                             RoomMesh_BushLeaf(gKakeraLeafTipDL));
     }
 }
 
@@ -498,6 +499,7 @@ void ObjGrass_DrawOpa(Actor* thisx, PlayState* play2) {
                             ObjGrass_OverrideMatrixCurrent(&this->distortionMtx[j]);
                         }
 
+                        RoomMesh_BindLightsAt(play, &grassElem->pos);
                         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
                         gSPDisplayList(POLY_OPA_DISP++, gObjGrass_D_809AAAE0);
                     }
@@ -538,6 +540,7 @@ void ObjGrass_DrawXlu(Actor* thisx, PlayState* play) {
                         Matrix_SetTranslateRotateYXZ(grassElem->pos.x, grassElem->pos.y, grassElem->pos.z, &rot);
                         Matrix_Scale(this->actor.scale.x, this->actor.scale.y, this->actor.scale.z, MTXMODE_APPLY);
 
+                        RoomMesh_BindLightsAt(play, &grassElem->pos);
                         MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
                         gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, grassElem->alpha);
                         gSPDisplayList(POLY_XLU_DISP++, gObjGrass_D_809AAAE0);

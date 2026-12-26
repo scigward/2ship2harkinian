@@ -8,6 +8,7 @@
 #include "objects/object_kamejima/object_kamejima.h"
 
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -133,6 +134,7 @@ void func_80BCEDE0(EffKamejimaWave* this, PlayState* play) {
 void EffKamejimaWave_Update(Actor* thisx, PlayState* play) {
     EffKamejimaWave* this = (EffKamejimaWave*)thisx;
 
+    this->frame = this->actor.draw != NULL ? this->frame + 1 : 0;
     this->actionFunc(this, play);
 }
 
@@ -162,10 +164,19 @@ void EffKamejimaWave_Draw(Actor* thisx, PlayState* play) {
     Gfx_SetupDL25_Xlu(play->state.gfxCtx);
     Matrix_Scale(6.0f, 5.0f, 5.0f, MTXMODE_APPLY);
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-    AnimatedMat_Draw(play, D_80BCF1C4);
-    gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, primColor.r, primColor.g, primColor.b, 255);
-    gDPSetEnvColor(POLY_XLU_DISP++, envColor.r, envColor.g, envColor.b, 255);
-    gSPDisplayList(POLY_XLU_DISP++, gTurtleWaveDL);
+    if (RoomMesh_HasModel("mm3d/extra/turtle_wave")) {
+        // one shape for each of its 40 frames, drawn with its own clock
+        const s16 frame = CLAMP_MAX(((EffKamejimaWave*)thisx)->frame, 39);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, frame, frame, 0, 255);
+        gSPModel(POLY_XLU_DISP++, NULL, frame * 3);
+        gSPModel(POLY_XLU_DISP++, "mm3d/extra/turtle_wave", G_MODEL_SKY);
+        gSPModel(POLY_XLU_DISP++, NULL, play->gameplayFrames * 3);
+    } else {
+        AnimatedMat_Draw(play, D_80BCF1C4);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0x80, primColor.r, primColor.g, primColor.b, 255);
+        gDPSetEnvColor(POLY_XLU_DISP++, envColor.r, envColor.g, envColor.b, 255);
+        gSPDisplayList(POLY_XLU_DISP++, gTurtleWaveDL);
+    }
 
     CLOSE_DISPS(play->state.gfxCtx);
 }

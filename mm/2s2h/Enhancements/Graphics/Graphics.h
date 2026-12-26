@@ -24,6 +24,9 @@ void RoomMesh_DrawBloom(PlayState* play);
 Gfx* RoomMesh_SetFog(PlayState* play, Gfx* gfx);
 s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags);
 s32 RoomMesh_BindActorLights(PlayState* play, Actor* actor);
+void RoomMesh_BindLightsAt(PlayState* play, Vec3f* pos);
+// The leaf of a cut bush, or the given N64 one
+Gfx* RoomMesh_BushLeaf(Gfx* leaf);
 void RoomMesh_UpdateSky(EnvironmentContext* envCtx);
 s32 RoomMesh_DrawSky(Gfx** gfx);
 bool Notebook3DS_Draw(GraphicsContext* gfxCtx);

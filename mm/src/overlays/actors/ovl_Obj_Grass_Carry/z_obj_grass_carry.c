@@ -9,6 +9,7 @@
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "overlays/actors/ovl_Obj_Grass/z_obj_grass.h"
 #include "GameInteractor/GameInteractor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED | ACTOR_FLAG_THROW_ONLY)
 
@@ -132,7 +133,7 @@ void ObjGrassCarry_SpawnFragments(Vec3f* basePos, PlayState* play) {
 
         EffectSsKakera_Spawn(play, &pos, &velocity, &pos, -100, 64, 40, 3, 0,
                              sFragmentScales[(s32)(Rand_ZeroOne() * 111.1f) & 7], 0, 0, 80, -1, GAMEPLAY_KEEP,
-                             gKakeraLeafMiddleDL);
+                             RoomMesh_BushLeaf(gKakeraLeafMiddleDL));
 
         pos.x = basePos->x + (dir->x * 16.0f);
         pos.y = basePos->y + (dir->y * 16.0f) + 10.0f;
@@ -144,7 +145,7 @@ void ObjGrassCarry_SpawnFragments(Vec3f* basePos, PlayState* play) {
 
         EffectSsKakera_Spawn(play, &pos, &velocity, &pos, -100, 64, 40, 3, 0,
                              sFragmentScales[(s32)(Rand_ZeroOne() * 111.1f) % 7], 0, 0, 80, -1, GAMEPLAY_KEEP,
-                             gKakeraLeafTipDL);
+                             RoomMesh_BushLeaf(gKakeraLeafTipDL));
     }
 }
 
