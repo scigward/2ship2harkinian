@@ -309,6 +309,7 @@ void EnKaizoku_Init(Actor* thisx, PlayState* play) {
     blureInit.elemDuration = 8;
     blureInit.unkFlag = 0;
     blureInit.calcMode = 2;
+    blureInit.picture = 13;
     Effect_Add(play, &this->blureIndex, EFFECT_BLURE1, 0, 0, &blureInit);
     Actor_SetScale(&this->picto.actor, 0.0125f);
     this->picto.actor.flags |= ACTOR_FLAG_LOCK_ON_DISABLED;

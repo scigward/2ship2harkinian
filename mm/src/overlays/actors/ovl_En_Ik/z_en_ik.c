@@ -263,6 +263,7 @@ static EffectBlureInit2 sBlureInit = {
     0,
     { 0, 0, 0, 0 },
     { 0, 0, 0, 0 },
+    10,
 };
 
 void EnIk_Init(Actor* thisx, PlayState* play) {

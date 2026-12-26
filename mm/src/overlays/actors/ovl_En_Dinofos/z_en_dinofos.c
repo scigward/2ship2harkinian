@@ -286,6 +286,7 @@ void EnDinofos_Init(Actor* thisx, PlayState* play) {
         0,
         { 0, 0, 0, 0 },
         { 0, 0, 0, 0 },
+        16,
     };
     EnDinofos* this = (EnDinofos*)thisx;
     s32 i;

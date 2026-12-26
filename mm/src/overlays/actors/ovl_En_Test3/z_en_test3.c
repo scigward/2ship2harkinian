@@ -297,6 +297,7 @@ static EffectBlureInit2 sBlureInit = {
     0,
     { 0, 0, 0, 0 },
     { 0, 0, 0, 0 },
+    22,
 };
 
 static EffectTireMarkInit sTireMarkInit = {

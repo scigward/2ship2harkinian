@@ -215,6 +215,7 @@ static CollisionCheckInfoInit2 sColChkInfoInit = { 20, 28, 90, 20, 100 };
 static EffectBlureInit2 sBlureInit = {
     0, 8, 0, { 100, 50, 100, 200 }, { 100, 0, 0, 64 }, { 100, 0, 0, 20 }, { 50, 0, 0, 0 }, 8,
     0, 2, 0, { 0, 0, 0, 0 },        { 0, 0, 0, 0 },
+    21,
 };
 
 static InitChainEntry sInitChain[] = {

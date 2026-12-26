@@ -74,6 +74,7 @@ void EnArrow_Init(Actor* thisx, PlayState* play) {
         0,
         { 255, 255, 170, 255 },
         { 0, 150, 0, 0 },
+        8,
     };
     static EffectBlureInit2 D_8088C258 = {
         0,
@@ -89,6 +90,7 @@ void EnArrow_Init(Actor* thisx, PlayState* play) {
         0,
         { 255, 200, 0, 255 },
         { 255, 0, 0, 0 },
+        17,
     };
     static EffectBlureInit2 D_8088C27C = {
         0,
@@ -104,6 +106,7 @@ void EnArrow_Init(Actor* thisx, PlayState* play) {
         0,
         { 170, 255, 255, 255 },
         { 0, 0x64, 255, 0 },
+        18,
     };
     static EffectBlureInit2 D_8088C2A0 = {
         0,
@@ -119,6 +122,7 @@ void EnArrow_Init(Actor* thisx, PlayState* play) {
         0,
         { 255, 255, 170, 255 },
         { 255, 255, 0, 0 },
+        19,
     };
     EnArrow* this = (EnArrow*)thisx;
 

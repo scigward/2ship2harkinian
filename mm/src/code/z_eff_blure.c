@@ -10,6 +10,49 @@
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/BenGui/CosmeticEditor.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
+
+typedef struct TrailPicture {
+    const char* path;
+    u8 width;
+    u8 height;
+} TrailPicture;
+
+#define TRAIL(n, width, height) { "__OTR__mm3d/trails/" #n, width, height }
+
+static const TrailPicture sTrailPictures[] = {
+    TRAIL(1, 32, 32),  // Kokiri Sword
+    TRAIL(2, 32, 32),  // Razor Sword
+    TRAIL(3, 32, 64),  // Gilded Sword
+    TRAIL(4, 32, 64),  // Great Fairy's Sword
+    TRAIL(5, 32, 64),  // Fierce Deity and Zora
+    TRAIL(6, 32, 64),  // Deku Stick
+    TRAIL(7, 32, 32),  // Zora boomerang
+    TRAIL(8, 64, 32),  // arrow
+    TRAIL(9, 32, 64),  // Dodongo
+    TRAIL(10, 32, 32), // Iron Knuckle
+    TRAIL(11, 32, 32), // Garo
+    TRAIL(12, 32, 32), // Garo Master
+    TRAIL(13, 32, 64), // pirate
+    TRAIL(14, 32, 32), // Hiploop
+    TRAIL(15, 32, 64), // Skulltula
+    TRAIL(16, 32, 32), // Dinolfos
+    TRAIL(17, 64, 32), // fire arrow
+    TRAIL(18, 64, 32), // ice arrow
+    TRAIL(19, 64, 32), // light arrow
+    TRAIL(20, 32, 32), // Bombchu
+    TRAIL(21, 32, 64), // Gomess
+    TRAIL(22, 32, 32), // Kafei
+    TRAIL(23, 32, 32), // Goron roll
+    TRAIL(24, 32, 32), // Goron punch
+};
+
+// The picture of the trail that is drawn now, NULL for the N64 look
+static const TrailPicture* sPicture;
+
+s32 EffectBlure_HasPictures(void) {
+    return RoomMesh_HasModel("mm3d/trails/1");
+}
 
 void EffectBlure_AddVertex(EffectBlure* this, Vec3f* p1, Vec3f* p2) {
     EffectBlureElement* elem;
@@ -139,6 +182,7 @@ void EffectBlure_Init1(void* thisx, void* initParamsx) {
         this->elemDuration = initParams->elemDuration;
         this->unkFlag = initParams->unkFlag;
         this->calcMode = initParams->calcMode;
+        this->picture = initParams->picture;
         this->flags = 0;
         this->addAngleChange = 0;
         this->addAngle = 0;
@@ -181,6 +225,12 @@ void EffectBlure_Init2(void* thisx, void* initParamsx) {
         this->mode4Param = initParams->mode4Param;
         this->altPrimColor = initParams->altPrimColor;
         this->altEnvColor = initParams->altEnvColor;
+        this->picture = initParams->picture;
+
+        // The 3DS game counts the same number at 30 steps a second
+        if ((this->picture != 0) && (this->elemDuration >= 8) && EffectBlure_HasPictures()) {
+            this->elemDuration = this->elemDuration * 2 / 3;
+        }
     }
 }
 
@@ -440,10 +490,48 @@ void EffectBlure_GetComputedValues(EffectBlure* this, s32 index, f32 ratio, Vec3
     }
 }
 
-void EffectBlure_SetupSmooth(EffectBlure* this, GraphicsContext* gfxCtx) {
+// Light that is added to the screen. Swords fade by point, arrows and the Goron have one color
+static void EffectBlure_SetupPicture(EffectBlure* this, GraphicsContext* gfxCtx) {
     OPEN_DISPS(gfxCtx);
 
     POLY_XLU_DISP = Gfx_SetupDL(POLY_XLU_DISP, SETUPDL_38);
+    gSPTexture(POLY_XLU_DISP++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+    gDPLoadTextureBlock(POLY_XLU_DISP++, sPicture->path, G_IM_FMT_RGBA, G_IM_SIZ_32b, sPicture->width,
+                        sPicture->height, 0, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK,
+                        G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+    gDPSetCycleType(POLY_XLU_DISP++, G_CYC_2CYCLE);
+    gDPSetRenderMode(POLY_XLU_DISP++, G_RM_PASS,
+                     Z_CMP | IM_RD | CVG_DST_FULL | FORCE_BL | ZMODE_XLU |
+                         GBL_c2(G_BL_CLR_IN, G_BL_A_IN, G_BL_CLR_MEM, G_BL_1));
+
+    if ((this->drawMode == EFF_BLURE_DRAW_MODE_SIMPLE) || (this->drawMode == EFF_BLURE_DRAW_MODE_SMOOTH)) {
+        gDPSetCombineLERP(POLY_XLU_DISP++, TEXEL0, 0, SHADE, 0, 0, 0, 0, SHADE, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
+    } else {
+        gDPSetCombineLERP(POLY_XLU_DISP++, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, PRIMITIVE, 0, 0, 0, COMBINED, 0, 0, 0,
+                          COMBINED);
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, this->altPrimColor.r, this->altPrimColor.g, this->altPrimColor.b,
+                        this->altPrimColor.a);
+    }
+
+    CLOSE_DISPS(gfxCtx);
+}
+
+// u runs from the oldest point to the newest, v is 0 at the hilt
+static void EffectBlure_SetUv(Vtx* vtx, f32 u, f32 v) {
+    if (sPicture != NULL) {
+        vtx->v.tc[0] = u * sPicture->width * 32.0f;
+        vtx->v.tc[1] = v * sPicture->height * 32.0f;
+    }
+}
+
+void EffectBlure_SetupSmooth(EffectBlure* this, GraphicsContext* gfxCtx) {
+    OPEN_DISPS(gfxCtx);
+
+    if (sPicture != NULL) {
+        EffectBlure_SetupPicture(this, gfxCtx);
+    } else {
+        POLY_XLU_DISP = Gfx_SetupDL(POLY_XLU_DISP, SETUPDL_38);
+    }
 
     CLOSE_DISPS(gfxCtx);
 }
@@ -530,6 +618,14 @@ void EffectBlure_DrawElemNoInterpolation(EffectBlure* this, EffectBlureElement* 
         vtx[3].v.cn[1] = sp78.g;
         vtx[3].v.cn[2] = sp78.b;
         vtx[3].v.cn[3] = sp78.a;
+
+        f32 u0 = (f32)index / (this->numElements - 1);
+        f32 u1 = (f32)(index + 1) / (this->numElements - 1);
+
+        EffectBlure_SetUv(&vtx[0], u0, 0.0f);
+        EffectBlure_SetUv(&vtx[1], u0, 1.0f);
+        EffectBlure_SetUv(&vtx[2], u1, 1.0f);
+        EffectBlure_SetUv(&vtx[3], u1, 0.0f);
 
         gSPVertex(POLY_XLU_DISP++, vtx, 4, 0);
         gSP2Triangles(POLY_XLU_DISP++, 0, 1, 2, 0, 0, 2, 3, 0);
@@ -693,6 +789,13 @@ void EffectBlure_DrawElemHermiteInterpolation(EffectBlure* this, EffectBlureElem
             vtx[j2].v.cn[3] = EffectSs_LerpU8(sp1A0.a, sp198.a, temp_f28);
         }
 
+        for (i = 0; i < 8; i++) {
+            f32 u = (index + i / 7.0f) / (this->numElements - 1);
+
+            EffectBlure_SetUv(&vtx[2 * i], u, 1.0f);
+            EffectBlure_SetUv(&vtx[2 * i + 1], u, 0.0f);
+        }
+
         gSPVertex(POLY_XLU_DISP++, vtx, 16, 0);
         gSP2Triangles(POLY_XLU_DISP++, 0, 1, 3, 0, 0, 3, 2, 0);
         gSP2Triangles(POLY_XLU_DISP++, 2, 3, 5, 0, 2, 5, 4, 0);
@@ -820,7 +923,11 @@ void EffectBlure_DrawSimpleVertices(GraphicsContext* gfxCtx, EffectBlure* this, 
 
     OPEN_DISPS(gfxCtx);
 
-    sSetupHandlers[this->drawMode](gfxCtx, this, vtx);
+    if (sPicture != NULL) {
+        EffectBlure_SetupPicture(this, gfxCtx);
+    } else {
+        sSetupHandlers[this->drawMode](gfxCtx, this, vtx);
+    }
     gDPPipeSync(POLY_XLU_DISP++);
 
     {
@@ -839,7 +946,7 @@ void EffectBlure_DrawSimpleVertices(GraphicsContext* gfxCtx, EffectBlure* this, 
         j = 0;
 
         for (i = 0; i < this->numElements - 1; i++, j += 4) {
-            if (this->drawMode == EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS) {
+            if ((this->drawMode == EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS) && (sPicture == NULL)) {
                 alphaRatio = (f32)this->elements[i].timer / (f32)this->elemDuration;
                 gDPSetPrimColor(POLY_XLU_DISP++, 0x00, 0x80, this->altPrimColor.r, this->altPrimColor.g,
                                 this->altPrimColor.b, this->altPrimColor.a * (1.0f - alphaRatio));
@@ -847,7 +954,7 @@ void EffectBlure_DrawSimpleVertices(GraphicsContext* gfxCtx, EffectBlure* this, 
             }
 
             gSPVertex(POLY_XLU_DISP++, &vtx[j], 4, 0);
-            gSP2Triangles(POLY_XLU_DISP++, 0, 1, 3, 0, 0, 3, 2, 0);
+            gSP2Triangles(POLY_XLU_DISP++, 0, 1, 2, 0, 1, 3, 2, 0);
 
             if (!(this->flags & EFFECT_BLURE_FLAG_4)) {
                 continue;
@@ -868,7 +975,8 @@ void EffectBlure_DrawSimpleVertices(GraphicsContext* gfxCtx, EffectBlure* this, 
                 Math_Vec3f_Scale(&sp198, scale);
 
                 SkinMatrix_SetTranslate(&sp154, sp1B0.x, sp1B0.y, sp1B0.z);
-                SkinMatrix_SetRotateAroundVec(&sp114, 0x3FFF, sp198.x, sp198.y, sp198.z);
+                SkinMatrix_SetRotateAroundVec(&sp114, (this->drawMode == EFF_BLURE_DRAW_MODE_ROLL) ? -0x2AAB : 0x3FFF,
+                                              sp198.x, sp198.y, sp198.z);
                 SkinMatrix_MtxFMtxFMult(&sp154, &sp114, &spD4);
                 SkinMatrix_SetTranslate(&sp154, -sp1B0.x, -sp1B0.y, -sp1B0.z);
                 SkinMatrix_MtxFMtxFMult(&spD4, &sp154, &sp94);
@@ -880,7 +988,7 @@ void EffectBlure_DrawSimpleVertices(GraphicsContext* gfxCtx, EffectBlure* this, 
 
                 gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
                 gSPVertex(POLY_XLU_DISP++, &vtx[j], 4, 0);
-                gSP2Triangles(POLY_XLU_DISP++, 0, 1, 3, 0, 0, 3, 2, 0);
+                gSP2Triangles(POLY_XLU_DISP++, 0, 1, 2, 0, 1, 3, 2, 0);
                 gSPMatrix(POLY_XLU_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             }
         }
@@ -991,8 +1099,111 @@ void EffectBlure_DrawSimple(EffectBlure* this2, GraphicsContext* gfxCtx) {
             }
         }
 
+        if (this->drawMode == EFF_BLURE_DRAW_MODE_ROLL) {
+            for (i = 0; i < 4 * (this->numElements - 1); i++) {
+                EffectBlure_SetUv(&vtx[i], (f32)((i + 2) / 4) / (this->numElements - 1), (i % 2 == 0) ? 1.0f : 0.0f);
+            }
+        }
+
         EffectBlure_DrawSimpleVertices(gfxCtx, this, vtx);
     }
+}
+
+#define PUNCH_STEPS 5
+
+// A strip that is curved along the way and bulges out across it
+static void EffectBlure_DrawPunch(EffectBlure* this, GraphicsContext* gfxCtx) {
+    s32 last = this->numElements - 1;
+    s32 rows = last * PUNCH_STEPS + 1;
+    Vtx* vtx = GRAPH_ALLOC(gfxCtx, rows * PUNCH_STEPS * sizeof(Vtx));
+    Vec3f normal;
+    Vec3f startSlope;
+    Vec3f endSlope;
+    s32 row;
+    s32 i;
+
+    if ((last < 1) || (vtx == NULL)) {
+        return;
+    }
+
+    OPEN_DISPS(gfxCtx);
+
+    EffectBlure_SetupPicture(this, gfxCtx);
+
+    for (row = 0; row < rows; row++) {
+        s32 index = row / PUNCH_STEPS;
+        f32 t = (f32)(row % PUNCH_STEPS) / PUNCH_STEPS;
+        EffectBlureElement* elem = &this->elements[index];
+        Vec3f start;
+        Vec3f end;
+        Vec3f across;
+        Vec3f point;
+
+        Math_Vec3s_ToVec3f(&start, &elem->p1);
+        Math_Vec3s_ToVec3f(&end, &this->elements[MIN(index + 1, last)].p1);
+        Math_Vec3s_ToVec3f(&across, &elem->p2);
+        Math_Vec3f_Diff(&across, &start, &across);
+
+        if ((index < last) && (row % PUNCH_STEPS == 0)) {
+            EffectBlureElement* after = elem + 1;
+            Vec3f along = { (after->p1.x + after->p2.x - elem->p1.x - elem->p2.x) * 0.5f,
+                            (after->p1.y + after->p2.y - elem->p1.y - elem->p2.y) * 0.5f,
+                            (after->p1.z + after->p2.z - elem->p1.z - elem->p2.z) * 0.5f };
+            f32 length;
+
+            Math3D_Vec3f_Cross(&along, &across, &normal);
+            length = Math3D_Vec3fMagnitude(&normal);
+            Math_Vec3f_Scale(&normal, (length > 0.0f) ? 8.0f / length : 0.0f);
+
+            // The oldest piece bends the wrong way in the 3DS game too
+            if ((index == 0) && (last > 1)) {
+                Math_Vec3s_DiffToVec3f(&startSlope, &after->p1, &this->elements[2].p1);
+                length = Math3D_Vec3fMagnitude(&startSlope);
+                Math_Vec3f_Scale(&startSlope,
+                                 (length > 0.0f) ? Math_Vec3f_DistXYZ(&start, &end) * 0.5f / length : 0.0f);
+            } else {
+                Math_Vec3s_DiffToVec3f(&startSlope, &elem->p1, &this->elements[MAX(index - 1, 0)].p1);
+                Math_Vec3f_Scale(&startSlope, 0.5f);
+            }
+
+            endSlope = startSlope;
+            if ((index > 0) && (index < last - 1)) {
+                Math_Vec3s_DiffToVec3f(&endSlope, &this->elements[index + 2].p1, &after->p1);
+                Math_Vec3f_Scale(&endSlope, 0.5f);
+            }
+        }
+
+        f32 t2 = SQ(t);
+        f32 t3 = t2 * t;
+        f32 toEnd = 3.0f * t2 - 2.0f * t3;
+        f32 toStartSlope = t3 - 2.0f * t2 + t;
+        f32 toEndSlope = t3 - t2;
+
+        point.x = LERPIMP(start.x, end.x, toEnd) + startSlope.x * toStartSlope + endSlope.x * toEndSlope;
+        point.y = LERPIMP(start.y, end.y, toEnd) + startSlope.y * toStartSlope + endSlope.y * toEndSlope;
+        point.z = LERPIMP(start.z, end.z, toEnd) + startSlope.z * toStartSlope + endSlope.z * toEndSlope;
+
+        for (i = 0; i < PUNCH_STEPS; i++) {
+            Vtx* v = &vtx[row * PUNCH_STEPS + i];
+            f32 side = (f32)i / (PUNCH_STEPS - 1);
+            f32 bulge = Math_SinS(side * 0x8000);
+
+            v->v = D_801AE26C[0];
+            v->v.ob[0] = Math_FNearbyIntF(point.x + across.x * side + normal.x * bulge);
+            v->v.ob[1] = Math_FNearbyIntF(point.y + across.y * side + normal.y * bulge);
+            v->v.ob[2] = Math_FNearbyIntF(point.z + across.z * side + normal.z * bulge);
+            EffectBlure_SetUv(v, (row == rows - 1) ? 1.0f : row / (rows + 3.0f), 1.0f - side);
+        }
+
+        if (row != 0) {
+            gSPVertex(POLY_XLU_DISP++, &vtx[(row - 1) * PUNCH_STEPS], 2 * PUNCH_STEPS, 0);
+            for (i = 0; i < PUNCH_STEPS - 1; i++) {
+                gSP1Quadrangle(POLY_XLU_DISP++, i, i + 1, i + PUNCH_STEPS + 1, i + PUNCH_STEPS, 0);
+            }
+        }
+    }
+
+    CLOSE_DISPS(gfxCtx);
 }
 
 void EffectBlure_Draw(void* thisx, GraphicsContext* gfxCtx) {
@@ -1008,9 +1219,15 @@ void EffectBlure_Draw(void* thisx, GraphicsContext* gfxCtx) {
 
     gSPMatrix(POLY_XLU_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 
+    sPicture = ((this->picture != 0) && EffectBlure_HasPictures()) ? &sTrailPictures[this->picture - 1] : NULL;
+
     if (this->numElements != 0) {
-        if (this->flags == 0) {
-            Gfx_SetupDL38_Xlu(gfxCtx);
+        if ((this->flags == 0) || ((sPicture != NULL) && (this->drawMode == EFF_BLURE_DRAW_MODE_SIMPLE))) {
+            if (sPicture != NULL) {
+                EffectBlure_SetupPicture(this, gfxCtx);
+            } else {
+                Gfx_SetupDL38_Xlu(gfxCtx);
+            }
             gDPPipeSync(POLY_XLU_DISP++);
 
             vtx = GRAPH_ALLOC(gfxCtx, 32 * sizeof(Vtx));
@@ -1078,6 +1295,11 @@ void EffectBlure_Draw(void* thisx, GraphicsContext* gfxCtx) {
                         vtx[j].v.cn[2] = EffectSs_LerpU8(this->p2StartColor[2], this->p2EndColor[2], ratio);
                         vtx[j].v.cn[3] = EffectSs_LerpU8(this->p2StartColor[3], this->p2EndColor[3], ratio);
                         j++;
+
+                        f32 u = (f32)i / MAX(this->numElements - 1, 1);
+
+                        EffectBlure_SetUv(&vtx[j - 2], u, 1.0f);
+                        EffectBlure_SetUv(&vtx[j - 1], u, 0.0f);
                     }
                 }
 
@@ -1105,10 +1327,19 @@ void EffectBlure_Draw(void* thisx, GraphicsContext* gfxCtx) {
                     }
                 }
             }
+        } else if (this->drawMode == EFF_BLURE_DRAW_MODE_SMOOTH) {
+            EffectBlure_DrawSmooth(this, gfxCtx);
+        } else if (sPicture != NULL) {
+            // Twice, because the 3DS game draws these at double brightness
+            for (i = 0; i < 2; i++) {
+                if (this->drawMode == EFF_BLURE_DRAW_MODE_PUNCH) {
+                    EffectBlure_DrawPunch(this, gfxCtx);
+                } else {
+                    EffectBlure_DrawSimple(this, gfxCtx);
+                }
+            }
         } else if (this->drawMode <= EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS) {
             EffectBlure_DrawSimple(this, gfxCtx);
-        } else {
-            EffectBlure_DrawSmooth(this, gfxCtx);
         }
     }
 

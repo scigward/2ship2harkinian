@@ -136,6 +136,7 @@ static EffectBlureInit2 sBlureInit = {
     0,
     { 0, 0, 0, 0 },
     { 0, 0, 0, 0 },
+    20,
 };
 
 static s32 sTexturesDesegmented = false;

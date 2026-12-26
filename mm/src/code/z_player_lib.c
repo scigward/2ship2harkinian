@@ -2987,6 +2987,30 @@ Vec3f D_801C0B90[D_801F59B0_LEN] = {
     { 950.0f, -800.0f, -300.0f },
 };
 
+// Picks the 3DS trail picture of the weapon and adds a point
+static void Player_AddBlureVertex(Player* player, s32 i) {
+    static u8 sPictures[] = { 1, 2, 3, 4, 6 }; // from PLAYER_IA_SWORD_KOKIRI to PLAYER_IA_DEKU_STICK
+    EffectBlure* blure = Effect_GetByIndex(player->meleeWeaponEffectIndex[i]);
+    WeaponInfo* info = &player->meleeWeaponInfo[i];
+    Vec3f tip = info->tip;
+
+    if ((player->transformation == PLAYER_FORM_FIERCE_DEITY) || (player->transformation == PLAYER_FORM_ZORA)) {
+        blure->picture = 5;
+    } else if ((player->transformation != PLAYER_FORM_GORON) && (player->heldItemAction >= PLAYER_IA_SWORD_KOKIRI) &&
+               (player->heldItemAction <= PLAYER_IA_DEKU_STICK)) {
+        blure->picture = sPictures[player->heldItemAction - PLAYER_IA_SWORD_KOKIRI];
+    }
+
+    // The 3DS trail of the two short swords ends before the tip
+    if ((player->transformation == PLAYER_FORM_HUMAN) &&
+        ((player->heldItemAction == PLAYER_IA_SWORD_KOKIRI) || (player->heldItemAction == PLAYER_IA_SWORD_RAZOR)) &&
+        EffectBlure_HasPictures()) {
+        Math_Vec3f_Lerp(&info->base, &info->tip, 0.65f, &tip);
+    }
+
+    EffectBlure_AddVertex(blure, &tip, &info->base);
+}
+
 void func_8012669C(PlayState* play, Player* player, Vec3f* arg2, Vec3f* arg3) {
     Vec3f sp3C;
     Vec3f sp30;
@@ -2996,9 +3020,8 @@ void func_8012669C(PlayState* play, Player* player, Vec3f* arg2, Vec3f* arg3) {
 
     if (player->meleeWeaponState != PLAYER_MELEE_WEAPON_STATE_0) {
         if (func_80126440(play, NULL, &player->meleeWeaponInfo[0], &sp3C, &sp30) &&
-            (player->transformation != PLAYER_FORM_GORON) && !(player->stateFlags1 & PLAYER_STATE1_400000)) {
-            EffectBlure_AddVertex(Effect_GetByIndex(player->meleeWeaponEffectIndex[0]), &player->meleeWeaponInfo[0].tip,
-                                  &player->meleeWeaponInfo[0].base);
+            !(player->stateFlags1 & PLAYER_STATE1_400000)) {
+            Player_AddBlureVertex(player, 0);
         }
 
         if ((player->meleeWeaponState >= PLAYER_MELEE_WEAPON_STATE_1) &&
@@ -3205,8 +3228,7 @@ void func_80126BD0(PlayState* play, Player* player, s32 arg2) {
 
         if (func_80126440(play, NULL, &player->meleeWeaponInfo[arg2], &sp58, &sp4C) &&
             (player->stateFlags1 & PLAYER_STATE1_8000000)) {
-            EffectBlure_AddVertex(Effect_GetByIndex(player->meleeWeaponEffectIndex[arg2]),
-                                  &player->meleeWeaponInfo[arg2].tip, &player->meleeWeaponInfo[arg2].base);
+            Player_AddBlureVertex(player, arg2);
         }
         Matrix_Pop();
 
@@ -4392,8 +4414,7 @@ void Player_PostLimbDrawGameplay(PlayState* play, s32 limbIndex, Gfx** dList1, G
         Matrix_MultVecX(3000.0f, &sp5C);
         Matrix_MultVecX(2300.0f, &sp50);
         if (func_80126440(play, NULL, player->meleeWeaponInfo, &sp5C, &sp50)) {
-            EffectBlure_AddVertex(Effect_GetByIndex(player->meleeWeaponEffectIndex[0]), &player->meleeWeaponInfo[0].tip,
-                                  &player->meleeWeaponInfo[0].base);
+            Player_AddBlureVertex(player, 0);
         }
     } else if (limbIndex == PLAYER_LIMB_RIGHT_SHIN) {
         if (player->meleeWeaponState != PLAYER_MELEE_WEAPON_STATE_0) {

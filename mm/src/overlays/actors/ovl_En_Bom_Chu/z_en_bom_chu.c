@@ -74,6 +74,7 @@ static EffectBlureInit2 sBlureInit = {
     0,
     { 0, 0, 0, 0 },
     { 0, 0, 0, 0 },
+    20,
 };
 
 void EnBomChu_Init(Actor* thisx, PlayState* play) {

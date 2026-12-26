@@ -3650,6 +3650,11 @@ void Player_OverrideBlureColors(PlayState* play, Player* this, s32 colorType, s3
     EffectBlure* blure1 = Effect_GetByIndex(this->meleeWeaponEffectIndex[1]);
     s32 i;
 
+    // The trails of the Goron have their own colors
+    if (this->transformation == PLAYER_FORM_GORON) {
+        return;
+    }
+
     for (i = 0; i < 4; i++) {
         blure0->p1StartColor[i] = D_8085CF88[colorType].p1StartColor[i];
         blure0->p2StartColor[i] = D_8085CF88[colorType].p2StartColor[i];
@@ -11256,6 +11261,41 @@ EffectBlureInit2 D_8085D30C = {
     0,
     { 0, 0, 0, 0 },
     { 0, 0, 0, 0 },
+    1,
+};
+
+// Trails of the 3DS game for the punch and the spiked roll
+static EffectBlureInit2 sGoronPunchBlureInit = {
+    0,
+    EFFECT_BLURE_ELEMENT_FLAG_8,
+    0,
+    { 0, 255, 200, 255 },
+    { 0, 255, 255, 255 },
+    { 0, 255, 200, 0 },
+    { 0, 255, 255, 0 },
+    3,
+    0,
+    EFF_BLURE_DRAW_MODE_PUNCH,
+    0,
+    { 255, 255, 170, 255 },
+    { 255, 255, 0, 0 },
+    24,
+};
+static EffectBlureInit2 sGoronRollBlureInit = {
+    0,
+    EFFECT_BLURE_FLAG_4 | EFFECT_BLURE_ELEMENT_FLAG_8,
+    0,
+    { 0, 255, 200, 255 },
+    { 0, 255, 255, 255 },
+    { 0, 255, 200, 0 },
+    { 0, 255, 255, 0 },
+    9,
+    0,
+    EFF_BLURE_DRAW_MODE_ROLL,
+    0,
+    { 255, 255, 170, 255 },
+    { 255, 255, 0, 0 },
+    23,
 };
 
 // sTireMarkInit ?
@@ -11400,8 +11440,12 @@ void Player_Init(Actor* thisx, PlayState* play) {
 
     this->prevMask = this->currentMask;
 
-    Effect_Add(play, &this->meleeWeaponEffectIndex[0], EFFECT_BLURE2, 0, 0, &D_8085D30C);
-    Effect_Add(play, &this->meleeWeaponEffectIndex[1], EFFECT_BLURE2, 0, 0, &D_8085D30C);
+    s32 isGoron = this->transformation == PLAYER_FORM_GORON;
+
+    Effect_Add(play, &this->meleeWeaponEffectIndex[0], EFFECT_BLURE2, 0, 0,
+               isGoron ? &sGoronPunchBlureInit : &D_8085D30C);
+    Effect_Add(play, &this->meleeWeaponEffectIndex[1], EFFECT_BLURE2, 0, 0,
+               isGoron ? &sGoronRollBlureInit : &D_8085D30C);
 
     Player_OverrideBlureColors(play, this, 0, 4);
     if (this->transformation == PLAYER_FORM_GORON) {
@@ -19912,6 +19956,28 @@ void func_80857AEC(PlayState* play, Player* this) {
     }
 }
 
+// Two crossed strips of 12 units behind the ball. The trail draws the second one by itself
+void Player_AddRollBlure(Player* this) {
+    s16 yaw = this->actor.shape.rot.y;
+    s16 lean = -this->actor.shape.rot.z - 0x1555;
+    Vec3f center = this->actor.world.pos;
+    Vec3f side;
+    Vec3f tip;
+    Vec3f base;
+
+    center.x -= Math_SinS(yaw) * 25.0f;
+    center.y += 25.0f;
+    center.z -= Math_CosS(yaw) * 25.0f;
+
+    side.x = Math_CosS(yaw) * Math_CosS(lean) * 6.0f;
+    side.y = -Math_SinS(lean) * 6.0f;
+    side.z = -Math_SinS(yaw) * Math_CosS(lean) * 6.0f;
+
+    Math_Vec3f_Sum(&center, &side, &tip);
+    Math_Vec3f_Diff(&center, &side, &base);
+    EffectBlure_AddVertex(Effect_GetByIndex(this->meleeWeaponEffectIndex[1]), &tip, &base);
+}
+
 // Goron rolling related
 void Player_Action_96(Player* this, PlayState* play) {
     if (Player_TryActionHandlerList(play, this, sActionHandlerList12, false)) {
@@ -20281,6 +20347,10 @@ void Player_Action_96(Player* this, PlayState* play) {
             Player_SetCylinderForAttack(this, DMG_GORON_SPIKES, 1, 25);
         } else {
             Player_SetCylinderForAttack(this, DMG_NORMAL_ROLL, 1, 25);
+        }
+
+        if (this->unk_B86[1] != 0) {
+            Player_AddRollBlure(this);
         }
     }
 }

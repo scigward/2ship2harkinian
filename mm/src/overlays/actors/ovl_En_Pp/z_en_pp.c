@@ -284,6 +284,7 @@ void EnPp_Init(Actor* thisx, PlayState* play) {
         blureInit.elemDuration = 8;
         blureInit.unkFlag = false;
         blureInit.calcMode = 2;
+        blureInit.picture = 14;
         Effect_Add(play, &this->blureIndex, EFFECT_BLURE1, 0, 0, &blureInit);
 
         Actor_SetScale(&this->actor, 0.03f);

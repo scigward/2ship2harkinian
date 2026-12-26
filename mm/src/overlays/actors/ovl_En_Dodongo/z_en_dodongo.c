@@ -292,6 +292,7 @@ void EnDodongo_Init(Actor* thisx, PlayState* play) {
         0,
         { 0, 0, 0, 0 },
         { 0, 0, 0, 0 },
+        9,
     };
     EnDodongo* this = (EnDodongo*)thisx;
     s32 i;

@@ -38,13 +38,17 @@ typedef struct EffectBlureInit1 {
     /* 0x194 */ s32 elemDuration;
     /* 0x198 */ s32 unkFlag;
     /* 0x19C */ s32 calcMode;
+    u8 picture; // 3DS trail picture, 0: none
 } EffectBlureInit1; // size = 0x1A0
 
 typedef enum EffectBlureDrawMode {
     /* 0 */ EFF_BLURE_DRAW_MODE_SIMPLE,
     /* 1 */ EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS,
     /* 2 */ EFF_BLURE_DRAW_MODE_SMOOTH,
-    /* 3 */ EFF_BLURE_DRAW_MODE_MAX
+    /* 3 */ EFF_BLURE_DRAW_MODE_MAX,
+    // Goron trails of the 3DS game, only drawn with their picture
+    EFF_BLURE_DRAW_MODE_ROLL = EFF_BLURE_DRAW_MODE_MAX,
+    EFF_BLURE_DRAW_MODE_PUNCH
 } EffectBlureDrawMode;
 
 typedef struct EffectBlureInit2 {
@@ -61,6 +65,7 @@ typedef struct EffectBlureInit2 {
     /* 0x1B */ u8 mode4Param;
     /* 0x1C */ Color_RGBA8 altPrimColor; // used with EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS
     /* 0x20 */ Color_RGBA8 altEnvColor; // used with EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS
+    u8 picture;
 } EffectBlureInit2; // size = 0x24
 
 typedef struct EffectBlure {
@@ -80,8 +85,10 @@ typedef struct EffectBlure {
     /* 0x1A1 */ u8 drawMode; // EffectBlureDrawMode enum
     /* 0x1A2 */ Color_RGBA8 altPrimColor; // used with EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS
     /* 0x1A6 */ Color_RGBA8 altEnvColor; // used with EFF_BLURE_DRAW_MODE_SIMPLE_ALT_COLORS
+    u8 picture;
 } EffectBlure; // size = 0x1AC
 
+s32 EffectBlure_HasPictures(void);
 void EffectBlure_AddVertex(EffectBlure* thisx, Vec3f* p1, Vec3f* p2);
 void EffectBlure_AddSpace(EffectBlure* thisx);
 void EffectBlure_Init1(void* thisx, void* initParamsx);

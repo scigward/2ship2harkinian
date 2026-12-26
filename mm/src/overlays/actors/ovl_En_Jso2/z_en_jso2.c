@@ -380,6 +380,8 @@ void EnJso2_Init(Actor* thisx, PlayState* play) {
     rightSwordBlureInit.unkFlag = leftSwordBlureInit.unkFlag = 0;
     rightSwordBlureInit.calcMode = leftSwordBlureInit.calcMode = 2;
 
+    rightSwordBlureInit.picture = 12;
+    leftSwordBlureInit.picture = 12;
     Effect_Add(play, &this->rightSwordBlureIndex, EFFECT_BLURE1, 0, 0, &rightSwordBlureInit);
     Effect_Add(play, &this->leftSwordBlureIndex, EFFECT_BLURE1, 0, 0, &leftSwordBlureInit);
 
