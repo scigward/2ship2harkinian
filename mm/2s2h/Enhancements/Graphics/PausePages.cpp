@@ -540,10 +540,15 @@ static void MoveCorners(Vtx* corners, s32 first) {
     }
 }
 
+// Until the menu is open, pageIndex is the page to the right, because the N64 menu turns to its first page
+static s32 GetPage(PauseContext* pauseCtx) {
+    return pauseCtx->state < PAUSE_STATE_MAIN ? (pauseCtx->pageIndex + 3) % 4 : pauseCtx->pageIndex;
+}
+
 extern "C" bool PausePages3DS_IsOn(PauseContext* pauseCtx) {
     s32 state = pauseCtx->state;
     // The mirrored world needs the mirrored map of the N64 game
-    bool hasPage = pauseCtx->pageIndex != PAUSE_MAP ||
+    bool hasPage = GetPage(pauseCtx) != PAUSE_MAP ||
                    (!CVarGetInteger("gModes.MirroredWorld.State", 0) && RoomMesh_HasModel("mm3d/ui/map_0"));
     return ((state >= PAUSE_STATE_OPENING_3 && state <= PAUSE_STATE_SAVEPROMPT) || state >= PAUSE_STATE_UNPAUSE_SETUP ||
             IS_PAUSE_STATE_OWL_WARP(pauseCtx)) &&
@@ -551,12 +556,12 @@ extern "C" bool PausePages3DS_IsOn(PauseContext* pauseCtx) {
 }
 
 extern "C" bool PausePages3DS_IsMap(PauseContext* pauseCtx) {
-    return pauseCtx->pageIndex == PAUSE_MAP && PausePages3DS_IsOn(pauseCtx);
+    return GetPage(pauseCtx) == PAUSE_MAP && PausePages3DS_IsOn(pauseCtx);
 }
 
 extern "C" void PausePages3DS_Draw(PlayState* play) {
     PauseContext* pauseCtx = &play->pauseCtx;
-    s32 page = pauseCtx->pageIndex;
+    s32 page = GetPage(pauseCtx);
     sFrames++;
 
     OPEN_DISPS(play->state.gfxCtx);

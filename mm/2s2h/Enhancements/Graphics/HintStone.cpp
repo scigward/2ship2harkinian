@@ -627,7 +627,7 @@ static void RegisterHints() {
         Refresh();
         if (IsIn(SCENE_INSIDETOWER, 0) && gPlayState->roomCtx.status == 0 &&
             FindActor(ACTORCAT_PROP, STONE_ID) == NULL) {
-            Actor_Spawn(&gPlayState->actorCtx, gPlayState, STONE_ID, 254, -30, 42, 0, -30976, 0, 0);
+            Actor_Spawn(&gPlayState->actorCtx, gPlayState, STONE_ID, 254, -30, 42, 0, -0x4000, 0, 0);
         }
     });
 }
