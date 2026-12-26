@@ -15,6 +15,7 @@
 
 #include "objects/object_okuta/object_okuta.h"
 #include "overlays/ovl_En_Okuta/ovl_En_Okuta.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_HOSTILE)
 
@@ -1117,7 +1118,10 @@ void EnOkuta_Draw(Actor* thisx, PlayState* play) {
         SkelAnime_DrawOpa(play, this->skelAnime.skeleton, this->skelAnime.jointTable, EnOkuta_OverrideLimbDraw,
                           EnOkuta_PostLimbDraw, &this->actor);
     } else {
-        Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        // the 3DS stone is a model, the N64 stone a flat card
+        if (!RoomMesh_HasModel("mm3d/objects/object_okuta/gOctorokProjectileDL")) {
+            Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        }
         Matrix_RotateZS(this->actor.home.rot.z, MTXMODE_APPLY);
         MATRIX_FINALIZE_AND_LOAD(&gfx[1], play->state.gfxCtx);
         gSPDisplayList(&gfx[2], gOctorokProjectileDL);

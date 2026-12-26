@@ -16,6 +16,7 @@ extern "C" {
 #include "macros.h"
 #include "variables.h"
 #include "Graphics.h"
+#include "objects/gameplay_keep/gameplay_keep.h"
 bool ResourceMgr_IsAltAssetsEnabled();
 float OTRGetAspectRatio();
 s32 Environment_IsSceneUpsideDown(PlayState* play);
@@ -203,6 +204,11 @@ extern "C" s32 RoomMesh_HasModel(const char* path) {
 extern "C" Gfx* RoomMesh_BushLeaf(Gfx* leaf) {
     static Gfx sLeaf[] = { gsDma0p(G_MODEL, "mm3d/extra/bush_leaf", G_MODEL_PLAIN), gsSPEndDisplayList() };
     return RoomMesh_HasModel("mm3d/extra/bush_leaf") ? sLeaf : leaf;
+}
+
+// The 3DS game has an own picture for each user of the N64 sun sparkle
+extern "C" Gfx* RoomMesh_Sparkle(const char* list) {
+    return RoomMesh_HasModel("mm3d/effects/gSearchLight") ? (Gfx*)list : (Gfx*)gSunSparkleModelDL;
 }
 
 // The light tunnel in front of the camera while a song plays, 100 game frames long

@@ -16,6 +16,8 @@ void Glow_Start(PlayState* play);
 void Glow_Draw(PlayState* play);
 void RoomMesh_SceneStart(PlayState* play);
 s32 RoomMesh_HasModel(const char* path);
+Gfx* RoomMesh_Sparkle(const char* list);
+s32 HookshotPointer_Draw(PlayState* play, Player* player, Vec3f* start, Vec3f* end);
 s32 RoomMesh_HasOwnFloor(void);
 s32 SongEffect_Draw(PlayState* play, const char* path, s32 counter);
 void RoomMesh_UpdateLights(PlayState* play);

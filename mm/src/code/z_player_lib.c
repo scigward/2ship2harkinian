@@ -2268,6 +2268,9 @@ void Player_DrawHookshotReticle(PlayState* play, Player* player, f32 hookshotDis
     D_801C094C.z = hookshotDistance;
     Matrix_MultVec3f(&D_801C094C, &sp70);
 
+    if (HookshotPointer_Draw(play, player, &sp7C, &sp70)) {
+        return;
+    }
     if (BgCheck_AnyLineTest3(&play->colCtx, &sp7C, &sp70, &pos, &poly, true, true, true, true, &bgId)) {
         if (!func_800B90AC(play, &player->actor, poly, bgId, &pos) ||
             BgCheck_ProjectileLineTest(&play->colCtx, &sp7C, &sp70, &pos, &poly, true, true, true, true, &bgId)) {

@@ -7,6 +7,7 @@
 #include "z_en_nutsball.h"
 #include "overlays/effects/ovl_Effect_Ss_Hahen/z_eff_ss_hahen.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -173,10 +174,18 @@ void EnNutsball_Draw(Actor* thisx, PlayState* play) {
     OPEN_DISPS(play->state.gfxCtx);
 
     Gfx_SetupDL25_Opa(play->state.gfxCtx);
-    Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
-    Matrix_RotateZS(this->actor.home.rot.z, MTXMODE_APPLY);
-    MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-    gSPDisplayList(POLY_OPA_DISP++, gameplay_keep_DL_058BA0);
+    if (RoomMesh_HasModel("mm3d/extra/nut_shot")) {
+        s16 angle = this->actor.home.rot.z;
+
+        Matrix_RotateZYX(angle, angle, angle, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_OPA_DISP++, "mm3d/extra/nut_shot", 0);
+    } else {
+        Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        Matrix_RotateZS(this->actor.home.rot.z, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+        gSPDisplayList(POLY_OPA_DISP++, gameplay_keep_DL_058BA0);
+    }
 
     CLOSE_DISPS(play->state.gfxCtx);
 }

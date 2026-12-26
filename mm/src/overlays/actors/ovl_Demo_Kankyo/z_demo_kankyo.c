@@ -9,6 +9,7 @@
 #include "objects/object_bubble/object_bubble.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
@@ -609,7 +610,7 @@ void DemoKakyo_DrawLostWoodsSparkle(Actor* thisx, PlayState* play2) {
                 Matrix_RotateZF(DEG_TO_RAD(play->state.frames * 20.0f), MTXMODE_APPLY);
 
                 MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-                gSPDisplayList(POLY_XLU_DISP++, gSunSparkleModelDL);
+                gSPDisplayList(POLY_XLU_DISP++, RoomMesh_Sparkle("__OTR__objects/gameplay_keep/gForestSparkleDL"));
                 FrameInterpolation_RecordCloseChild();
             }
         }

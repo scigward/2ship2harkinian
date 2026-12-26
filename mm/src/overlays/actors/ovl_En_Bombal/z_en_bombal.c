@@ -8,6 +8,7 @@
 #include "overlays/actors/ovl_En_Clear_Tag/z_en_clear_tag.h"
 #include "assets/objects/object_fusen/object_fusen.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED)
 
@@ -271,7 +272,7 @@ void EnBombal_DrawEffects(EnBombal* this, PlayState* play) {
             Matrix_RotateZF(DEG_TO_RAD(play->state.frames * 20.0f), MTXMODE_APPLY);
 
             MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-            gSPDisplayList(POLY_XLU_DISP++, &gSunSparkleModelDL);
+            gSPDisplayList(POLY_XLU_DISP++, RoomMesh_Sparkle("__OTR__objects/gameplay_keep/gSearchLightDL"));
         }
     }
     CLOSE_DISPS(gfxCtx);

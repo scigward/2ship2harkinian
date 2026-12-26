@@ -6,6 +6,7 @@
 
 #include "z_eff_ss_solder_srch_ball.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rFlags regs[0]
 
@@ -62,7 +63,7 @@ void EffectSsSolderSrchBall_Draw(PlayState* play, u32 index, EffectSs* this) {
     Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
     Matrix_RotateZF(DEG_TO_RAD(20.0f * play->state.frames), MTXMODE_APPLY);
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
-    gSPDisplayList(POLY_XLU_DISP++, gSunSparkleModelDL);
+    gSPDisplayList(POLY_XLU_DISP++, RoomMesh_Sparkle("__OTR__objects/gameplay_keep/gSearchLightDL"));
 
     CLOSE_DISPS(gfxCtx);
 }

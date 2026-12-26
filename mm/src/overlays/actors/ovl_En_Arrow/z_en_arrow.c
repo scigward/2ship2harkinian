@@ -10,6 +10,7 @@
 #include "objects/gameplay_keep/gameplay_keep.h"
 
 #include "2s2h/framebuffer_effects.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
@@ -811,7 +812,10 @@ void EnArrow_Draw(Actor* thisx, PlayState* play) {
         OPEN_DISPS(play->state.gfxCtx);
 
         Gfx_SetupDL25_Opa(play->state.gfxCtx);
-        Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        // the 3DS nut is a model, the N64 nut a flat card
+        if (!RoomMesh_HasModel("mm3d/objects/gameplay_keep/gameplay_keep_DL_058BA0")) {
+            Matrix_Mult(&play->billboardMtxF, MTXMODE_APPLY);
+        }
 
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
         gSPDisplayList(POLY_OPA_DISP++, gameplay_keep_DL_058BA0);

@@ -56,7 +56,8 @@ extern "C" void ContactShadows_Draw(PlayState* play) {
 }
 
 extern "C" void DepthOfField_Draw(PlayState* play) {
-    if (!CVarGetInteger("gEnhancements.Graphics.DepthOfField.Enabled", 0)) {
+    // the clocks and wings of the songs fly in front of an empty background, which counts as far
+    if (!CVarGetInteger("gEnhancements.Graphics.DepthOfField.Enabled", 0) || play->soaringCsOrSoTCsPlaying) {
         return;
     }
     // what the player aims at stays sharp
