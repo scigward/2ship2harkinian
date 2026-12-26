@@ -6,6 +6,7 @@
 
 #include "z_eff_ss_dt_bubble.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rPrimColorR regs[0]
 #define rPrimColorG regs[1]
@@ -103,7 +104,13 @@ void EffectSsDtBubble_Draw(PlayState* play, u32 index, EffectSs* this) {
     gDPSetEnvColor(POLY_OPA_DISP++, this->rEnvColorR, this->rEnvColorG, this->rEnvColorB,
                    (this->rEnvColorA * this->life) / this->rLifespan);
     gSPSegment(POLY_OPA_DISP++, 0x08, this->gfx);
-    gSPDisplayList(POLY_OPA_DISP++, gEffBubbleDL);
+    if (RoomMesh_HasModel("mm3d/effects/gEffEnemyBubble0")) {
+        gSPDisplayList(POLY_OPA_DISP++, (this->gfx == gEffBubble1Tex)
+                                            ? "__OTR__objects/gameplay_keep/gEffEnemyBubble0DL"
+                                            : "__OTR__objects/gameplay_keep/gEffEnemyBubble1DL");
+    } else {
+        gSPDisplayList(POLY_OPA_DISP++, gEffBubbleDL);
+    }
 
     CLOSE_DISPS(gfxCtx);
 }

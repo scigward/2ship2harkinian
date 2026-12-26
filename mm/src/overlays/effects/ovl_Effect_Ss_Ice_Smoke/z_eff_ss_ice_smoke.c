@@ -6,6 +6,7 @@
 
 #include "z_eff_ss_ice_smoke.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rAlpha regs[0]
 #define rScale regs[1]
@@ -64,7 +65,12 @@ void EffectSsIceSmoke_Draw(PlayState* play, u32 index, EffectSs* this) {
     mtx = Matrix_Finalize(play->state.gfxCtx);
     if (mtx != NULL) {
         gSPMatrix(POLY_XLU_DISP++, mtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-        gSPDisplayList(POLY_XLU_DISP++, gEffIceSmokeDL);
+        // mm3d: smoke with a normal size is one of 16 pictures, the breath with a negative size is a model
+        if (this->rScrollX == 3 && RoomMesh_HasModel("mm3d/effects/icesmoke")) {
+            gSPModel(POLY_XLU_DISP++, "mm3d/effects/icesmoke", G_MODEL_FADE_AT(2 * (15 - (this->life * 3 / 2) % 16)));
+        } else {
+            gSPDisplayList(POLY_XLU_DISP++, gEffIceSmokeDL);
+        }
     }
 
     CLOSE_DISPS(play->state.gfxCtx);

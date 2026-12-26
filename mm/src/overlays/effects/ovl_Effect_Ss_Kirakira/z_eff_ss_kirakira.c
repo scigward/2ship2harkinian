@@ -6,6 +6,7 @@
 
 #include "z_eff_ss_kirakira.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rRotSpeed regs[0]
 #define rYaw regs[1]
@@ -93,6 +94,11 @@ void EffectSsKirakira_Draw(PlayState* play, u32 index, EffectSs* this) {
     Mtx* mtx;
 
     gfxCtx = play->state.gfxCtx;
+
+    // mm3d: the sparkles of the 3DS game twinkle
+    if (this->gfx == gEffSparklesDL && RoomMesh_HasModel("mm3d/effects/gEffSparkles")) {
+        scale *= 0.5f + (0.3f * Rand_ZeroOne());
+    }
 
     OPEN_DISPS(gfxCtx);
 

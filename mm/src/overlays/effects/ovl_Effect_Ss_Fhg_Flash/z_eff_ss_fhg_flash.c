@@ -7,6 +7,7 @@
 #include "z_eff_ss_fhg_flash.h"
 #include "overlays/actors/ovl_Boss_Hakugin/z_boss_hakugin.h"
 #include "assets/overlays/ovl_Effect_Ss_Fhg_Flash/ovl_Effect_Ss_Fhg_Flash.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define rAlpha regs[0]
 #define rXZRot regs[3]
@@ -72,11 +73,22 @@ void EffectSsFhgFlash_Draw(PlayState* play, u32 index, EffectSs* this) {
     }
     gDPPipeSync(POLY_XLU_DISP++);
     gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, this->rAlpha);
-    gDPSetEnvColor(POLY_XLU_DISP++, 0, 255, 155, 0);
+    if (!RoomMesh_HasModel("mm3d/effects/shock")) {
+        gDPSetEnvColor(POLY_XLU_DISP++, 0, 255, 155, 0);
+    } else if (this->rParams >= FHGFLASH_SHOCK_GOHT_BACK_LEFT_THIGH) {
+        gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, this->rAlpha / 2);
+        gDPSetEnvColor(POLY_XLU_DISP++, 51, 153, 255, 0);
+    } else {
+        gDPSetEnvColor(POLY_XLU_DISP++, 0, 0, 0, 0);
+    }
     Matrix_RotateZS(this->rXZRot, MTXMODE_APPLY);
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, gfxCtx);
 
-    gSPDisplayList(POLY_XLU_DISP++, this->gfx);
+    if (RoomMesh_HasModel("mm3d/effects/shock")) {
+        gSPModel(POLY_XLU_DISP++, "mm3d/effects/shock", G_MODEL_FADE_AT(2 * ((180 - (this->life * 3 / 2)) % 8)));
+    } else {
+        gSPDisplayList(POLY_XLU_DISP++, this->gfx);
+    }
 
     CLOSE_DISPS(gfxCtx);
 }
