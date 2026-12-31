@@ -17,13 +17,13 @@ STEPS += [('gi', ['gimod.py'], {}), ('places', ['places.py'], {}), ('lights', ['
 STEPS += [('extra', ['playerextra.py'], {}), ('player', ['playermod.py'], {}), ('kafei', ['kafeimod.py'], {}), ('eff', ['effconv.py'], {}), ('sky', ['skymod.py'], {}), ('warp', ['warpmod.py'], {})]
 STEPS += [('wave', ['wavemod.py'], {}), ('floors', ['floors.py'], {}), ('masks', ['masks.py'], {}), ('solo', ['solo.py'], {}), ('flames', ['flamemod.py'], {}), ('fairies', ['fairy.py'], {})]
 STEPS += [('cow', ['cow.py', W + 'cow'], {'NOSHEET': '1'}), ('guard', ['nativeall.py', W + 'guard', 'object_link_goron/gLinkGoronShieldingSkel'], {'NOSHEET': '1', 'PAIRS': '../out/npair_guard.pkl'})]
-STEPS += [('bottle', ['bottle.py'], {})]
+STEPS += [('bottle', ['bottle.py'], {}), ('cutcam', ['cutcam.py'], {})]
 FORMS = ['human', 'zora', 'goron', 'deku', 'kafei', 'fd']
 STEPS = [('size_%s%s' % (f, i), ['plown.py', f, i], {}) for f in FORMS for i in '01'] + STEPS
 FOLDERS = ('rooms_', 'nat_', 'cow', 'guard', 'size_', 'form_')    # these name their files themselves
 LATE = [[('form_' + f, ['playerexact.py', f], {}) for f in FORMS], [('exact', ['playerexact.py', 'pack'], {}), ('text', ['textmod.py'], {})], [('nb', ['nbconv.py'], {'TEXTS': W + 'text.o2r'})]]
 # a later part wins
-ORDER = ['rooms_', 'gi', 'objects', 'nat_', 'cow', 'guard', 'fairies', 'player', 'exact', 'kafei', 'extra', 'masks', 'sky', 'eff', 'warp', 'wave', 'lights', 'floors', 'places', 'solo', 'flames', 'parts', 'bottle', 'text', 'nb', 'hints', 'actorlight']
+ORDER = ['rooms_', 'gi', 'objects', 'nat_', 'cow', 'guard', 'fairies', 'player', 'exact', 'kafei', 'extra', 'masks', 'sky', 'eff', 'warp', 'wave', 'lights', 'floors', 'places', 'cutcam', 'solo', 'flames', 'parts', 'bottle', 'text', 'nb', 'hints', 'actorlight']
 
 
 def run(step):

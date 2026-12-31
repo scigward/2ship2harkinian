@@ -10382,6 +10382,69 @@
 0
 ]
 ],
+"objects/mm3d_tex/r7ef101dcb30348": [
+[
+"CCB0C4E9389F4E50",
+"790BF28402D66198",
+0
+]
+],
+"objects/mm3d_tex/r5038a3929b4420": [
+[
+"2A2CDF8E4E1CCD4F",
+"4954469E7EC2BE49",
+0
+]
+],
+"objects/mm3d_tex/rcd264742d7e489": [
+[
+"EFD8291E72AE5CEF",
+"89FCA3E616274772",
+0
+]
+],
+"objects/mm3d_tex/r7414702f51ecde": [
+[
+"7217920D9148DD33",
+"E23EE6707448CBB6",
+0
+]
+],
+"objects/mm3d_tex/r24164f74d5d0fc": [
+[
+"53DBB4FF853CFADC",
+"C7238CAAFBD7AD1E",
+0
+]
+],
+"objects/mm3d_tex/r3916349cf45126": [
+[
+"263179D189892C98",
+"88B7344E535044FE",
+0
+]
+],
+"objects/mm3d_tex/rd40b949e583157": [
+[
+"DD7EE474BD48BA8B",
+"B0AC72E944EE2649",
+0
+]
+],
+"objects/mm3d_tex/rf9afc6e856f0b5": [
+[
+"9A1F0D6FFB3DEB1F",
+"78D1835B6409D361",
+0
+]
+],
+"objects/mm3d_tex/rae10d7c6275e1b": [
+[
+"90BAA781AA9B40B8",
+"E0F4282AC46BE347",
+0
+]
+],
 "objects/mm3d_tex/rc32c6f20b81736": [
 [
 "92D3FCE45F8F828C",
@@ -15363,6 +15426,20 @@
 1
 ]
 ],
+"mm3d/ui/saving": [
+[
+"C5A1374E3730B6FC",
+"E9A833D7D089C9CC",
+1
+]
+],
+"mm3d/ui/ascii": [
+[
+"6020C46BABD80D7B",
+"123D6BE99D056C9E",
+1
+]
+],
 "mm3d/ui/icons": [
 [
 "E6E70FC2BF6BCD60",
@@ -15402,6 +15479,13 @@
 [
 "1355ABB11046B431",
 "0096B8C7FFA2791E",
+1
+]
+],
+"mm3d/ui/files": [
+[
+"23B26448205C781F",
+"7076CAD4F92E3507",
 1
 ]
 ],
@@ -15461,6 +15545,20 @@
 1
 ]
 ],
+"mm3d/ui/volume": [
+[
+"BB40CAF42E96BC2A",
+"13D1E57E6F000651",
+1
+]
+],
+"mm3d/ui/options": [
+[
+"50A1C1CE3C00886B",
+"F783F8A0063A5037",
+1
+]
+],
 "mm3d/ui/dungeon": [
 [
 "90C09048A2C7F1FC",
@@ -15479,6 +15577,13 @@
 [
 "FCDC83F8FB4C32B2",
 "412D1083EEA3E6FE",
+1
+]
+],
+"mm3d/ui/startup": [
+[
+"9703B3C889DF570F",
+"81939206D505868E",
 1
 ]
 ],

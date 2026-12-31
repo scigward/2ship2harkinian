@@ -3,7 +3,7 @@ import os, re, struct, sys, zipfile, numpy as np
 import pickle
 from PIL import Image
 import cmb, mfl, model3, n64, sched3ds, text3ds as T, textmod
-SHEETS = {3: 'icons', 4: 'numbers', 5: 'bg_low', 7: 'buttons', 8: 'menu', 9: 'day', 0xB: 'parts', 0x10: 'bg_up', 0x17: 'quests', 0x18: 'schedule', 17: 'masks', 19: 'gear', 20: 'items', 22: 'world', 21: 'dungeon', 10: 'popup', 15: 'hud', 14: 'touch', 35: 'hints', 36: 'got', 12: 'plate'}
+SHEETS = {3: 'icons', 4: 'numbers', 5: 'bg_low', 7: 'buttons', 8: 'menu', 9: 'day', 0xB: 'parts', 0x10: 'bg_up', 0x17: 'quests', 0x18: 'schedule', 17: 'masks', 19: 'gear', 20: 'items', 22: 'world', 21: 'dungeon', 10: 'popup', 15: 'hud', 14: 'touch', 35: 'hints', 36: 'got', 12: 'plate', 2: 'ascii', 37: 'files', 38: 'startup', 30: 'options', 29: 'volume', 1: 'saving'}
 IDS = list(SHEETS)
 # How an entry shows in the N64 save when it has no flag of its own: w = flag in weekEventReg, t = a text opens (in a scene, on a day),
 # c = chest flag of a scene, g = color of a gossip stone
@@ -17,6 +17,8 @@ SWAP = {72: ('empty bottle', 'Piece of Heart', 96), 103: ('Piece of Heart', 'emp
 # The texts that name the N64 buttons, and the font with their signs
 TEXTS, FONT = os.environ.get('TEXTS', '../out/text55.o2r'), '../testbed/mm.o2r'
 BUTTONS = {0xB0: ('B0ButtonATex', (80, 90, 255)), 0xB1: ('B1ButtonBTex', (70, 255, 80)), 0xB2: ('B2ButtonCTex', (255, 255, 50)), 0xB4: ('B4ButtonRTex', (180, 180, 200)), 0xBB: ('BBControlStickTex', (180, 180, 200))}
+# The 3DS buttons in the texts of the options: L, then the circle pad with an arrow or without
+PADS = {5: 0xD0, 17: 0xD1, 18: 0xD2, 19: 0xD3, 20: 0xD4, 21: 0xD5}
 SONGS = "Sonata of Awakening|Goron Lullaby|New Wave Bossa Nova|Elegy of Emptiness|Oath to Order|Saria's Song|Song of Time|Song of Healing|Epona's Song|Song of Soaring|Song of Storms|Sun's Song".split('|')
 SRC = '../2ship-src/mm/include/tables/scene_table.h'
 
@@ -57,7 +59,7 @@ class Text:
             elif t[0] == 0x1E: out.append(0xF4)
             elif t[0] == 0x11: out.append(0xF5 + t[1])
             elif t[0] == 0x14: out.append(0xF9)
-            elif t[0] == 0x25: out.append(s.char('\1'))
+            elif t[0] == 0x25: out.append(PADS.get(t[1], 0xDF))
             elif t[0] not in (0, 0x31): NEW.add((t[0], i))
         at = len(s.pool); s.pool += out + b'\0'; s.at[i, swap] = at; return at
     def raw(s, b):
@@ -78,7 +80,7 @@ class Text:
         assert c in s.L or c == '\1', repr(c)
         # fixed places, because the game writes numbers itself
         i = s.chars.setdefault(c, 0xDF if c == '\1' else 0xE0 + int(c) if c.isdigit() else len(s.chars) + 1)
-        assert c == '\1' or c.isdigit() or i < 0xD8; return i
+        assert c == '\1' or c.isdigit() or i < 0xD0; return i
 NEW = set()
 
 def groups():
@@ -101,6 +103,10 @@ def groups():
     G['HINT_PLATE_BASE'] = pick('HintPlate', '/bb_'); G['HINT_PLATE'] = pick('HintPlate', 'hint_plate/'); G['HINT_SEEN'] = pick('HintPlate', 'check_mark'); G['HINT_CLEAR'] = pick('HintPlate', 'clear_text'); G['HINT_GOT'] = pick('HintPlate', 'get_text')
     G['HINT_NEW'] = pick('HintUpdateIcon', 'icon_update'); G['HINT_COMPLETE'] = pick('HintCompIcon', '.'); G['HINT_PAGE'] = pick('MenuHintMovieHint', 'page_g/bb'); G['HINT_FRAME'] = pick('UpHintMenu', 'center_g/frame_c')
     for k in 'UP', 'DOWN': G['HINT_' + k + '_BASE'] = pick('MenuHintMovieHint', 'btn_direct_%s_g/bb' % k.lower()); G['HINT_' + k] = pick('MenuHintMovieHint', 'btn_direct_%s_g/btn' % k.lower())
+    G['FILE_DETAIL'] = pick('UpPlateDetail', 'plate_base_g'); G['FILE_PLATE'] = pick('FilePlate', 'bb_file_plate', 'btn_file_plate'); G['FILE_MESSAGE'] = pick('MenuFileSelect', 'bb_message_g')
+    for k in 'START', 'COPY', 'DELETE', 'OPTION': G['FILE_' + k] = pick('MenuFileSelect', 'start_g/.*btn_%s_g' % k.lower())
+    G['WINDOW'] = pick('PopupWindow', 'window_g/')
+    for k in 'YES', 'NO', 'CANCEL', 'DELETE', 'QUIT', 'OVERWRITE': G['WINDOW_' + k] = pick('PopupWindow', 'btn_%s_g' % k.lower())
     for n, g in G.items(): assert g and all(q[1] == 4 or q[10] in IDS for q in g), (n, g)
     return G
 
@@ -110,7 +116,10 @@ def picture(p):
 def letters(t, K=1, cell=lambda c, a: a * 17, get=mfl.texture):
     """a sheet of 16x16 cells of 20x20: white letters with their alpha, the flag in its own colors. cell: letter, its small picture -> its picture at K times the size"""
     im = np.zeros((320 * K, 320 * K, 4), np.uint8); im[..., :3] = 255; W = bytearray(256)
-    flag = get(mfl.textures()[0xB])[80 * K:96 * K, 96 * K:112 * K]
+    parts = get(mfl.textures()[0xB]); flag = parts[80 * K:96 * K, 96 * K:112 * K]
+    for n, i in PADS.items():
+        y, x = i // 16 * 20 + 2, i % 16 * 20 + 1; v, u_ = n // 10 * 16, 96 + n % 10 * 16
+        im[y * K:(y + 16) * K, x * K:(x + 16) * K] = parts[v * K:(v + 16) * K, u_ * K:(u_ + 16) * K]; W[i] = 16
     for c, i in t.chars.items():
         y, x = i // 16 * 20 + 1, i % 16 * 20 + 1
         if c == '\1': im[(y + 1) * K:(y + 17) * K, x * K:(x + 16) * K] = flag; W[i] = 16; continue
@@ -168,6 +177,18 @@ def world():
         files['mm3d/ui/map_%d' % i] = model3.model(c, raw, [k for k, m in enumerate(c.mesh_data) if m['id'] in ids], model3.tracks(F['misc/world.cmab']), files)
     return files
 
+def logo():
+    """the title logo: it comes in once, while its glow never stops"""
+    import mm3d
+    A = mm3d.Dump().archive('zelda2_mag'); raw = A['Model/title_logo.cmb']; c = cmb.load(raw); files = {}
+    files['mm3d/ui/title_logo'] = model3.model(c, raw, range(len(c.mesh_data)), model3.tracks(A['Misc/title_logo_in.cmab']) + model3.tracks(A['Misc/title_logo_loop.cmab']), files); return files
+# The texts of the file menu in the order of FileMenu3DS.cpp, then the owl statues
+MENU_TEXTS = [22300, 22301, 22362, 22302, 22303, 22307, 22304, 22305, 22306, 22336, 22308, 22334, 22309, 22310, 22327, *range(22341, 22349), *range(22353, 22357), *range(20000, 20010)]
+def menu(t):
+    """the code of each letter from the space on, then the texts, then the names of the places by the number of their title"""
+    codes = bytes(t.char(chr(c) if chr(c) in t.L else '?') for c in range(32, 128)); places = [t.add(i) for i in range(0x100, 0x180)]
+    return codes + struct.pack('<%dH' % (len(MENU_TEXTS) + 128), *(t.add(i, ('Nintendo 3DS system', 'controller')) for i in MENU_TEXTS), *places)
+
 def hints(t):
     """the Sheikah Stone: 200 hints of 16 bytes and the texts of the 12 regions"""
     b = open('../out/hint/list.jhm', 'rb').read(); out = b''
@@ -201,6 +222,11 @@ def boss_names(K=1, get=lambda b, w: np.asarray(cmb.decode_tex(b[72:], w, 64, 'E
     for i, (a, k) in enumerate((('boss01', 'odoruwa'), ('boss_hakugin', 'goat'), ('boss03', 'gujorg'), ('boss02', 'twinmold'), ('boss07', 'majora_mask'), ('boss07', 'majora_avatar'), ('boss07', 'majora_demon'))):
         b = d.archive('zelda2_' + a)['tex/boss_name_%s_usen.ctxb' % k]; w = (len(b) - 72) // 64; im[64 * i * K:64 * (i + 1) * K, (256 - w // 2) * K:(256 + w // 2) * K] = get(b, w)
     return im
+def dawns(K=1, get=lambda b, w, h: np.asarray(cmb.decode_tex(b[72:], w, h, 'ETC1'))[::-1]):
+    """the words of the day screen: four days of 64 rows, then three counts of hours of 32"""
+    import mm3d
+    r = mm3d.Dump().r; F = {p[len('/menu/daytelop/us-en/daytelop_'):-5]: r.read(o, s) for p, o, s in r.walk() if p.startswith('/menu/daytelop/us-en/')}
+    return np.concatenate([get(F[n], 256, h) for n, h in (('first', 64), ('scound', 64), ('last', 64), ('new', 64), ('72', 32), ('48', 32), ('24', 32))])
 def main(out):
     F = T.files(); t = Text(T.messages(F['/message/us/use.gmsg']), T.letters(F['/message/ltn16.gzf'])); Q, E, P = sched3ds.load(); G = groups()
     u = lambda b, o: struct.unpack_from('<I', b, o)[0]
@@ -217,12 +243,12 @@ def main(out):
         ev += struct.pack('<2B', face(e[0]) if e[0] else 0x46, e[20]) + e[22:40] + bytes([s[2] if s else e[50], e[51], *flag(e, 72), *flag(e, 74), e[44] & 1, 0]) + struct.pack('<3H', t.add(u(e, 4)), t.add(u(e, 16)), t.add(u(e, 40), s))
     pp = b''.join(struct.pack('<4B', face(p['seal']), *(p['reg'], p['bit']) if p['reg'] < 100 else (0, 0), len(p['slots'])) + bytes(x for q in (p['slots'] + [(255,) * 5] * 6)[:6] for x in (q[0], q[3], q[4])) + struct.pack('<2H', t.add(p['name']), t.add(p['desc'])) for p in P)
     R = rules(); rr = b''.join(struct.pack('<4B2H', *r) for r in R); cat = struct.pack('<10H', t.add(20994), t.add(20996), t.add(20999), len(R), *map(t.add, (287, 299, 317, 324)), t.n64(b'Do you want to \x01save\x00?'), t.add(22313))
-    items_ = items(t); hint, hintwords = hints(t); im, W = letters(t); parts = [span, pics, quests, ev, pp, rr, cat, W, bytes(t.pool), items_, hint, hintwords, font(t.L)]; o = 4 * len(parts); head = b''; body = b''
+    items_ = items(t); hint, hintwords = hints(t); menu_ = menu(t); im, W = letters(t); parts = [span, pics, quests, ev, pp, rr, cat, W, bytes(t.pool), items_, hint, hintwords, font(t.L), menu_]; o = 4 * len(parts); head = b''; body = b''
     for p in parts: body += b'\0' * (-len(body) % 4); head += struct.pack('<I', o + len(body)); body += p
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for i, s in SHEETS.items(): z.writestr('mm3d/ui/' + s, picture(sheet(i)))
-        for p, b in world().items(): z.writestr(p, b)
-        z.writestr(*stone_texts(t.M)); z.writestr('mm3d/ui/letters', picture(im)); z.writestr('mm3d/ui/boss_names', picture(boss_names())); z.writestr('mm3d/ui/notebook', n64.header(b'OBLB') + struct.pack('<I', len(head + body)) + head + body)
+        for p, b in {**world(), **logo()}.items(): z.writestr(p, b)
+        z.writestr(*stone_texts(t.M)); z.writestr('mm3d/ui/letters', picture(im)); z.writestr('mm3d/ui/boss_names', picture(boss_names())); z.writestr('mm3d/ui/dawns', picture(dawns())); z.writestr('mm3d/ui/notebook', n64.header(b'OBLB') + struct.pack('<I', len(head + body)) + head + body)
     H = '../2ship-src/mm/2s2h/Enhancements/Graphics/NotebookGroups.h'
     if os.path.exists(H): open(H, 'w', newline='\n').write('// Written by nbconv.py: the picture groups of mm3d/ui/notebook, in file order\nenum NotebookGroup {\n' + ''.join('    NB_%s,\n' % k for k in G) + '};\n')
     print(len(G), 'groups', n, 'pictures', len(t.chars), 'letters', len(t.pool), 'text bytes', len(R), 'rules; codes not used:', sorted({hex(a) for a, b in NEW}))

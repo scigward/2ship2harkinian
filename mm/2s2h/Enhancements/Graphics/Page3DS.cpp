@@ -33,8 +33,12 @@ static const struct {
     { "__OTR__mm3d/ui/dungeon", 256, 256 }, { "__OTR__mm3d/ui/popup", 256, 256 },
     { "__OTR__mm3d/ui/hud", 512, 256 },      { "__OTR__mm3d/ui/touch", 256, 128 },
     { "__OTR__mm3d/ui/hints", 512, 128 },    { "__OTR__mm3d/ui/got", 64, 32 },
-    { "__OTR__mm3d/ui/plate", 256, 256 },    { "__OTR__mm3d/ui/movie", 400, 240 },
+    { "__OTR__mm3d/ui/plate", 256, 256 },    { "__OTR__mm3d/ui/ascii", 128, 128 },
+    { "__OTR__mm3d/ui/files", 512, 256 },    { "__OTR__mm3d/ui/startup", 256, 128 },
+    { "__OTR__mm3d/ui/options", 256, 256 },  { "__OTR__mm3d/ui/volume", 256, 32 },
+    { "__OTR__mm3d/ui/saving", 128, 64 },    { "__OTR__mm3d/ui/movie", 400, 240 },
     { "__OTR__mm3d/ui/letters", 320, 320 },  { "__OTR__mm3d/ui/boss_names", 512, 448 },
+    { "__OTR__mm3d/ui/dawns", 256, 352 },
 };
 
 f32 gPageHeight;
@@ -51,7 +55,8 @@ bool LoadPages() {
     if (!sTried) {
         sTried = true;
         auto resources = Ship::Context::GetRawInstance()->GetResourceManager();
-        if (resources->GetArchiveManager()->HasFile("mm3d/ui/notebook")) {
+        // The newest file of the pages. A mod from an older converter shows the N64 pages
+        if (resources->GetArchiveManager()->HasFile("mm3d/ui/dawns")) {
             sBlob = std::static_pointer_cast<Ship::Blob>(resources->LoadResource("mm3d/ui/notebook"));
         }
     }
@@ -150,35 +155,15 @@ void DrawIcon(s32 icon, f32 x, f32 y, Color color, f32 size) {
 }
 
 enum { CODE_NORMAL = 0xF0, CODE_NUMBER = 0xF4, CODE_LINE, CODE_LOTTERY, CODE_BOMBERS = 0xF9 };
-enum { FIRST_PICTURE = 0xD8, FIRST_DIGIT = 0xE0 };
+enum { FIRST_PICTURE = 0xD0, FIRST_DIGIT = 0xE0 };
 // By code: normal, red, blue, pink, then green, yellow, light blue and orange
 static const Color sTextColors[] = { 0, 0xFF3F00FF, 0x005EFFFF, 0xDF00FFFF, 0,          0,          0,
                                      0, 0,          0,          0x3FBF3FFF, 0xFFBE00FF, 0x00BFFFFF, 0xFF7F00FF };
 
 // The line starts at x, or has its middle there. y is the middle of the first line
-void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number) {
-    Color color = normal;
-    std::string all;
-    size_t next = 0;
-    for (const u8* c = GetPart(PART_TEXT) + text; *c != 0; c++) {
-        if (*c == CODE_NUMBER) {
-            // The numbers follow the letters in the last cells of the sheet
-            for (; next < number.size() && number[next] != ' '; next++) {
-                all += (char)(FIRST_DIGIT + number[next] - '0');
-            }
-            next++;
-        } else if (*c >= CODE_LOTTERY && *c <= CODE_BOMBERS) {
-            const SaveInfo& save = gSaveContext.save.saveInfo;
-            bool isLottery = *c < CODE_BOMBERS;
-            const s8* digits = isLottery ? save.lotteryCodes[*c - CODE_LOTTERY] : save.bomberCode;
-            for (s32 i = 0; i < (isLottery ? 3 : 5); i++) {
-                all += (char)(FIRST_DIGIT + digits[i]);
-            }
-        } else {
-            all += (char)*c;
-        }
-    }
+static void DrawCodes(const std::string& all, f32 x, f32 y, Color normal, bool centered) {
     const u8* widths = GetPart(PART_WIDTHS);
+    Color color = normal;
     f32 at = x;
     for (size_t i = 0; i < all.size(); i++) {
         if (centered && (i == 0 || (u8)all[i - 1] == CODE_LINE)) {
@@ -201,6 +186,50 @@ void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::
             at += widths[c];
         }
     }
+}
+
+static std::string GetCodes(const std::string& words) {
+    std::string codes;
+    for (u8 c : words) {
+        codes += (char)GetPart(PART_MENU)[(c >= ' ' && c < 0x80 ? c : '?') - ' '];
+    }
+    return codes;
+}
+
+void DrawWords(const std::string& words, f32 x, f32 y, Color color, bool centered) {
+    DrawCodes(GetCodes(words), x, y, color, centered);
+}
+
+f32 GetWidth(const std::string& words) {
+    f32 width = 0;
+    for (u8 c : GetCodes(words)) {
+        width += GetPart(PART_WIDTHS)[c];
+    }
+    return width;
+}
+
+void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number) {
+    std::string all;
+    size_t next = 0;
+    for (const u8* c = GetPart(PART_TEXT) + text; *c != 0; c++) {
+        if (*c == CODE_NUMBER) {
+            // The numbers follow the letters in the last cells of the sheet
+            for (; next < number.size() && number[next] != ' '; next++) {
+                all += (char)(FIRST_DIGIT + number[next] - '0');
+            }
+            next++;
+        } else if (*c >= CODE_LOTTERY && *c <= CODE_BOMBERS) {
+            const SaveInfo& save = gSaveContext.save.saveInfo;
+            bool isLottery = *c < CODE_BOMBERS;
+            const s8* digits = isLottery ? save.lotteryCodes[*c - CODE_LOTTERY] : save.bomberCode;
+            for (s32 i = 0; i < (isLottery ? 3 : 5); i++) {
+                all += (char)(FIRST_DIGIT + digits[i]);
+            }
+        } else {
+            all += (char)*c;
+        }
+    }
+    DrawCodes(all, x, y, normal, centered);
 }
 
 s32 CountLines(u16 text) {
@@ -237,10 +266,14 @@ s32 StickStep(s8 value, u16 buttons, u16 lessButton, u16 moreButton, s32* timer)
     return held == 0 || (held >= 10 && held % 3 == 0) ? step : 0;
 }
 
+void DrawTitleBar(f32 u, f32 v, f32 margin, s32 sheet, f32 y) {
+    Quad(MENU, -margin, y, PAGE_W + 2 * margin, 32, 0, 0, 400, 32);
+    Quad(MENU, -margin, y + 32, PAGE_W + 2 * margin, 8, 404, 24, 0, 8);
+    Quad(sheet, 6, y + 4, 144, 24, u, v, 144, 24);
+}
+
 void DrawTitle(f32 u, f32 v, f32 margin, s32 sheet) {
-    Quad(MENU, -margin, 0, PAGE_W + 2 * margin, 32, 0, 0, 400, 32);
-    Quad(MENU, -margin, 32, PAGE_W + 2 * margin, 8, 404, 24, 0, 8);
-    Quad(sheet, 6, 4, 144, 24, u, v, 144, 24);
+    DrawTitleBar(u, v, margin, sheet);
     f32 x = PAGE_W - 400;
     DrawGroup(NB_CLOCK, x, 0);
     Quad(MENU, x + 400, 0, margin, 28, 445, 24, 0, 28);

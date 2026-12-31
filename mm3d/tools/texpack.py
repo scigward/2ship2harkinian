@@ -58,6 +58,8 @@ def sheets(pack):
     if 'hud' in out: out['hud'] = whole_hud(out['hud'], nbconv.sheet(15))
     hits.clear(); a = nbconv.boss_names(4, lambda b, w: big(b[72:], w, 64, 'ETC1a4', cmb.decode_tex(b[72:], w, 64, 'ETC1a4')[::-1]))
     if any(hits): out['boss_names'] = a
+    hits.clear(); a = nbconv.dawns(4, lambda b, w, h: big(b[72:], w, h, 'ETC1', cmb.decode_tex(b[72:], w, h, 'ETC1')[::-1]))
+    if any(hits): out['dawns'] = a
     return out
 
 def whole_hud(a, old):

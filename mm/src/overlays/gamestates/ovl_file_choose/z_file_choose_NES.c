@@ -20,6 +20,8 @@
 #include "2s2h/BenGui/CosmeticEditor.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 
+bool FileMenu3DS_Run(FileSelectState* this);
+
 s32 D_808144F10 = 100;
 f32 D_808144F14 = 8.0f;
 f32 D_808144F18 = 100.0f;
@@ -2462,6 +2464,11 @@ void FileSelect_Main(GameState* thisx) {
 
     this->emptyFileTextAlpha = 0;
 
+    // 2S2H [3DS] The file menu of the 3DS game
+    if (FileMenu3DS_Run(this)) {
+        goto done;
+    }
+
     FileSelect_PulsateCursor(&this->state);
     gFileSelectUpdateFuncs[this->menuMode](&this->state);
 
@@ -2498,6 +2505,7 @@ void FileSelect_Main(GameState* thisx) {
     gDPSetPrimColor(POLY_OPA_DISP++, 0, 0, 0, 0, 0, this->screenFillAlpha);
     gSPDisplayList(POLY_OPA_DISP++, D_0E000000_TO_SEGMENTED(fillRect));
 
+done:
     CLOSE_DISPS(this->state.gfxCtx);
 }
 

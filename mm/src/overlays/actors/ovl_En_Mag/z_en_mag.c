@@ -8,6 +8,11 @@
 #include "objects/object_mag/object_mag.h"
 #include "BenPort.h"
 
+bool Title3DS_IsOn(void);
+bool Title3DS_IsComplete(void);
+void Title3DS_Reset(void);
+void Title3DS_Draw(PlayState* play, bool isCalled, bool isEnding);
+
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
 void EnMag_Init(Actor* thisx, PlayState* play);
@@ -158,13 +163,14 @@ void EnMag_Init(Actor* thisx, PlayState* play) {
         this->displayEffectEnvColor[2] = 155;
 
         gSaveContext.hudVisibilityForceButtonAlphasByStatus = false;
-        this->state = MAG_STATE_FADE_IN_MASK;
+        this->state = Title3DS_IsOn() ? MAG_STATE_CALLED : MAG_STATE_FADE_IN_MASK;
         sInputDelayTimer = 20;
         gSaveContext.transFadeDuration = 1;
         gSaveContext.transWipeSpeed = 255;
     }
 
     Font_LoadOrderedFont(&this->font);
+    Title3DS_Reset();
 
     this->unk11F58 = 0;
     this->unk11F5A = 0;
@@ -425,6 +431,11 @@ void EnMag_Update(Actor* thisx, PlayState* play) {
 
                 default:
                     break;
+            }
+
+            // 2S2H [3DS] The 3DS logo is complete, and asks for START, a second before the N64 one
+            if (this->state > MAG_STATE_INITIAL && this->state < MAG_STATE_CALLED && Title3DS_IsComplete()) {
+                this->state = MAG_STATE_CALLED;
             }
 
             // Appear fully immediately if called during fade-in states.
@@ -996,6 +1007,17 @@ void EnMag_Draw(Actor* thisx, PlayState* play) {
     s32 pad;
     Gfx* gfx;
     Gfx* gfxRef;
+
+    // 2S2H [3DS] The logo of the 3DS game
+    if (Title3DS_IsOn()) {
+        EnMag* this = (EnMag*)thisx;
+
+        if (this->state != MAG_STATE_INITIAL) {
+            Title3DS_Draw(play, this->state == MAG_STATE_CALLED || this->state == MAG_STATE_DISPLAY,
+                          this->state >= MAG_STATE_FADE_OUT);
+        }
+        return;
+    }
 
     OPEN_DISPS(play->state.gfxCtx);
 

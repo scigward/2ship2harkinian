@@ -69,10 +69,10 @@ def cameras(b, C3):
             at += 4 + 6 * k
     return b
 def bank(files):
-    """moves the bank teller, his statue and the target point, and drops the stairs that the 3DS room already has"""
-    W = 'alt/scenes/nonmq/Z2_ICHIBA/Z2_ICHIBA_room_00'; S = 'alt/scenes/nonmq/Z2_CLOCKTOWER/Z2_CLOCKTOWER_room_00'; get = lambda n: files.get(n) or RF.pack.read(n[4:]); gone = lambda e: e[0] & 0xFFF in (375, 522, 337, 460) or e[0] & 0xFFF == 609 and e[7] == 65044; take = []
+    """moves the bank teller, his statue and the target point, and drops the stairs that the 3DS room already has and the copy of the owl statue, which has another place on the 3DS"""
+    W = 'alt/scenes/nonmq/Z2_ICHIBA/Z2_ICHIBA_room_00'; S = 'alt/scenes/nonmq/Z2_CLOCKTOWER/Z2_CLOCKTOWER_room_00'; get = lambda n: files.get(n) or RF.pack.read(n[4:]); gone = lambda e: e[0] & 0xFFF in (375, 522, 337, 460, 547) or e[0] & 0xFFF == 609 and e[7] == 65044; take = []
     for n in (W, W + 'Set_000370'):
-        b = get(n); E = next(A.lists(b)); at = b.index(struct.pack('<II', 1, len(E)) + pack(E)); keep = [e for e in E if not gone(e)]; take += [e for e in E if gone(e) and e[0] & 0xFFF not in (337, 460)]; files[n] = b[:at] + struct.pack('<II', 1, len(keep)) + pack(keep) + b[at + 8 + 16 * len(E):]
+        b = get(n); E = next(A.lists(b)); at = b.index(struct.pack('<II', 1, len(E)) + pack(E)); keep = [e for e in E if not gone(e)]; take += [e for e in E if gone(e) and e[0] & 0xFFF not in (337, 460, 547)]; files[n] = b[:at] + struct.pack('<II', 1, len(keep)) + pack(keep) + b[at + 8 + 16 * len(E):]
     spot = {522: (-244, 135, -1283, 23167), 375: (-277, 126, -1273, 23167), 609: (-280, 228, -1281, 127)}
     take = [(e[0], *spot[e[0] & 0xFFF][:3], e[4], spot[e[0] & 0xFFF][3], *e[6:]) for e in take]; assert len(take) == 3
     b = get(S); E = next(A.lists(b)); at = b.index(struct.pack('<II', 1, len(E)) + pack(E)); b = b[:at] + struct.pack('<II', 1, len(E) + 3) + pack(E + take) + b[at + 8 + 16 * len(E):]

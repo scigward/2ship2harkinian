@@ -367,6 +367,19 @@ static void LeaveSetup(FileSelectState* fileSelect, s16 configMode) {
     fileSelect->configMode = configMode;
 }
 
+// The label and the value of each row for the 3DS menu
+std::vector<std::pair<std::string, std::string>> NewFileSetup_GetRows(s32* selected) {
+    *selected = sRow;
+    std::vector<std::pair<std::string, std::string>> rows = {
+        { "Preset", sPresetNames.empty() ? "None" : sPresetNames[sPresetIndex] },
+        { "Mode", sIsRando ? "Randomizer" : "Vanilla" },
+    };
+    if (sIsRando) {
+        rows.push_back({ "Seed", Rando::Spoiler::spoilerOptions[sSeedIndex] });
+    }
+    return rows;
+}
+
 extern "C" void FileSelect_RotateToNewFileSetup(GameState* thisx) {
     FileSelectState* fileSelect = (FileSelectState*)thisx;
 

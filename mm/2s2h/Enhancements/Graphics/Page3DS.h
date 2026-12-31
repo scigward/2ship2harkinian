@@ -47,9 +47,16 @@ enum {
     HINTS,
     GOT,
     PLATE,
+    ASCII,
+    FILES,
+    STARTUP,
+    OPTIONS,
+    VOLUME,
+    SAVING,
     MOVIE,
     LETTERS,
-    BOSS_NAMES
+    BOSS_NAMES,
+    DAWNS
 };
 enum {
     PART_GROUPS,
@@ -64,7 +71,8 @@ enum {
     PART_ITEMS,
     PART_HINTS,
     PART_HINT_WORDS,
-    PART_FONT
+    PART_FONT,
+    PART_MENU
 };
 
 // The page is this large in 3DS pixels. A window that is wider or higher shows more at the edges
@@ -91,11 +99,16 @@ void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE, f32 size = 42);
 // A space in number parts the values of a text with more than one
 void DrawString(u16 text, f32 x, f32 y, Color normal, bool centered, const std::string& number = "");
 s32 CountLines(u16 text);
+// Words that are not in the 3DS files: names and settings of 2 Ship
+void DrawWords(const std::string& words, f32 x, f32 y, Color color, bool centered);
+f32 GetWidth(const std::string& words);
 // Returns false for an item without a number
 bool GetAmmo(s32 item, s32* ammo, s32* most);
 Color GetAmmoColor(s32 ammo, s32 most);
 // The bar at the top with the name of the page and the clock. u and v are the place of the name in the sheet
 void DrawTitle(f32 u, f32 v, f32 margin, s32 sheet = MENU);
+// The same without the clock
+void DrawTitleBar(f32 u, f32 v, f32 margin, s32 sheet = MENU, f32 y = 0);
 // The gold frame of a selection
 void DrawFrame(f32 x, f32 y, f32 w, f32 h, s32 frames);
 s32 StickStep(s8 value, u16 buttons, u16 lessButton, u16 moreButton, s32* timer);

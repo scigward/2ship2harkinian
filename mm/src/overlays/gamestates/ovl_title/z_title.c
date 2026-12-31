@@ -24,6 +24,8 @@ static const ALIGN_ASSET(2) char gShipLogoDL[] = dgShipLogoDL;
 #define dgLUSLogoTextTex "__OTR__misc/nintendo_rogo_static/gLUSLogoTextTex"
 static const ALIGN_ASSET(2) char gLUSLogoTextTex[] = dgLUSLogoTextTex;
 
+bool Title3DS_IsOn(void);
+
 const char* GetGameVersionString() {
     uint32_t gameVersion = ResourceMgr_GetGameVersion(0);
     switch (gameVersion) {
@@ -205,10 +207,15 @@ void ConsoleLogo_Main(GameState* thisx) {
 
     gSPSegment(POLY_OPA_DISP++, 0x01, this->staticSegment);
 
-    ConsoleLogo_UpdateCounters(this);
-    FrameInterpolation_StartRecord();
-    ConsoleLogo_Draw(&this->state);
-    FrameInterpolation_StopRecord();
+    // 2S2H [3DS] The 3DS game begins with its first scene
+    if (Title3DS_IsOn()) {
+        this->exit = true;
+    } else {
+        ConsoleLogo_UpdateCounters(this);
+        FrameInterpolation_StartRecord();
+        ConsoleLogo_Draw(&this->state);
+        FrameInterpolation_StopRecord();
+    }
 
     if (this->exit) {
         gSaveContext.seqId = NA_BGM_DISABLED;

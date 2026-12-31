@@ -64,6 +64,9 @@ typedef enum {
     /* 2 */ MOTION_BLUR_PROCESS
 } MotionBlurStatus;
 
+bool Title3DS_IsOn(void);
+void Title3DS_DrawLogo(PlayState* play);
+
 void Play_DrawMotionBlur(PlayState* this) {
     GraphicsContext* gfxCtx = this->state.gfxCtx;
     s32 alpha;
@@ -93,7 +96,12 @@ void Play_DrawMotionBlur(PlayState* this) {
         sMotionBlurStatus = MOTION_BLUR_OFF;
     }
 
-    MotionBlur_Override(&sMotionBlurStatus, &alpha);
+    // 2S2H [3DS] The trails of the title always show, and leave the middle of the screen as in the 3DS game
+    bool hasTitleTrails = gSaveContext.gameMode == GAMEMODE_TITLE_SCREEN && Title3DS_IsOn();
+
+    if (!hasTitleTrails) {
+        MotionBlur_Override(&sMotionBlurStatus, &alpha);
+    }
 
     if (sMotionBlurStatus != MOTION_BLUR_OFF) {
         OPEN_DISPS(gfxCtx);
@@ -115,7 +123,11 @@ void Play_DrawMotionBlur(PlayState* this) {
         }
 
         if (sMotionBlurStatus == MOTION_BLUR_PROCESS) {
-            FB_DrawFromFramebuffer(&gfx, gBlurFrameBuffer, alpha);
+            if (hasTitleTrails) {
+                FB_DrawFromFramebufferScaled(&gfx, gBlurFrameBuffer, alpha, -0.02f, -0.02f);
+            } else {
+                FB_DrawFromFramebuffer(&gfx, gBlurFrameBuffer, alpha);
+            }
         } else {
             sMotionBlurStatus = MOTION_BLUR_PROCESS;
             lastBlurWidth = OTRGetGameRenderWidth();
@@ -1502,6 +1514,7 @@ void Play_DrawMain(PlayState* this) {
             }
 
             Play_DrawMotionBlur(this);
+            Title3DS_DrawLogo(this);
 
             if ((R_PAUSE_BG_PRERENDER_STATE == PAUSE_BG_PRERENDER_SETUP) ||
                 (gTransitionTileState == TRANS_TILE_SETUP) || (R_PICTO_PHOTO_STATE == PICTO_PHOTO_STATE_SETUP)) {

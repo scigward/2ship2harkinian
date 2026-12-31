@@ -14,6 +14,9 @@
 #include "BenPort.h"
 #include "assets/2s2h_assets.h"
 
+bool Title3DS_IsOn(void);
+bool Title3DS_DrawDawn(GraphicsContext* gfxCtx, s32 framesLeft, s32 hoursAlpha);
+
 // unused
 UNK_TYPE D_808158E0[] = {
     0x00000C00, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
@@ -88,10 +91,10 @@ void DayTelop_Update(DayTelopState* this, GameState* thisx) {
 
         gSaveContext.save.time = CLOCK_TIME(6, 0);
         gSceneSeqState = SCENESEQ_MORNING;
-    } else if (this->transitionCountdown == 90) {
+    } else if (this->transitionCountdown == (Title3DS_IsOn() ? 187 : 90)) {
         this->fadeInState = DAYTELOP_HOURSTEXT_FADEIN;
         this->alpha = 0;
-        D_80815FF0 = 30;
+        D_80815FF0 = Title3DS_IsOn() ? 60 : 30;
     }
 
     if (this->fadeInState == DAYTELOP_HOURSTEXT_FADEIN) {
@@ -138,6 +141,12 @@ void DayTelop_Draw(DayTelopState* this) {
     // 2S2H [Port] Exit early for day 0 or less to avoid an OOB read on the texture arrays.
     // This is only possible when using the save editor while the "Dawn of" screen is up.
     if (CURRENT_DAY <= 0) {
+        return;
+    }
+
+    // 2S2H [3DS] The words of the 3DS game
+    if (Title3DS_DrawDawn(gfxCtx, this->transitionCountdown,
+                          this->fadeInState == DAYTELOP_HOURSTEXT_OFF ? 0 : this->alpha)) {
         return;
     }
 
@@ -246,7 +255,7 @@ void DayTelop_Init(GameState* thisx) {
     View_Init(&this->view, this->state.gfxCtx);
     this->state.main = DayTelop_Main;
     this->state.destroy = DayTelop_Destroy;
-    this->transitionCountdown = 140;
+    this->transitionCountdown = Title3DS_IsOn() ? 332 : 140; // 2S2H [3DS] The times of the 3DS game
     this->fadeInState = DAYTELOP_HOURSTEXT_OFF;
 
     if (gSaveContext.save.day < 9) {
