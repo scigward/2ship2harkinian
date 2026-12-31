@@ -7,6 +7,7 @@
 
 bool PresetManager_HandleFileDropped(const std::string& filePath);
 void PresetManager_Draw();
+void PresetManager_RegisterDefaults();
 
 std::vector<std::string> PresetManager_GetPresetNames();
 bool PresetManager_ApplyPresetByName(const std::string& name);

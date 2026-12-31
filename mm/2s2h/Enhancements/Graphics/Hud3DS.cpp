@@ -219,26 +219,8 @@ extern "C" bool Hud3DS_DrawButtons(PlayState* play) {
     return true;
 }
 
-extern "C" bool Hud3DS_DrawIcon(PlayState* play, s32 button) {
-    s32 item = GetItem(button);
-    // The 3DS game has no picture of the last sword, so the N64 picture stays
-    if (!IsOn() || item >= ITEM_F0 || item == ITEM_SWORD_DEITY) {
-        return false;
-    }
-    const auto& at = sButtons[button];
-    Begin(play, GetAlpha(play, button));
-    f32 size = (button == EQUIP_SLOT_B ? 32 : button < EQUIP_SLOT_MAX ? 28 : 18) * sScale;
-    DrawIcon(((const ItemInfo*)GetPart(PART_ITEMS))[item].icon, PageX(at.x) - size / 2, at.y * sScale - size / 2, WHITE,
-             size);
-    End(play);
-    return true;
-}
-
-extern "C" bool Hud3DS_DrawAmmo(PlayState* play, s32 button) {
+static void DrawAmmo(PlayState* play, s32 button) {
     s32 ammo, most;
-    if (!IsOn()) {
-        return false;
-    }
     if (GetAmmo(GetItem(button), &ammo, &most)) {
         // Minigames count with their own arrows
         if (button == EQUIP_SLOT_B && gSaveContext.minigameStatus == MINIGAME_STATUS_ACTIVE) {
@@ -252,11 +234,40 @@ extern "C" bool Hud3DS_DrawAmmo(PlayState* play, s32 button) {
         f32 x = at.x + (button < EQUIP_SLOT_MAX ? 6 : 1), y = at.y + (button < EQUIP_SLOT_MAX ? 5 : 1);
         Color color = GetAmmoColor(ammo, most);
         Begin(play, GetAlpha(play, button));
+        Put(NUMBERS, x, y, 9, 10, ammo % 10 * 11, 0, 11, 12, color);
         if (ammo >= 10) {
             Put(NUMBERS, x - 7.4f, y, 9, 10, ammo / 10 % 10 * 11, 0, 11, 12, color);
         }
-        Put(NUMBERS, x, y, 9, 10, ammo % 10 * 11, 0, 11, 12, color);
         End(play);
+    }
+}
+
+extern "C" bool Hud3DS_DrawIcon(PlayState* play, s32 button) {
+    s32 item = GetItem(button);
+    // The 3DS game has no picture of the last sword, so the N64 picture stays
+    if (!IsOn() || item >= ITEM_F0 || item == ITEM_SWORD_DEITY) {
+        return false;
+    }
+    const auto& at = sButtons[button];
+    Begin(play, GetAlpha(play, button));
+    f32 size = (button == EQUIP_SLOT_B ? 32 : button < EQUIP_SLOT_MAX ? 28 : 18) * sScale;
+    DrawIcon(((const ItemInfo*)GetPart(PART_ITEMS))[item].icon, PageX(at.x) - size / 2, at.y * sScale - size / 2, WHITE,
+             size);
+    End(play);
+    // The lower picture reaches over the amount of the left button
+    if (button == EQUIP_SLOT_C_DOWN) {
+        DrawAmmo(play, EQUIP_SLOT_C_LEFT);
+    }
+    return true;
+}
+
+extern "C" bool Hud3DS_DrawAmmo(PlayState* play, s32 button) {
+    if (!IsOn()) {
+        return false;
+    }
+    // Hud3DS_DrawIcon draws this one
+    if (button != EQUIP_SLOT_C_LEFT || GetItem(EQUIP_SLOT_C_DOWN) >= ITEM_F0) {
+        DrawAmmo(play, button);
     }
     return true;
 }

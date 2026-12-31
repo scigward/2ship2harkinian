@@ -23,6 +23,7 @@ std::unordered_map<std::string, std::string> tagMap = {
     { "gRando", "Rando" },
 };
 
+// The options that a new player starts with
 nlohmann::json defaultsPresetJ = R"(
 {
     "ClearCVars": [
@@ -41,7 +42,61 @@ nlohmann::json defaultsPresetJ = R"(
         "ItemTracker",
         "gAudioEditor"
     ],
-    "CVars": {},
+    "CVars": {
+        "gEnhancements": {
+            "Dpad": {
+                "DpadEquips": 1
+            },
+            "Fixes": {
+                "CompletedHeartContainerAudio": 1,
+                "ControlCharacters": 1,
+                "FierceDeityZTargetMovement": 1
+            },
+            "Graphics": {
+                "3DItemDrops": 1,
+                "ContactShadows": {
+                    "Enabled": 1
+                },
+                "DisableBlackBars": 1,
+                "Glow": {
+                    "Enabled": 1
+                },
+                "IncreaseActorDrawDistance": 3,
+                "MotionBlur": {
+                    "Mode": 1
+                }
+            },
+            "Masks": {
+                "3DSMaskEquip": 1
+            },
+            "Mods": {
+                "AlternateAssets": 1
+            },
+            "Playback": {
+                "DpadOcarina": 1,
+                "NoDropOcarinaInput": 1
+            },
+            "Restorations": {
+                "WoodfallMountainAppearance": 1
+            },
+            "Saving": {
+                "PauseSave": 1,
+                "PersistentOwlSaves": 1
+            },
+            "Songs": {
+                "BetterSongOfDoubleTime": 1
+            }
+        },
+        "gFixes": {
+            "FixButtonEnvColor": 1,
+            "FixEponaStealingSword": 1,
+            "FixIkanaGreatFairyFountainColor": 1
+        },
+        "gMatchRefreshRate": 1,
+        "gSettings": {
+            "MSAAValue": 4
+        }
+    },
     "type": "2S2H_PRESET",
     "version": 1
 }
@@ -662,7 +717,7 @@ const std::filesystem::path presetsFolderPath(Ship::Context::GetPathRelativeToAp
 void PresetManager_RefreshPresets() {
     presets.clear();
     presets.insert(
-        { "Defaults (Everything Off)", { defaultsPresetJ, { "Developer Tools", "Enhancements", "HUD", "Rando" } } });
+        { "Defaults", { defaultsPresetJ, { "Developer Tools", "Enhancements", "HUD", "Rando" } } });
     presets.insert({ "Curated", { curatedPresetJ, { "Developer Tools", "Enhancements", "HUD" } } });
     presets.insert({ "Voyage 3", { voyage3PresetJ, { "Developer Tools", "Enhancements", "Rando" } } });
 
@@ -756,6 +811,16 @@ static void ApplyPresetCVars(const std::string& path, const nlohmann::json& valu
         CVarSetInteger(path.c_str(), value.get<int>());
     } else if (value.is_number_float()) {
         CVarSetFloat(path.c_str(), value.get<float>());
+    }
+}
+
+// Only fills in options that do not exist yet, so a choice of the player stays
+void PresetManager_RegisterDefaults() {
+    nlohmann::json options = defaultsPresetJ["CVars"].flatten();
+    for (auto& [key, value] : options.items()) {
+        std::string path = key.substr(1);
+        std::replace(path.begin(), path.end(), '/', '.');
+        CVarRegisterInteger(path.c_str(), value.get<int>());
     }
 }
 

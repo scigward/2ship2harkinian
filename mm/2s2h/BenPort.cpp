@@ -641,13 +641,7 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                         BenGui::RegisterPopup("3DS Graphics Error", convertError);
                         convertError.clear();
                     } else if (extractStep == ES_3DS_GRAPHICS) {
-                        // The look of the 3DS game. Each option stays in the menu
-                        for (const char* option :
-                             { "gEnhancements.Mods.AlternateAssets", "gEnhancements.Graphics.3DItemDrops",
-                               "gEnhancements.Graphics.ContactShadows.Enabled",
-                               "gEnhancements.Graphics.DepthOfField.Enabled", "gEnhancements.Graphics.Glow.Enabled" }) {
-                            CVarSetInteger(option, 1);
-                        }
+                        CVarSetInteger("gEnhancements.Mods.AlternateAssets", 1);
                         CVarSave();
                     }
 #endif
@@ -1051,7 +1045,14 @@ extern "C" void InitOTR(int argc, char* argv[]) {
 
     std::shared_ptr<Ship::Config> conf = OTRGlobals::Instance->context->GetConfig();
     conf->RegisterVersionUpdater(std::make_shared<Ben::ConfigVersion1Updater>());
+    bool isFirstStart = conf->GetUInt("ConfigVersion", 0) == 0;
     conf->RunVersionUpdates();
+    PresetManager_RegisterDefaults();
+    if (isFirstStart) {
+        // Not earlier, because the file windows of the ROM questions would open behind it
+        OTRGlobals::Instance->context->GetWindow()->SetFullscreen(true);
+        conf->SetBool("Window.Fullscreen.Enabled", true);
+    }
     Ship::Context::GetRawInstance()->GetConsoleVariables()->Save();
 
     GameInteractor::Instance = new GameInteractor();

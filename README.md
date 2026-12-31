@@ -44,6 +44,8 @@ This fork is only built for Windows. For Linux and macOS, use the original [2 Sh
 
 ### 5. Play!
 
+The options already fit the 3DS graphics, so you don't need to change anything. If you want to, press F1 to open the menu.
+
 Congratulations, you are now sailing with 2 Ship 2 Harkinian! Have fun!
 
 # Configuration

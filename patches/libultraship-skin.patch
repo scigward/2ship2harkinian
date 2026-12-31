@@ -322,6 +322,21 @@ index 6beda75..9760879 100644
  #define gSPSetExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), 0, word)
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
+diff --git a/src/fast/Fast3dWindow.cpp b/src/fast/Fast3dWindow.cpp
+index 2b77a5f..4898930 100644
+--- a/src/fast/Fast3dWindow.cpp
++++ b/src/fast/Fast3dWindow.cpp
+@@ -92,8 +92,8 @@ void Fast3dWindow::Init() {
+         height =
+             Ship::Context::GetRawInstance()->GetConfig()->GetInt("Window.Fullscreen.Height", gameMode ? 800 : 1080);
+     } else {
+-        width = Ship::Context::GetRawInstance()->GetConfig()->GetInt("Window.Width", 640);
+-        height = Ship::Context::GetRawInstance()->GetConfig()->GetInt("Window.Height", 480);
++        width = Ship::Context::GetRawInstance()->GetConfig()->GetInt("Window.Width", 1280);
++        height = Ship::Context::GetRawInstance()->GetConfig()->GetInt("Window.Height", 720);
+     }
+     Ship::Context::GetRawInstance()->GetWindow()->SetFullscreenScancode(
+         Ship::Context::GetRawInstance()->GetConfig()->GetInt("Shortcuts.Fullscreen", Ship::KbScancode::LUS_KB_F11));
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
 index bf29f83..931929c 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
@@ -1521,6 +1536,21 @@ index 0000000..957ea1d
 +
 +} // namespace Fast
 +#endif
+diff --git a/src/fast/backends/gfx_dxgi.cpp b/src/fast/backends/gfx_dxgi.cpp
+index 09c04da..241c769 100644
+--- a/src/fast/backends/gfx_dxgi.cpp
++++ b/src/fast/backends/gfx_dxgi.cpp
+@@ -165,8 +165,8 @@ void GfxWindowBackendDXGI::ToggleBorderlessWindowFullScreen(bool enable, bool ca
+         } else {
+             std::tuple<HMONITOR, RECT, BOOL> Monitor;
+             auto conf = Ship::Context::GetRawInstance()->GetConfig();
+-            current_width = conf->GetInt("Window.Width", 640);
+-            current_height = conf->GetInt("Window.Height", 480);
++            current_width = conf->GetInt("Window.Width", 1280);
++            current_height = conf->GetInt("Window.Height", 720);
+             mPosX = conf->GetInt("Window.PositionX", 100);
+             mPosY = conf->GetInt("Window.PositionY", 100);
+             if (!GetMonitorAtCoords(monitor_list, mPosX, mPosY, current_width, current_height,
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
 index 01883c8..4a235a6 100644
 --- a/src/fast/interpreter.cpp

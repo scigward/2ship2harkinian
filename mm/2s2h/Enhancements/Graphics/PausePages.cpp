@@ -60,10 +60,11 @@ static s32 sFrames;
 static f32 sPanelY;
 
 static void DrawNumber(s32 number, f32 x, f32 y, Color color) {
+    // The border of the last digit lies over the first one, so it goes first
+    Quad(NUMBERS, x + 27, y + 26, 11, 12, number % 10 * 11, 0, 11, 12, color);
     if (number >= 10) {
         Quad(NUMBERS, x + 18, y + 26, 11, 12, number / 10 % 10 * 11, 0, 11, 12, color);
     }
-    Quad(NUMBERS, x + 27, y + 26, 11, 12, number % 10 * 11, 0, 11, 12, color);
 }
 
 // Items and masks
