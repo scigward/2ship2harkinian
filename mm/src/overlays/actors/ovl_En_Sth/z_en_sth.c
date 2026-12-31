@@ -8,6 +8,7 @@
  */
 
 #include "z_en_sth.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
@@ -714,7 +715,10 @@ s32 EnSth_OverrideLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3f* p
 
     if (limbIndex == STH_LIMB_HEAD) {
         rot->x += this->headRot.y;
-        rot->z += this->headRot.x;
+        // The 3DS motion of the man who watches the moon already looks up
+        if (!NativeSkel_IsActive() || (STH_GET_TYPE(&this->actor) != STH_TYPE_MOON_LOOKING)) {
+            rot->z += this->headRot.x;
+        }
 
         // object_sth body has no head by default, forced here from overlay data
         *dList = gEnSthHeadDL;

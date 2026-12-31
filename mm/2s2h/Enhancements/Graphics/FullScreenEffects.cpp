@@ -65,6 +65,10 @@ extern "C" void DepthOfField_Draw(PlayState* play) {
     if (!IsOn("gEnhancements.Graphics.DepthOfField.Enabled") || play->soaringCsOrSoTCsPlaying) {
         return;
     }
+    // a scripted shot can look at a point far in front of its subject
+    if (play->activeCamId != CAM_ID_MAIN) {
+        return;
+    }
     // what the player aims at stays sharp
     switch (GET_ACTIVE_CAM(play)->mode) {
         case CAM_MODE_FIRSTPERSON:

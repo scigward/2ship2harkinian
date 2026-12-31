@@ -179,7 +179,7 @@ def fades(pack, S):
 
 def build(pack, d, r, key, files, log=print):
     obj, name = key.split('/'); objdir = 'objects/%s/' % obj; path = objdir + name
-    S = skel.read_skeleton(pack, path); a = d.archive(r['arch']); c = cmb.load(a[r['model']]); r['bm'].update({int(l): b for l, b in SPEC.get(name, {}).get('bones', {}).items()}); bm, turn = r['bm'], r['turn']
+    S = skel.read_skeleton(pack, path); a = d.archive(r['arch']); c = cmb.load(a[r['model']]); r['bm'].update({int(l): b for l, b in SPEC.get(name, {}).get('bones', {}).items()}); r['bm'] = {l: b for l, b in r['bm'].items() if b >= 0}; bm, turn = r['bm'], r['turn']
     for n in r['clips']:                                         # pairs set by hand
         f = SPEC.get(name, {}).get('clips', {}).get(n.split('/')[-1]); v = r['clips'][n][0]
         if f: r['clips'][n] = [(f, .05, 5, v[3], csab5.load(d.archive(f.split(':')[0])[f.split(':')[1]])[0], 0)]
@@ -187,6 +187,9 @@ def build(pack, d, r, key, files, log=print):
     if SPEC.get(name, {}).get('refit'):                          # the stored turns came from wrong pairs
         from native_turn import turns
         turn = {**turn, **turns(pack, d, S, c, r, [n for n in r['clips'] if accepted(r['clips'][n])])[0]}
+    elif SPEC.get(name, {}).get('bones'):
+        from native_turn import turns
+        new = turns(pack, d, S, c, r, [n for n in r['clips'] if accepted(r['clips'][n])])[0]; turn = {**turn, **{l: new[l] for l in map(int, SPEC[name]['bones']) if l in new}}
     if name in charmod.PREP: c = charmod.PREP[name](c, d, files)[0]
     F = LimbFrame(S, c, bm, turn); model = r['model']
     tint(c, name)
@@ -220,7 +223,7 @@ def build(pack, d, r, key, files, log=print):
     arcs = {r['arch']: a}; good = {n: v for n, v in r['clips'].items() if accepted(v)}
     def clip(q):
         ar, f = q.split(':'); arcs.setdefault(ar, None); arcs[ar] = arcs[ar] or d.archive(ar); return csab5.load(arcs[ar][f])
-    ref = min(good or r['clips'], key=lambda n: r['clips'][n][0][1]); T, R, _ = csab5.locals_(c.bones, clip(r['clips'][ref][0][0]))
+    ref = min(good or r['clips'], key=lambda n: r['clips'][n][0][1]); T, R, Sc = csab5.locals_(c.bones, clip(r['clips'][ref][0][0])); gone = abs(Sc[0]).max(-1) < .05      # parts that the 3DS motions hide
     L = NM.n64_world(S, skel.read_anim(pack, ref)); k = min(len(T), len(L)); root = min(bm)
     shift = r.get('off', np.zeros(3)); shift = shift if np.linalg.norm(shift) > .1 * r['H'] else np.zeros(3)   # the 3DS code puts some bodies elsewhere
     if SPEC.get(name, {}).get('place') == 'mesh':                 # no joint pairs to trust: compare the middle of the drawn bodies
@@ -232,18 +235,21 @@ def build(pack, d, r, key, files, log=print):
     for l in range(nl): head += struct.pack('<2i9f', bm.get(l, -1), parent.get(l, -1), *turn.get(l, np.eye(3)).ravel())
     for l, dl, p in gp: head += struct.pack('<i', l) + pad(dl) + pad(p)
     data = b''; recs = []; info = {}
-    for n in r['clips']:
-        real = n in good; T = None
+    for n, f in SPEC.get(name, {}).get('blend', {}).items():     # "motion@frames": another 3DS motion when the game starts it with this blend
+        good[next((x for x in r['clips'] if x.split('/')[-1] == n.split('@')[0]), '') + '@' + n.split('@')[1]] = [(f, 0, 0)]
+    for n in [*r['clips'], *(x for x in good if '@' in x)]:
+        real = n in good; T = None; size = b''
         if real:
             T, R, Sc = csab5.locals_(c.bones, clip(good[n][0][0]))
             T[:, 0] += shift
-            if not np.allclose(Sc, 1, atol=.02): log('  scaled bones in', good[n][0][0]); real = abs(Sc - 1).max() < .25
-            real = real and abs(T).max() < 32767                 # one princess clip starts too far away to store
+            if not np.allclose(Sc, 1, atol=.02): log('  scaled bones in', good[n][0][0]); size = np.rint(Sc * 4096).astype('<i2').tobytes(); assert abs(Sc).max() < 8
+            real = abs(T).max() < 32767                          # one princess clip starts too far away to store
         if not real:
-            N = NM.n64_world(S, skel.read_anim(pack, n)); T, R = retarget(c, bm, r.get('copyturn', turn), r['spread'], N, rest, r['dls']); T[:, 0, 1] += ground(pack, S, c, N, T, R, body) if name not in FLOAT else 0
+            N = NM.n64_world(S, skel.read_anim(pack, n)); size = np.tile(np.where(gone, 0, 4096)[:, None], (len(N), 1, 3)).astype('<i2').tobytes() if gone.any() else b''; T, R = retarget(c, bm, r.get('copyturn', turn), r['spread'], N, rest, r['dls']); T[:, 0, 1] += ground(pack, S, c, N, T, R, body) if name not in FLOAT else 0
         assert abs(T).max() < 32767, n
-        recs.append((n, len(T), sum(1 << g for g in range(len(gp)) if re.search(during.get(g, ''), n)), len(data))); info[n] = (good[n][0][0] if real else None)
-        data += np.concatenate([np.rint(quat(R) * 32767), np.rint(T)], -1).astype('<i2').tobytes()
+        recs.append((n, len(T), sum(1 << g for g in range(len(gp)) if re.search(during.get(g, ''), n)) | (1 << 31 if size else 0), len(data)))
+        if '@' not in n: info[n] = (good[n][0][0] if real else None)
+        data += np.concatenate([np.rint(quat(R) * 32767), np.rint(T)], -1).astype('<i2').tobytes() + size
     base = 24 + len(head) + 140 * len(recs)
     for n, f, m, o in recs: head += pad('__OTR__' + n) + struct.pack('<3I', f, m, base + o)
     blob = b'SK3D' + struct.pack('<5I', nb, nl, len(gp), len(recs), 0) + head + data
@@ -256,7 +262,8 @@ def read_clip(b, i):
     nb, nl, ng, nc, _ = struct.unpack_from('<5I', b, 4); o = 24 + 4 * nb + 44 * nl + 260 * ng; f, _, at = struct.unpack_from('<3I', b, o + 140 * i + 128)
     v = np.frombuffer(b, '<i2', f * nb * 7, at).reshape(f, nb, 7).astype(float); q = v[..., :4] / np.linalg.norm(v[..., :4], axis=-1, keepdims=True)
     x, y, z, w = np.moveaxis(q, -1, 0); M = np.zeros((f, nb, 4, 4)); M[..., 3, 3] = 1; M[..., :3, 3] = v[..., 4:]
-    M[..., :3, :3] = np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], -1), np.stack([2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], -1),
+    size = np.frombuffer(b, '<i2', f * nb * 3, at + f * nb * 14).reshape(f, nb, 1, 3) / 4096 if _ >> 31 else 1
+    M[..., :3, :3] = size * np.stack([np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], -1), np.stack([2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], -1),
                                np.stack([2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], -1)], -2)
     for j, p in enumerate(struct.unpack_from('<%di' % nb, b, 24)):
         if p >= 0: M[:, j] = M[:, p] @ M[:, j]

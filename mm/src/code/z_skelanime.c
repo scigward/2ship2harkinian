@@ -617,6 +617,7 @@ void SkelAnime_DrawTransformFlexLimbOpa(PlayState* play, s32 limbIndex, void** s
         newDList = NativeSkel_Limb(limbIndex, newDList);
         Matrix_Push();
 
+        NativeSkel_PreTransform(limbIndex);
         transformLimbDraw(play, limbIndex, actor);
         NativeSkel_Transform(limbIndex);
         SkinMtx_Put(limbIndex);
@@ -710,6 +711,7 @@ void SkelAnime_DrawTransformFlexOpa(PlayState* play, void** skeleton, Vec3s* joi
         newDList = NativeSkel_Limb(1, newDList);
         Matrix_Push();
 
+        NativeSkel_PreTransform(1);
         transformLimbDraw(play, 1, actor);
         NativeSkel_Transform(1);
         SkinMtx_Put(1);

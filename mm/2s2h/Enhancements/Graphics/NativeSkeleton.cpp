@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -20,7 +21,7 @@ int ResourceMgr_OTRSigCheck(char* imgData);
 }
 
 // Model file: "SK3D", number of bones, limbs, groups and clips, 0, then s32 parent[bones] and the tables below.
-// Clip data is one Key per bone per frame.
+// Clip data is one Key per bone per frame. With SCALED in its groups, three s16 follow per key: the size, 4096 is 1.
 struct NativeLimb {
     s32 bone, parent;
     f32 turn[3][3]; // from the 3DS bone frame to the N64 limb frame
@@ -34,11 +35,12 @@ struct NativeClip {
     char anim[128];
     u32 frames, groups, data;
 };
+#define SCALED (1u << 31)
 struct NativeKey {
     s16 q[4], t[3];
 };
 struct NativeJoint {
-    f32 q[4], t[3];
+    f32 q[4], t[3], s[3] = { 1.0f, 1.0f, 1.0f };
 };
 
 struct NativeModel {
@@ -59,6 +61,7 @@ struct NativeInstance {
     f32 morphWeight = 0.0f;
     f32 clock = 0.0f; // frame of a clip that keeps its own time
     u32 tick = 0;     // gameplayFrames at the last draw
+    const char* extra[2] = {}; // motions of NativeSkel_SetMotion
     std::vector<NativeJoint> pose, morphFrom;
 };
 
@@ -129,6 +132,7 @@ static void Blend(NativeJoint& a, const NativeJoint& b, f32 weight) {
     }
     for (s32 i = 0; i < 3; i++) {
         a.t[i] = LERPIMP(a.t[i], b.t[i], weight);
+        a.s[i] = LERPIMP(a.s[i], b.s[i], weight);
     }
 }
 
@@ -144,6 +148,9 @@ static MtxF JointMtx(const NativeJoint& joint) {
     m.zx = 2.0f * (x * z - y * w);
     m.zy = 2.0f * (y * z + x * w);
     m.zz = 1.0f - 2.0f * (x * x + y * y);
+    for (s32 i = 0; i < 9; i++) {
+        m.mf[i / 3][i % 3] *= joint.s[i / 3];
+    }
     m.xw = joint.t[0];
     m.yw = joint.t[1];
     m.zw = joint.t[2];
@@ -208,13 +215,19 @@ static void UpdatePose(NativeInstance& inst, const NativeClip* clip, u32 tick) {
     const SkelAnime* anime = inst.anime;
     const u32 bones = inst.model->bones;
     const NativeKey* keys = (const NativeKey*)(inst.model->base + clip->data);
+    const s16* sizes = (clip->groups & SCALED) ? (const s16*)(keys + clip->frames * bones) : nullptr;
 
-    if (anime->morphWeight <= 0.0f) {
+    const bool extra = inst.extra[1] != nullptr;
+    const f32 step = gFramerateDivisorThird * (tick - inst.tick);
+    const f32 morph = !extra                ? anime->morphWeight
+                      : (clip != inst.clip) ? 1.0f
+                                            : inst.morphWeight - step / 4.0f; // the 3DS game blends over four frames
+    if (morph <= 0.0f) {
         inst.morphFrom.clear();
-    } else if (clip != inst.clip || anime->morphWeight > inst.morphWeight) {
+    } else if (clip != inst.clip || morph > inst.morphWeight) {
         inst.morphFrom = inst.pose;
     }
-    inst.morphWeight = anime->morphWeight;
+    inst.morphWeight = MAX(morph, 0.0f);
     if (clip != inst.clip) {
         inst.clock = 0.0f;
         inst.tick = tick;
@@ -232,12 +245,13 @@ static void UpdatePose(NativeInstance& inst, const NativeClip* clip, u32 tick) {
         to = 0;
         weight = anime->curFrame - n64Last;
     }
-    const bool loops = anime->mode < ANIMMODE_ONCE || anime->mode > ANIMMODE_ONCE_INTERP;
+    const bool loops =
+        extra ? inst.extra[0] == nullptr : anime->mode < ANIMMODE_ONCE || anime->mode > ANIMMODE_ONCE_INTERP;
     const f32 ratio = clip->frames / anime->animLength;
-    if ((ratio > 1.0f && anime->animLength <= 3.0f) ||
+    if (extra || (ratio > 1.0f && anime->animLength <= 3.0f) ||
         (loops && clip->frames > 2 && (ratio > 1.7f || ratio < 0.55f))) {
         // an N64 still pose or a loop of another length, the 3DS clip runs at its own pace
-        inst.clock += anime->playSpeed * gFramerateDivisorThird * (tick - inst.tick);
+        inst.clock += extra ? step : anime->playSpeed * gFramerateDivisorThird * (tick - inst.tick);
         inst.clock = loops ? inst.clock - clip->frames * floorf(inst.clock / clip->frames) : CLAMP(inst.clock, 0.0f, last);
         from = MIN((u32)inst.clock, clip->frames - 1);
         to = from + 1 < clip->frames ? from + 1 : loops ? 0 : from;
@@ -254,6 +268,7 @@ static void UpdatePose(NativeInstance& inst, const NativeClip* clip, u32 tick) {
         }
         for (s32 i = 0; i < 3; i++) {
             out.t[i] = key.t[i];
+            out.s[i] = sizes ? sizes[(f * bones + bone) * 3 + i] / 4096.0f : 1.0f;
         }
         return out;
     };
@@ -274,6 +289,26 @@ static MtxF& BoneWorld(NativeDraw& draw, s32 bone) {
         draw.done[bone] = true;
     }
     return draw.world[bone];
+}
+
+// Gives a bone a new matrix. The bones below it that already have one follow.
+static void TurnBone(NativeDraw& draw, s32 bone, const MtxF& world) {
+    MtxF undo;
+    if (Invert(BoneWorld(draw, bone), undo)) {
+        const MtxF step = Mult(world, undo);
+        std::vector<bool> follows(draw.model->bones);
+        follows[bone] = true;
+        for (u32 b = bone + 1; b < draw.model->bones; b++) {
+            follows[b] = draw.model->parent[b] >= 0 && follows[draw.model->parent[b]];
+            if (follows[b] && draw.done[b]) {
+                draw.world[b] = Mult(step, draw.world[b]);
+            }
+            if (follows[b] && draw.turned[b]) {
+                draw.drawn[b] = Mult(step, draw.drawn[b]);
+            }
+        }
+    }
+    draw.world[bone] = world;
 }
 
 // The matrix the N64 limb would have if it followed its 3DS bone, or that bone as drawn
@@ -311,6 +346,20 @@ void NativeSkel_RegisterFairy(SkelAnime* skelAnime, s32 kind) {
     NativeSkel_Register(skelAnime, skeletons[kind]);
 }
 
+s32 NativeSkel_SetMotion(SkelAnime* skelAnime, const char* start, const char* loop) {
+    auto it = sInstances.find(skelAnime->jointTable);
+    if (it == sInstances.end() || !ResourceMgr_IsAltAssetsEnabled()) {
+        return false;
+    }
+    NativeInstance& inst = it->second;
+    if (inst.extra[1] != loop) {
+        inst.extra[0] = start;
+        inst.extra[1] = loop;
+        inst.animation = nullptr;
+    }
+    return true;
+}
+
 static std::unique_ptr<NativeDraw> StartDraw(NativeInstance& inst) {
     const NativeModel& model = *inst.model;
     auto draw = std::make_unique<NativeDraw>();
@@ -340,10 +389,27 @@ void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable) {
     }
 
     const NativeModel& model = *inst.model;
+    if (inst.extra[0] != nullptr && inst.clip != nullptr && inst.clock >= inst.clip->frames - 1 &&
+        strcmp(inst.clip->anim, inst.extra[0]) == 0) {
+        inst.extra[0] = nullptr;
+        inst.animation = nullptr;
+    }
     const NativeClip* clip = inst.animation == anime->animation ? inst.clip : nullptr;
+    if (clip == nullptr && inst.extra[1] != nullptr) {
+        const char* name = inst.extra[0] != nullptr ? inst.extra[0] : inst.extra[1];
+        clip = std::find_if(model.clip, model.clip + model.clips,
+                            [&](const NativeClip& c) { return strcmp(c.anim, name) == 0; });
+        clip = clip == model.clip + model.clips ? nullptr : clip; // an older mod file
+    }
     if (clip == nullptr && ResourceMgr_OTRSigCheck((char*)anime->animation)) {
-        for (u32 i = 0; i < model.clips && clip == nullptr; i++) {
-            if (strcmp(model.clip[i].anim, (const char*)anime->animation) == 0) {
+        // the 3DS game has two motions for some N64 ones, the frames of the blend tell them apart
+        const std::string name = (const char*)anime->animation;
+        const std::string blend = name + "@" + std::to_string((s32)roundf(1.0f / MAX(anime->morphRate, 0.001f)));
+        for (u32 i = 0; i < model.clips; i++) {
+            if (blend == model.clip[i].anim) {
+                clip = &model.clip[i];
+                break;
+            } else if (name == model.clip[i].anim) {
                 clip = &model.clip[i];
             }
         }
@@ -368,22 +434,26 @@ void NativeSkel_PreLimb(s32 limbIndex, Gfx* dList, Vec3f* pos, Vec3s* rot) {
     }
 }
 
-// The bone's matrix with the change from the limb matrix `plain` to `current`, or false if there is none
-static bool Carry(NativeDraw& draw, s32 limb, MtxF plain, MtxF current, MtxF& out) {
-    const s32 bone = draw.model->limb[limb].bone;
-    const s32 parent = draw.model->limb[limb].parent;
-    MtxF inverse;
+static bool Differs(const MtxF& plain, const MtxF& current) {
     f32 change = 0.0f, size = 0.0f;
-    if (bone < 0 || (parent >= 0 && draw.model->limb[parent].bone < 0)) {
-        return false;
-    }
     for (s32 i = 0; i < 4; i++) {
         for (s32 j = 0; j < 3; j++) {
             change = MAX(change, fabsf(current.mf[i][j] - plain.mf[i][j]));
             size = MAX(size, i < 3 ? fabsf(plain.mf[i][j]) : 0.0f);
         }
     }
-    if (change <= size * 1e-4f || !Invert(draw.parent, inverse)) {
+    return change > size * 1e-4f;
+}
+
+// The bone's matrix with the change from the limb matrix `plain` to `current`, or false if there is none
+static bool Carry(NativeDraw& draw, s32 limb, MtxF plain, MtxF current, MtxF& out) {
+    const s32 bone = draw.model->limb[limb].bone;
+    const s32 parent = draw.model->limb[limb].parent;
+    MtxF inverse;
+    if (bone < 0 || (parent >= 0 && draw.model->limb[parent].bone < 0)) {
+        return false;
+    }
+    if (!Differs(plain, current) || !Invert(draw.parent, inverse)) {
         return false;
     }
 
@@ -432,30 +502,48 @@ Gfx* NativeSkel_Limb(s32 limbIndex, Gfx* dList) {
     Matrix_Get(&plain);
     Matrix_Pop();
     if (Carry(*draw, limb, plain, draw->limb, world)) {
-        BoneWorld(*draw, draw->model->limb[limb].bone) = world;
+        TurnBone(*draw, draw->model->limb[limb].bone, world);
     }
     return NULL;
 }
 
-// The same for a turn of this limb alone. Some actors also change the matrix below, which the child limbs follow.
-void NativeSkel_Transform(s32 limbIndex) {
-    if (NativeDraw* draw = CurrentDraw()) {
-        MtxF current, below, world, followed;
-        Matrix_Get(&current);
+// Some transform callbacks read the limb matrix or replace all of it, so they get the matrix of the 3DS limb
+void NativeSkel_PreTransform(s32 limbIndex) {
+    NativeDraw* draw = CurrentDraw();
+    if (draw != nullptr && draw->model->limb[limbIndex - 1].bone >= 0) {
+        MtxF limb = LimbWorld(*draw, limbIndex - 1);
         Matrix_Pop();
-        Matrix_Get(&below);
+        Matrix_Put(&limb);
         Matrix_Push();
-        Matrix_Put(&current);
-        const s32 bone = draw->model->limb[limbIndex - 1].bone;
-        const bool turns = Carry(*draw, limbIndex - 1, draw->limb, current, world);
-        if (Carry(*draw, limbIndex - 1, draw->limb, below, followed)) {
-            BoneWorld(*draw, bone) = followed;
+    }
+}
+
+// Carries a turn of this limb alone over. Some actors also change the matrix below, which the child limbs follow.
+void NativeSkel_Transform(s32 limbIndex) {
+    NativeDraw* draw = CurrentDraw();
+    const s32 bone = draw != nullptr ? draw->model->limb[limbIndex - 1].bone : -1;
+    if (bone < 0) {
+        return;
+    }
+    MtxF plain = LimbWorld(*draw, limbIndex - 1), current, below, undo;
+    Matrix_Get(&current);
+    Matrix_Pop();
+    Matrix_Get(&below);
+    if (!Differs(plain, below)) {
+        Matrix_Put(&draw->limb);
+    }
+    if (Invert(plain, undo)) {
+        const MtxF rest = Mult(undo, BoneWorld(*draw, bone));
+        if (Differs(plain, below)) {
+            TurnBone(*draw, bone, Mult(below, rest));
         }
-        if (turns) {
-            draw->drawn[bone] = world;
+        if (Differs(plain, current)) {
+            draw->drawn[bone] = Mult(current, rest);
             draw->turned[bone] = true;
         }
     }
+    Matrix_Push();
+    Matrix_Put(&current);
 }
 
 // Held items and the look-at point of the actor's post callback follow the 3DS bone
@@ -503,7 +591,7 @@ s32 NativeSkel_DrawPart(s32 limbIndex, Gfx* dList, s32 withChildren) {
     if (bone >= 0 && Invert(LimbWorld(*draw, limb), undo)) {
         MtxF world = Mult(Mult(current, undo), BoneWorld(*draw, bone));
         if (withChildren) {
-            BoneWorld(*draw, bone) = world;
+            TurnBone(*draw, bone, world);
         } else {
             draw->drawn[bone] = world;
             draw->turned[bone] = true;

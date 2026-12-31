@@ -76,6 +76,7 @@ Gfx* SubS_DrawTransformFlexLimb(PlayState* play, s32 limbIndex, void** skeleton,
         newDList = NativeSkel_Limb(limbIndex, newDList);
         Matrix_Push();
 
+        NativeSkel_PreTransform(limbIndex);
         transformLimbDraw(play, limbIndex, actor, &gfx);
         NativeSkel_Transform(limbIndex);
         SkinMtx_Put(limbIndex);
@@ -152,6 +153,7 @@ Gfx* SubS_DrawTransformFlex(PlayState* play, void** skeleton, Vec3s* jointTable,
         newDlist = NativeSkel_Limb(1, newDlist);
         Matrix_Push();
 
+        NativeSkel_PreTransform(1);
         transformLimbDraw(play, 1, actor, &gfx);
         NativeSkel_Transform(1);
         SkinMtx_Put(1);

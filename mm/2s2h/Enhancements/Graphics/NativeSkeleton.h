@@ -10,9 +10,12 @@ extern "C" {
 // mm3d: characters drawn on their own 3DS skeleton and clips. The N64 limbs are still walked for the actor's callbacks.
 void NativeSkel_Register(SkelAnime* skelAnime, const char* skeletonPath);
 void NativeSkel_RegisterFairy(SkelAnime* skelAnime, s32 kind); // 0 Tatl, 1 Tael, 2 any other fairy
+// Plays a 3DS motion that the N64 game does not have: start once, then loop. NULL goes back to the actor's own one
+s32 NativeSkel_SetMotion(SkelAnime* skelAnime, const char* start, const char* loop);
 void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable);
 void NativeSkel_PreLimb(s32 limbIndex, Gfx* dList, Vec3f* pos, Vec3s* rot);
 Gfx* NativeSkel_Limb(s32 limbIndex, Gfx* dList);
+void NativeSkel_PreTransform(s32 limbIndex);
 void NativeSkel_Transform(s32 limbIndex);
 void NativeSkel_PushLimb(PlayState* play, s32 limbIndex, Gfx** dList, Gfx** gfx);
 void NativeSkel_PopLimb(void);

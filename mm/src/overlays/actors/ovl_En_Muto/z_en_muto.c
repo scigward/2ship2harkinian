@@ -5,6 +5,7 @@
  */
 
 #include "z_en_muto.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #define FLAGS (ACTOR_FLAG_ATTENTION_ENABLED | ACTOR_FLAG_FRIENDLY)
 
@@ -135,6 +136,7 @@ void EnMuto_SetHeadRotation(EnMuto* this) {
 
 void EnMuto_SetupIdle(EnMuto* this) {
     EnMuto_ChangeAnim(this, ENMUTO_ANIM_0);
+    NativeSkel_SetMotion(&this->skelAnime, NULL, NULL);
     this->isInDialogue = false;
     this->actionFunc = EnMuto_Idle;
 }
@@ -245,6 +247,18 @@ void EnMuto_InDialogue(EnMuto* this, PlayState* play) {
     }
     if (play->msgCtx.currentTextId == 0x2ACF) {
         this->skelAnime.playSpeed = 0.0f;
+    }
+
+    // The 3DS game has motions for these: he turns to the speaker, and four of his lines startle him
+    if ((play->msgCtx.currentTextId >= 0x2AC6) && (play->msgCtx.currentTextId <= 0x2AC9)) {
+        if (NativeSkel_SetMotion(&this->skelAnime, "__OTR__@dk1_odoroku", "__OTR__@dk1_odoroku_wait")) {
+            this->yawTowardsTarget = this->actor.world.rot.y;
+            this->headRot.y = this->headRotTarget.y = 0;
+        }
+    } else if ((play->msgCtx.currentTextId == 0x2ACF) || (this->targetActor != &this->actor)) {
+        NativeSkel_SetMotion(&this->skelAnime, NULL, "__OTR__@dk1_furimuki");
+    } else {
+        NativeSkel_SetMotion(&this->skelAnime, NULL, NULL);
     }
 
     if (this->cutsceneState == 2) {
