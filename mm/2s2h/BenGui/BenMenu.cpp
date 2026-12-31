@@ -402,10 +402,10 @@ void BenMenu::AddSettings() {
         .CVar("gSettings.Menu.SearchAutofocus")
         .Options(CheckboxOptions().Tooltip(
             "Search input box gets autofocus when visible. Does not affect using other widgets."));
-    AddWidget(path, "Alt Assets Tab hotkey", WIDGET_CVAR_CHECKBOX)
+    AddWidget(path, "3DS Graphics Tab hotkey", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Mods.AlternateAssetsHotkey")
         .Options(
-            CheckboxOptions().Tooltip("Allows pressing the Tab key to toggle alternate assets.").DefaultValue(true));
+            CheckboxOptions().Tooltip("Allows pressing the Tab key to toggle the 3DS graphics.").DefaultValue(true));
     AddWidget(path, "Reset Button Combination:", WIDGET_CVAR_BTN_SELECTOR)
         .CVar("gSettings.ResetBtn")
         .Options(BtnSelectorOptions().DefaultValue(BTN_CUSTOM_MODIFIER2));
@@ -1331,8 +1331,8 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Use Alternate Assets", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Mods.AlternateAssets")
         .Options(CheckboxOptions().Tooltip(
-            "Toggle between standard assets and alternate assets. Usually mods will indicate if "
-            "this setting has to be used or not."));
+            "Toggle between standard assets and alternate assets, for example the pictures of a texture pack. "
+            "The 3DS graphics have their own option."));
     AddWidget(path, "Disable Bomb Billboarding", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Mods.DisableBombBillboarding")
         .Options(CheckboxOptions().Tooltip(
@@ -1434,6 +1434,12 @@ void BenMenu::AddEnhancements() {
         .CVar("gEnhancements.Graphics.3DSTextBox")
         .Options(CheckboxOptions()
                      .Tooltip("Shows messages in the text box of the 3DS game. This needs the 3DS mod file.")
+                     .DefaultValue(true));
+    AddWidget(path, "3DS Graphics", WIDGET_CVAR_CHECKBOX)
+        .CVar("gEnhancements.Graphics.3DSGraphics")
+        .Options(CheckboxOptions()
+                     .Tooltip("Uses the look of the 3DS game. Without it, the game looks like the original 2 Ship 2 "
+                              "Harkinian. The Tab key does the same.")
                      .DefaultValue(true));
     AddWidget(path, "3DS HUD", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.3DSHud")

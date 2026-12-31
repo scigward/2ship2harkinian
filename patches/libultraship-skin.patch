@@ -1,5 +1,5 @@
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
-index d5215c2..4cec7c1 100644
+index d5215c2..d2cd34c 100644
 --- a/include/fast/backends/gfx_direct3d_common.h
 +++ b/include/fast/backends/gfx_direct3d_common.h
 @@ -5,6 +5,7 @@
@@ -18,18 +18,19 @@ index d5215c2..4cec7c1 100644
  };
  
  struct FramebufferDX11 {
-@@ -107,6 +109,10 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -107,6 +109,11 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      void CopyFramebuffer(int fbDstId, int fbSrcId, int srcX0, int srcY0, int srcX1, int srcY1, int dstX0, int dstY0,
                           int dstX1, int dstY1) override;
      void ClearFramebuffer(bool color, bool depth) override;
 +    void SetSmoothUploads(bool smooth) override;
 +    bool DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose, bool solid,
 +                   bool blended) override;
++    void ClearModels() override;
 +    void DrawEffect(int effect, const float params[12]) override;
      void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) override;
      void ResolveMSAAColorBuffer(int fbIdTarger, int fbIdSrc) override;
      std::unordered_map<std::pair<float, float>, uint16_t, hash_pair_ff>
-@@ -152,6 +158,47 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
+@@ -152,6 +159,47 @@ class GfxRenderingAPIDX11 final : public GfxRenderingAPI {
      Microsoft::WRL::ComPtr<ID3DBlob> mComputeShaderMsaaBlob;
      size_t mCoordBufferSize;
  
@@ -78,7 +79,7 @@ index d5215c2..4cec7c1 100644
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..c079b02 100644
+index 3eb0996..f7480f5 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
 @@ -2,8 +2,10 @@
@@ -131,7 +132,7 @@ index 3eb0996..c079b02 100644
  class GfxRenderingAPI {
    public:
      virtual ~GfxRenderingAPI() = default;
-@@ -67,6 +101,18 @@ class GfxRenderingAPI {
+@@ -67,6 +101,21 @@ class GfxRenderingAPI {
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
@@ -143,6 +144,9 @@ index 3eb0996..c079b02 100644
 +    virtual bool DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose, bool solid,
 +                           bool blended) {
 +        return false;
++    }
++    // Loads the models and their textures again at the next draw
++    virtual void ClearModels() {
 +    }
 +    // Draws an effect on the current framebuffer. Only D3D11 has them.
 +    virtual void DrawEffect(int effect, const float params[12]) {
@@ -322,6 +326,31 @@ index 6beda75..9760879 100644
  #define gSPSetExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), 0, word)
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
+diff --git a/include/ship/resource/ResourceManager.h b/include/ship/resource/ResourceManager.h
+index de921d6..512a611 100644
+--- a/include/ship/resource/ResourceManager.h
++++ b/include/ship/resource/ResourceManager.h
+@@ -330,8 +330,9 @@ class ResourceManager {
+     /**
+      * @brief Enables or disables alt-asset (mod) loading.
+      * @param isEnabled true to enable, false to disable.
++     * @param archive The only archive that supplies alternate assets, or nullptr for all archives.
+      */
+-    void SetAltAssetsEnabled(bool isEnabled);
++    void SetAltAssetsEnabled(bool isEnabled, std::shared_ptr<Archive> archive = nullptr);
+ 
+     /**
+      * @brief Loads raw file bytes from the archive, bypassing resource deserialization.
+@@ -426,6 +427,9 @@ class ResourceManager {
+     std::shared_ptr<BS::thread_pool> mThreadPool;
+     std::mutex mMutex;
+     bool mAltAssetsEnabled = false;
++    // The pointer stays when the limit ends, because other threads can still read it
++    bool mHasAltAssetsArchive = false;
++    std::shared_ptr<Archive> mAltAssetsArchive = nullptr;
+     // Private information for which owner and archive are default.
+     uintptr_t mDefaultCacheOwner = 0;
+     std::shared_ptr<Archive> mDefaultCacheArchive = nullptr;
 diff --git a/src/fast/Fast3dWindow.cpp b/src/fast/Fast3dWindow.cpp
 index 2b77a5f..4898930 100644
 --- a/src/fast/Fast3dWindow.cpp
@@ -854,10 +883,10 @@ index bf29f83..931929c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..957ea1d
+index 0000000..6eae466
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,678 @@
+@@ -0,0 +1,682 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -1325,6 +1354,10 @@ index 0000000..957ea1d
 +    }
 +}
 +
++void GfxRenderingAPIDX11::ClearModels() {
++    mModels.clear();
++}
++
 +bool GfxRenderingAPIDX11::DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose,
 +                                    bool solid, bool blended) {
 +    bool isLeft = false;
@@ -1552,7 +1585,7 @@ index 09c04da..241c769 100644
              mPosY = conf->GetInt("Window.PositionY", 100);
              if (!GetMonitorAtCoords(monitor_list, mPosX, mPosY, current_width, current_height,
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..e450b9d 100644
+index 01883c8..c795406 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -2265,6 +2298,14 @@ index 01883c8..e450b9d 100644
  
      cc_features->clamp[0][0] = shader_id1 & SHADER_OPT(TEXEL0_CLAMP_S);
      cc_features->clamp[0][1] = shader_id1 & SHADER_OPT(TEXEL0_CLAMP_T);
+@@ -5493,6 +5937,7 @@ extern "C" int gfx_create_framebuffer(uint32_t width, uint32_t height, uint32_t
+ 
+ extern "C" void gfx_texture_cache_clear() {
+     Fast::mInstance.lock().get()->TextureCacheClear();
++    Fast::mInstance.lock().get()->mRapi->ClearModels();
+ }
+ 
+ extern "C" void gfx_shader_cache_clear() {
 diff --git a/src/fast/resource/factory/DisplayListFactory.cpp b/src/fast/resource/factory/DisplayListFactory.cpp
 index 4dc7da6..a2cf5e0 100644
 --- a/src/fast/resource/factory/DisplayListFactory.cpp
@@ -2310,10 +2351,52 @@ index 4dc7da6..a2cf5e0 100644
              std::string fName = child->Attribute("Path");
              // fName = ">" + fName;
 diff --git a/src/ship/resource/ResourceManager.cpp b/src/ship/resource/ResourceManager.cpp
-index c62ee72..6e04510 100644
+index c62ee72..52cc475 100644
 --- a/src/ship/resource/ResourceManager.cpp
 +++ b/src/ship/resource/ResourceManager.cpp
-@@ -263,6 +263,10 @@ ResourceManager::CheckCache(const ResourceIdentifier& identifier, bool loadExact
+@@ -75,6 +75,9 @@ bool ResourceManager::IsLoaded() {
+ }
+ 
+ std::shared_ptr<File> ResourceManager::LoadFileProcess(const std::string& filePath) {
++    if (mHasAltAssetsArchive && filePath.starts_with(IResource::gAltAssetPrefix)) {
++        return mAltAssetsArchive->HasFile(filePath) ? mAltAssetsArchive->LoadFile(filePath) : nullptr;
++    }
+     auto file = mArchiveManager->LoadFile(filePath);
+     if (file != nullptr) {
+         SPDLOG_TRACE("Loaded File {} on ResourceManager", filePath);
+@@ -108,6 +111,9 @@ std::shared_ptr<IResource> ResourceManager::LoadResourceProcess(const ResourceId
+ 
+     // Cache the starts_with check to avoid repeated string comparisons
+     const bool isAltPath = identifier.Path.starts_with(IResource::gAltAssetPrefix);
++    if (isAltPath && mHasAltAssetsArchive && identifier.Parent != mAltAssetsArchive) {
++        return LoadResourceProcess({ identifier.Path, identifier.Owner, mAltAssetsArchive }, loadExact, initData);
++    }
+     const bool shouldCheckAlt = !loadExact && mAltAssetsEnabled && !isAltPath;
+ 
+     // Attempt to load the alternate version of the asset, if we fail then we continue trying to load the standard
+@@ -153,7 +159,8 @@ std::shared_ptr<IResource> ResourceManager::LoadResourceProcess(const ResourceId
+     // alias (no real file at this path); fall through so the loader can resolve the alias,
+     // but only when a `.meta` for this path actually exists.
+     auto file = LoadFileProcess(identifier.Path);
+-    if (file == nullptr && !mArchiveManager->HasFile(identifier.Path + ".meta")) {
++    if (file == nullptr &&
++        ((isAltPath && mHasAltAssetsArchive) || !mArchiveManager->HasFile(identifier.Path + ".meta"))) {
+         SPDLOG_TRACE("Failed to load resource file at path {}", identifier.Path);
+         mResourceCache[identifier] = ResourceLoadError::NotFound;
+         return nullptr;
+@@ -254,6 +261,11 @@ std::shared_ptr<IResource> ResourceManager::LoadResource(uint64_t crc, bool load
+ 
+ std::variant<ResourceManager::ResourceLoadError, std::shared_ptr<IResource>>
+ ResourceManager::CheckCache(const ResourceIdentifier& identifier, bool loadExact) {
++    if (mHasAltAssetsArchive && identifier.Parent != mAltAssetsArchive &&
++        identifier.Path.starts_with(IResource::gAltAssetPrefix)) {
++        return CheckCache({ identifier.Path, identifier.Owner, mAltAssetsArchive }, loadExact);
++    }
++
+     if (!loadExact && mAltAssetsEnabled && !identifier.Path.starts_with(IResource::gAltAssetPrefix)) {
+         const auto altPath = IResource::gAltAssetPrefix + identifier.Path;
+         auto altCacheResult = CheckCache({ altPath, identifier.Owner, identifier.Parent }, loadExact);
+@@ -263,6 +275,10 @@ ResourceManager::CheckCache(const ResourceIdentifier& identifier, bool loadExact
          if (std::holds_alternative<std::shared_ptr<IResource>>(altCacheResult)) {
              return altCacheResult;
          }
@@ -2324,3 +2407,17 @@ index c62ee72..6e04510 100644
      }
  
      const std::lock_guard<std::mutex> lock(mMutex);
+@@ -466,8 +482,12 @@ bool ResourceManager::IsAltAssetsEnabled() {
+     return mAltAssetsEnabled;
+ }
+ 
+-void ResourceManager::SetAltAssetsEnabled(bool isEnabled) {
++void ResourceManager::SetAltAssetsEnabled(bool isEnabled, std::shared_ptr<Archive> archive) {
+     mAltAssetsEnabled = isEnabled;
++    if (archive != nullptr && archive != mAltAssetsArchive) {
++        mAltAssetsArchive = archive;
++    }
++    mHasAltAssetsArchive = archive != nullptr;
+ }
+ 
+ size_t ResourceManager::GetResourceSize(std::shared_ptr<IResource> resource) {

@@ -5,7 +5,7 @@
 
 This is a fork of [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian) for players who want to experience the original N64 game with the graphics of Majora's Mask 3D. The gameplay is still the N64 one. The models, textures, animations, places, lighting, menus and text come from the 3DS version.
 
-Press Tab to go back to the look of the original 2 Ship 2 Harkinian, and press it again to return. The place around Link reloads for this, so during cutscenes, boss fights and minigames it changes afterwards.
+Press Tab to go back to the look of the original 2 Ship 2 Harkinian, and press it again to return. The place around Link reloads for this, so during cutscenes, boss fights and minigames it changes afterwards. The option "Use Alternate Assets" switches only a texture pack and other custom textures.
 
 ## Screenshots
 
@@ -60,7 +60,7 @@ Congratulations, you are now sailing with 2 Ship 2 Harkinian! Have fun!
 | - | - |
 | F1 | Toggle menubar |
 | F11 | Fullscreen |
-| Tab | Toggle the 3DS graphics and other alternate assets |
+| Tab | Toggle the 3DS graphics |
 | Ctrl+R | Reset |
 
 ### Graphics Backends

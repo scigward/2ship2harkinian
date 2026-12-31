@@ -122,7 +122,29 @@ GameInteractor* GameInteractor::Instance;
 AudioCollection* AudioCollection::Instance;
 
 extern "C" char** cameraStrings;
-bool prevAltAssets = false;
+int prevAltAssets = -1;
+
+// The archive of the 3DS mod, or nullptr without it
+static std::shared_ptr<Ship::Archive> Get3DSGraphics() {
+    auto archives = Ship::Context::GetRawInstance()->GetResourceManager()->GetArchiveManager();
+    const char* file = "mm3d/ui/notebook";
+    return archives->HasFile(file) ? archives->GetArchiveFromFile(file) : nullptr;
+}
+
+// The Tab key switches the 3DS graphics, the alternate assets option only what other mods and texture packs replace
+static bool ApplyAltAssets() {
+    auto resourceManager = Ship::Context::GetRawInstance()->GetResourceManager();
+    auto graphics = Get3DSGraphics();
+    bool custom = CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0);
+    bool enabled = graphics != nullptr ? CVarGetInteger("gEnhancements.Graphics.3DSGraphics", 1) : custom;
+    int altAssets = enabled ? 1 + custom : 0;
+    if (altAssets == prevAltAssets) {
+        return false;
+    }
+    prevAltAssets = altAssets;
+    resourceManager->SetAltAssetsEnabled(enabled, custom ? nullptr : graphics);
+    return true;
+}
 std::vector<std::shared_ptr<std::string>> cameraStdStrings;
 
 Color_RGB8 kokiriColor = { 0x1E, 0x69, 0x1B };
@@ -710,8 +732,7 @@ void OTRGlobals::Initialize() {
     context->InitFileDropMgr();
 
     // tell LUS to reserve 3 2S2H specific threads (Game, Audio, Save)
-    prevAltAssets = CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0);
-    context->GetResourceManager()->SetAltAssetsEnabled(prevAltAssets);
+    ApplyAltAssets();
 
     context->InitCrashHandler();
 
@@ -1243,10 +1264,11 @@ extern "C" void Graph_StartFrame() {
         }
 #endif
         case KbScancode::LUS_KB_TAB: {
-            // Toggle HD Assets
+            // Toggle the 3DS graphics, or HD Assets without the 3DS mod file
             if (CVarGetInteger("gEnhancements.Mods.AlternateAssetsHotkey", 1)) {
-                CVarSetInteger("gEnhancements.Mods.AlternateAssets",
-                               !CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0));
+                bool has3DS = Get3DSGraphics() != nullptr;
+                const char* cvar = has3DS ? "gEnhancements.Graphics.3DSGraphics" : "gEnhancements.Mods.AlternateAssets";
+                CVarSetInteger(cvar, !CVarGetInteger(cvar, has3DS));
             }
             break;
         }
@@ -1342,10 +1364,7 @@ extern "C" void Graph_ProcessGfxCommands(Gfx* commands) {
         }
     }
 
-    bool curAltAssets = CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0);
-    if (prevAltAssets != curAltAssets) {
-        prevAltAssets = curAltAssets;
-        Ship::Context::GetRawInstance()->GetResourceManager()->SetAltAssetsEnabled(curAltAssets);
+    if (ApplyAltAssets()) {
         gfx_texture_cache_clear();
         PlayerCustomFlipbooks_Patch();
         SOH::SkeletonPatcher::UpdateSkeletons();

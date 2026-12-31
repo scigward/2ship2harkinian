@@ -387,7 +387,8 @@ void RegisterModMenuWidgets() {
     enableModsWidget.CVar("gEnhancements.Mods.AlternateAssets")
         .Options(UIWidgets::CheckboxOptions({ { .disabledTooltip = "Temporarily disabled while editing mods list." } })
                      .Color(THEME_COLOR)
-                     .Tooltip("Toggle mods. For graphics mods, this means toggling between default and mod graphics.")
+                     .Tooltip("Toggle mods. For graphics mods, this means toggling between default and mod graphics. "
+                              "The 3DS graphics have their own option.")
                      .DefaultValue(false))
         .PreFunc([](WidgetInfo& info) {
             auto options = std::static_pointer_cast<UIWidgets::CheckboxOptions>(info.options);
@@ -395,11 +396,11 @@ void RegisterModMenuWidgets() {
         });
     BenGui::mBenMenu->AddSearchWidget({ enableModsWidget, "Settings", "Mod Menu", "Top", "alternate assets" });
 
-    tabHotkeyWidget = { .name = "Mods Tab Hotkey", .type = WidgetType::WIDGET_CVAR_CHECKBOX };
+    tabHotkeyWidget = { .name = "3DS Graphics Tab Hotkey", .type = WidgetType::WIDGET_CVAR_CHECKBOX };
     tabHotkeyWidget.CVar("gEnhancements.Mods.AlternateAssetsHotkey")
         .Options(UIWidgets::CheckboxOptions()
                      .Color(THEME_COLOR)
-                     .Tooltip("Allows pressing the Tab key to toggle mods")
+                     .Tooltip("Allows pressing the Tab key to toggle the 3DS graphics")
                      .DefaultValue(true));
     BenGui::mBenMenu->AddSearchWidget(
         { tabHotkeyWidget, "Settings", "Mod Menu", "Top", "alternate assets tab hotkey" });

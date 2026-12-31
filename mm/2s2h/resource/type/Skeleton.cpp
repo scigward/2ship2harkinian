@@ -70,11 +70,10 @@ void SkeletonPatcher::ClearSkeletons() {
 
 void SkeletonPatcher::UpdateSkeletons() {
     auto resourceMgr = Ship::Context::GetRawInstance()->GetResourceManager();
-    bool isAlt = resourceMgr->IsAltAssetsEnabled();
 
     for (const auto& skel : skeletons) {
-        auto newSkel = std::static_pointer_cast<Skeleton>(resourceMgr->LoadResource(
-            (isAlt ? Ship::IResource::gAltAssetPrefix : "") + skel.vanillaSkeletonPath, true));
+        // Takes the alternate skeleton if one is there and enabled
+        auto newSkel = std::static_pointer_cast<Skeleton>(resourceMgr->LoadResource(skel.vanillaSkeletonPath));
 
         if (newSkel == nullptr || skel.skelAnime == nullptr) {
             continue;
