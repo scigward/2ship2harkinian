@@ -437,13 +437,21 @@ Gfx* NativeSkel_Limb(s32 limbIndex, Gfx* dList) {
     return NULL;
 }
 
-// The same for a turn of this limb alone
+// The same for a turn of this limb alone. Some actors also change the matrix below, which the child limbs follow.
 void NativeSkel_Transform(s32 limbIndex) {
     if (NativeDraw* draw = CurrentDraw()) {
-        MtxF current, world;
+        MtxF current, below, world, followed;
         Matrix_Get(&current);
-        if (Carry(*draw, limbIndex - 1, draw->limb, current, world)) {
-            const s32 bone = draw->model->limb[limbIndex - 1].bone;
+        Matrix_Pop();
+        Matrix_Get(&below);
+        Matrix_Push();
+        Matrix_Put(&current);
+        const s32 bone = draw->model->limb[limbIndex - 1].bone;
+        const bool turns = Carry(*draw, limbIndex - 1, draw->limb, current, world);
+        if (Carry(*draw, limbIndex - 1, draw->limb, below, followed)) {
+            BoneWorld(*draw, bone) = followed;
+        }
+        if (turns) {
             draw->drawn[bone] = world;
             draw->turned[bone] = true;
         }
