@@ -30,6 +30,7 @@ bool Title3DS_IsOn();
 
 // Label and value of each row
 std::vector<std::pair<std::string, std::string>> NewFileSetup_GetRows(s32* selected);
+extern bool gIsTitleWanted;
 
 enum Page { LIST, FILE_PAGE, COPY, OPTION_PAGE };
 enum FileButton { START, COPY_BUTTON, ERASE_BUTTON, OPTION_BUTTON };
@@ -245,6 +246,7 @@ static void UpdateMenu(FileSelectState* menu) {
                 sButton = START;
                 OpenPage(FILE_PAGE);
             } else if (isB) {
+                gIsTitleWanted = true;
                 gSaveContext.gameMode = GAMEMODE_TITLE_SCREEN;
                 STOP_GAMESTATE(&menu->state);
                 SET_NEXT_GAMESTATE(&menu->state, TitleSetup_Init, sizeof(TitleSetupState));
@@ -767,6 +769,9 @@ static void DrawMenu(FileSelectState* menu) {
 
 // Returns false when the N64 menu must run
 extern "C" bool FileMenu3DS_Run(FileSelectState* menu) {
+    if (menu->menuMode == FS_MENU_MODE_INIT) {
+        gIsTitleWanted = false;
+    }
     s32 mode = menu->configMode;
     bool isInN64Page = (menu->menuMode == FS_MENU_MODE_CONFIG &&
                         ((mode > CM_MAIN_MENU && mode < CM_ROTATE_TO_NAME_ENTRY) ||

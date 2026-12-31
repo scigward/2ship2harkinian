@@ -13,6 +13,9 @@ extern "C" {
 
 static constexpr int32_t OPENING_CS_INDEX = 0xFFFA;
 
+// The player left the 3DS file menu to see the title, so nothing skips it
+bool gIsTitleWanted = false;
+
 // Normally the following is called by the opening cutscene
 static void SkipToFileSelect() {
     Sram_InitNewSave();
@@ -27,7 +30,8 @@ static void SkipToFileSelect() {
 
 static void RegisterSkipToFileSelect() {
     COND_VB_SHOULD(VB_PLAY_TRANSITION_CS, CVAR, {
-        if ((gSaveContext.save.entrance == ENTRANCE(CUTSCENE, 0) ||
+        if (!gIsTitleWanted &&
+            (gSaveContext.save.entrance == ENTRANCE(CUTSCENE, 0) ||
              gSaveContext.save.entrance == ENTRANCE(CUTSCENE, 1)) &&
             gSaveContext.save.cutsceneIndex == OPENING_CS_INDEX) {
             SkipToFileSelect();
@@ -38,7 +42,7 @@ static void RegisterSkipToFileSelect() {
         ConsoleLogoState* consoleLogoState = (ConsoleLogoState*)gGameState;
 
         // Wait for the console logo to fade out
-        if (consoleLogoState->exit) {
+        if (consoleLogoState->exit && !gIsTitleWanted) {
             // Normally the PRNG seed is set at least once from the title opening running Play_Init
             // We need to call it manually before file select creates RNG values for new saves
             Rand_Seed(osGetTime());
