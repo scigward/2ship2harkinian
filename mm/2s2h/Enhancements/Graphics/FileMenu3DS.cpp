@@ -363,7 +363,7 @@ static f32 GetSlide(f32 delay) {
 static void DrawTime(const std::string& text, f32 x, f32 y, Color color) {
     for (size_t i = 0; i < text.size(); i++) {
         s32 c = text[i] - ' ';
-        Quad(ASCII, x + i * 7, y, 8, 16, c % 16 * 8, c / 16 * 16, 8, 16, color);
+        Quad(ASCII, x + i * 7, y, 7, 16, c % 16 * 8, c / 16 * 16, 7, 16, color);
     }
 }
 
@@ -395,9 +395,11 @@ static bool HasQuest(const SaveInfo& save, s32 quest) {
 
 // The letters on the stones have a dark edge
 static void DrawEdged(std::string words, u16 text, f32 x, f32 y, Color color, bool centered) {
-    static const f32 sEdges[][2] = { { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 }, { 0, 0 } };
-    for (const auto& [edgeX, edgeY] : sEdges) {
-        Color layer = edgeX != 0 ? 0x000000FF : color;
+    static const s32 COPIES = 12;
+    for (s32 i = 0; i <= COPIES; i++) {
+        f32 angle = i * 2 * (f32)M_PI / COPIES, size = i < COPIES ? 1.2f : 0;
+        f32 edgeX = size * cosf(angle), edgeY = size * sinf(angle);
+        Color layer = i < COPIES ? 0x000000FF : color;
         if (words.empty()) {
             DrawString(text, x + edgeX, y + edgeY, layer, centered);
         } else {

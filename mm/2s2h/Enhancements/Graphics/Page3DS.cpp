@@ -5,6 +5,7 @@
 #include <cstring>
 #include <memory>
 
+#include <libultraship/bridge/resourcebridge.h>
 #include <ship/Context.h>
 #include <ship/resource/ResourceManager.h>
 #include <ship/resource/archive/ArchiveManager.h>
@@ -17,6 +18,7 @@ extern "C" {
 #include "variables.h"
 #include "sys_cfb.h"
 float OTRGetAspectRatio();
+uint32_t OTRGetCurrentHeight();
 }
 
 static const struct {
@@ -71,6 +73,7 @@ const u8* GetPart(s32 part) {
 static Gfx* sGfx;
 static f32 sScaleX, sScaleY, sLeft;
 static s32 sSheet, sAlpha;
+static f32 sEdge;
 static Color sColor;
 
 f32 BeginPage(Gfx* gfx, s32 alpha) {
@@ -102,6 +105,9 @@ void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, C
     s32 sheetW = sSheets[sheet].w, sheetH = sSheets[sheet].h;
     if (sheet != sSheet) {
         sSheet = sheet;
+        // Half a pixel of the loaded picture, which is larger in a texture pack, and half a pixel of the screen
+        sEdge = 0.5f * sheetW / ResourceGetTexWidthByName(sSheets[sheet].path);
+        sEdge += 0.5f * gPageHeight / OTRGetCurrentHeight();
         gDPLoadTextureBlock(sGfx++, sSheets[sheet].path, G_IM_FMT_RGBA, G_IM_SIZ_32b, sheetW, sheetH, 0,
                             G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD,
                             G_TX_NOLOD);
@@ -113,10 +119,11 @@ void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, C
     }
     s32 x0 = lroundf((sLeft + x * sScaleX) * 4), x1 = lroundf((sLeft + (x + w) * sScaleX) * 4);
     s32 y0 = lroundf(y * sScaleY * 4), y1 = lroundf((y + h) * sScaleY * 4);
-    s32 inX = du > 0 ? 1 : du < 0 ? -1 : 0, inY = dv > 0 ? 1 : 0;
-    s32 s0 = lroundf(u * 2) + inX, s1 = lroundf((u + du) * 2) - inX;
-    s32 t0 = lroundf(v * 2) + inY, t1 = lroundf((v + dv) * 2) - inY;
-    gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sheetW * 2, sheetH * 2);
+    f32 inX = du > 0 ? sEdge : du < 0 ? -sEdge : 0, inY = dv > 0 ? sEdge : 0;
+    static const s32 FINE = 16;
+    s32 s0 = lroundf((u + inX) * FINE), s1 = lroundf((u + du - inX) * FINE);
+    s32 t0 = lroundf((v + inY) * FINE), t1 = lroundf((v + dv - inY) * FINE);
+    gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sheetW * FINE, sheetH * FINE);
 }
 
 f32 PageX(f32 x) {

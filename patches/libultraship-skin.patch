@@ -1552,7 +1552,7 @@ index 09c04da..241c769 100644
              mPosY = conf->GetInt("Window.PositionY", 100);
              if (!GetMonitorAtCoords(monitor_list, mPosX, mPosY, current_width, current_height,
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..4a235a6 100644
+index 01883c8..e450b9d 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -1568,8 +1568,8 @@ index 01883c8..4a235a6 100644
          return;
      }
 +    // textures of the 3DS game
-+    mRapi->SetSmoothUploads(metadata->resource != nullptr &&
-+                            metadata->resource->GetInitData()->Path.find("mm3d_tex/") != std::string::npos);
++    const std::string path = metadata->resource != nullptr ? metadata->resource->GetInitData()->Path : "";
++    mRapi->SetSmoothUploads(path.find("mm3d_tex/") != std::string::npos || path.find("mm3d/ui/") != std::string::npos);
  
      // Guard against zero-sized textures that would cause divide-by-zero
      // or GPU API errors in UploadTexture.
