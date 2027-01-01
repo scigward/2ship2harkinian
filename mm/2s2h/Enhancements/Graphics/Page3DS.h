@@ -93,6 +93,7 @@ void SetMinimapSheet(s32 scene, s32 w, s32 h);
 f32 BeginPage(Gfx* gfx, s32 alpha = 255);
 Gfx* EndPage();
 
+bool IsLarger(s32 sheet);
 void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
 // The same with a place on the N64 screen of 320 x 240. PutMiddle takes the middle of the picture
 f32 PageX(f32 x);

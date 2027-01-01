@@ -178,7 +178,10 @@ static void PutAction(const char* texture, f32 x, f32 y, f32 height) {
         return;
     }
     s32 cell = action < DO_ACTION_1 ? action : action - DO_ACTION_CURL + 27;
-    PutMiddle(HUD, x, y, 54, 15.2f * height, cell / 9 * 64, 94 + cell % 9 * 18, 64, 18);
+    // Some words of a texture pack are a little larger than their cell
+    f32 more = cell >= 18 ? 1 : 0;
+    PutMiddle(HUD, x, y + 0.2f * height, 54 + 1.7f * more, 15.6f * height, cell / 9 * 64 - more, 94 + cell % 9 * 18,
+              64 + 2 * more, 18.5f);
 }
 
 extern "C" bool Hud3DS_DrawButtons(PlayState* play) {
@@ -193,7 +196,7 @@ extern "C" bool Hud3DS_DrawButtons(PlayState* play) {
             alpha = std::max(alpha, GetAlpha(play, EQUIP_SLOT_MAX + i));
         }
         Begin(play, alpha);
-        PutMiddle(HUD, 287, 71, 32, 32, 40, 40, 26, 26);
+        PutMiddle(HUD, 287, 71, 35.7f, 35.7f, 38.5f, 38.5f, 29, 29);
         End(play);
     }
     for (s32 i = EQUIP_SLOT_B; i <= EQUIP_SLOT_C_RIGHT; i++) {
@@ -435,7 +438,7 @@ static void DrawFinalHours() {
         lastTime = glow.time;
     }
     color = (color & ~0xFF) | alpha;
-    PutClock(192, y - 18, 17, 17, time >= 128 && time < 181 ? 88 : 112, 28, (moon & ~0xFF) | alpha);
+    PutClock(191.5f, y - 18, 18, 17, time >= 128 && time < 181 ? 87.5f : 111.5f, 28, (moon & ~0xFF) | alpha);
     const s32 parts[] = { seconds / 3600, seconds / 60 % 60, seconds % 60 };
     for (s32 i = 0; i < 3; i++) {
         PutClock(169 + 23 * i, y, 8, 16, parts[i] / 10 * 8, 72, color);
@@ -457,10 +460,10 @@ extern "C" bool Hud3DS_DrawClock(PlayState* play, s32 alpha) {
     for (s32 i = 0; i < 3; i++) {
         PutClock(109 + 61 * i, 230, 60, 8, 90, 56 + 8 * i, i + 1 == std::clamp(day, 1, 3) ? WHITE : 0xFFFFFF4D);
     }
-    PutClock(103, 230, 193, 8, 256, 80);
+    PutClock(103, 230, 193, 8.5f, 256, 80);
     PutClock(136, 214, 129, 16, 383, 222);
-    PutClock(81, 222, 55, 16, 336, 0);
-    PutClock(265, 222, 54, 16, 390, 0, WHITE, -54);
+    PutClock(80.5f, 222, 55.5f, 16, 335.5f, 0);
+    PutClock(265, 222, 54.5f, 16, 390, 0, WHITE, -54.5f);
 
     // A day starts at 6:00, and the marks move along the bar
     f32 done = day - 1 + (f32)((time - CLOCK_TIME(6, 0)) & 0xFFFF) / 0x10000;
@@ -482,19 +485,19 @@ extern "C" bool Hud3DS_DrawClock(PlayState* play, s32 alpha) {
             PutClock(134 + x, 213, 18, 16, 344, 240, edge);
             PutClock(135 + x, 213, 16, 16, 368, 240, 0xFFFFFF00 | (digits & 0xFF));
         }
-        PutClock(89 + x, 216, 13, 13, 72, isDay ? 40 : 56);
+        PutClock(89 + x, 214.5f, 13, 14.5f, 72, isDay ? 38.5f : 54.5f);
         bool is24Hours = CVarGetInteger("gEnhancements.Graphics.24HoursClock", 0);
         if (is24Hours && hour == 0) {
             hour = 24;
         }
         if (is24Hours && hour > 12) {
-            PutClock(99 + x, 218, 8, 11, 91 + 11 * (hour / 10), 80, digits);
-            PutClock(105 + x, 218, 8, 11, 91 + 11 * (hour % 10), 80, digits);
+            PutClock(99 + x, 218, 8.5f, 11, 91 + 11 * (hour / 10), 80, digits);
+            PutClock(105 + x, 218, 8.5f, 11, 91 + 11 * (hour % 10), 80, digits);
         } else {
             PutClock(101 + x, 218, 11, 11, 88 + 11 * (hour % 12 == 0 ? 12 : hour % 12), 80, digits);
         }
-        PutClock(116 + x, 218, 8, 11, 91 + 11 * (minutes % 60 / 10), 80, digits);
-        PutClock(123 + x, 218, 8, 11, 91 + 11 * (minutes % 10), 80, digits);
+        PutClock(116 + x, 218, 8.5f, 11, 91 + 11 * (minutes % 60 / 10), 80, digits);
+        PutClock(123 + x, 218, 8.5f, 11, 91 + 11 * (minutes % 10), 80, digits);
     }
     End(play);
     return true;

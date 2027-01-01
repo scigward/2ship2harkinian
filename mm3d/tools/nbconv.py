@@ -104,6 +104,7 @@ def groups():
     G['HINT_NEW'] = pick('HintUpdateIcon', 'icon_update'); G['HINT_COMPLETE'] = pick('HintCompIcon', '.'); G['HINT_PAGE'] = pick('MenuHintMovieHint', 'page_g/bb'); G['HINT_FRAME'] = pick('UpHintMenu', 'center_g/frame_c')
     for k in 'UP', 'DOWN': G['HINT_' + k + '_BASE'] = pick('MenuHintMovieHint', 'btn_direct_%s_g/bb' % k.lower()); G['HINT_' + k] = pick('MenuHintMovieHint', 'btn_direct_%s_g/btn' % k.lower())
     G['FILE_DETAIL'] = pick('UpPlateDetail', 'plate_base_g'); G['FILE_PLATE'] = pick('FilePlate', 'bb_file_plate', 'btn_file_plate'); G['FILE_MESSAGE'] = pick('MenuFileSelect', 'bb_message_g')
+    G['FILE_DETAIL'] = [(*q[:4], 95.5, *q[5:8], 95.5 / 512, *q[9:]) if 'bb_note' in q[0] else q for q in G['FILE_DETAIL']]   # the bright note of a texture pack begins in the last pixel
     for k in 'START', 'COPY', 'DELETE', 'OPTION': G['FILE_' + k] = pick('MenuFileSelect', 'start_g/.*btn_%s_g' % k.lower())
     G['WINDOW'] = pick('PopupWindow', 'window_g/')
     for k in 'YES', 'NO', 'CANCEL', 'DELETE', 'QUIT', 'OVERWRITE': G['WINDOW_' + k] = pick('PopupWindow', 'btn_%s_g' % k.lower())

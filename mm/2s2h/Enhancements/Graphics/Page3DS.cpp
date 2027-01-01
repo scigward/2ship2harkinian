@@ -132,6 +132,11 @@ static void SetPicture(s32 sheet, Color color) {
     }
 }
 
+// The pictures of a texture pack often go a little over the edge of their cell
+bool IsLarger(s32 sheet) {
+    return ResourceGetTexWidthByName(sSheets[sheet].path) > sSheets[sheet].w;
+}
+
 // u, v, du and dv are pixels of the sheet. The edges take the middle of the outer pixels, so that
 // the neighbors in the sheet do not shine through
 void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {

@@ -363,7 +363,8 @@ static f32 GetSlide(f32 delay) {
 static void DrawTime(const std::string& text, f32 x, f32 y, Color color) {
     for (size_t i = 0; i < text.size(); i++) {
         s32 c = text[i] - ' ';
-        Quad(ASCII, x + i * 7, y, 7, 16, c % 16 * 8, c / 16 * 16, 7, 16, color);
+        // The digits of a texture pack start a little left of their cell
+        Quad(ASCII, x + i * 7 - 0.5f, y, 8, 16, c % 16 * 8 - 0.5f, c / 16 * 16, 8, 16, color);
     }
 }
 
@@ -486,7 +487,8 @@ static void DrawDetail(FileSelectState* menu, s32 file) {
     };
     for (const auto& song : sSongs) {
         if (HasQuest(info, song.quest)) {
-            Quad(FILES, song.x, y + song.y, 16, 16, 96, 196, 16, 16, song.color);
+            f32 more = IsLarger(FILES) ? 0.5f : 0;
+            Quad(FILES, song.x - more, y + song.y, 16 + more, 16, 96 - more, 196, 16 + more, 16, song.color);
         }
     }
 
