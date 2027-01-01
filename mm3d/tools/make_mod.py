@@ -1,7 +1,7 @@
 """Build the whole mod from the two ROMs: python make_mod.py game.3ds mm.o2r out.o2r
 With a texture folder and the finished mod: python make_mod.py folder mm.o2r out.o2r mod.o2r
 "done/total" lines are for the window of the game, a line with "error: " is a text for the player"""
-import hashlib, os, shutil, subprocess, sys, zipfile
+import hashlib, os, shutil, subprocess, sys, threading, time, zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 GAME, N64, OUT, *MOD = map(os.path.abspath, sys.argv[1:]); MOD = ''.join(MOD); os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +51,11 @@ def join(out):
 def fail(text): print('error: ' + text, flush=True); sys.exit(1)
 
 
+def stop_with(game):
+    while os.getppid() == game: time.sleep(1)
+    os.killpg(0, 9)
+
+
 def clean():
     """only in the player's folder, where the lists of the converters are in recipe"""
     if os.path.exists('../recipe'): [shutil.rmtree(d, ignore_errors=True) for d in ('../out', '../testbed', W)]
@@ -84,7 +89,9 @@ def graphics():
 
 
 if __name__ == '__main__':
-    sys.stdout.reconfigure(encoding='utf-8'); clean()
+    sys.stdout.reconfigure(encoding='utf-8')
+    if os.name == 'posix': os.setpgrp(); os.nice(10); threading.Thread(target=stop_with, args=(os.getppid(),), daemon=True).start()
+    clean()
     if os.path.exists('../recipe'): shutil.copytree('../recipe', '../out')
     os.makedirs('../testbed', exist_ok=True); shutil.copyfile(N64, '../testbed/mm.o2r')
     try: textures() if MOD else graphics()

@@ -1389,7 +1389,7 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Depth of Field", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Blur the Distance", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.DepthOfField.Enabled")
-        .Options(CheckboxOptions().Tooltip("Blurs what is far behind the point the camera looks at. DirectX 11 only."));
+        .Options(CheckboxOptions().Tooltip("Blurs what is far behind the point the camera looks at."));
     AddWidget(path, "Blur Strength", WIDGET_CVAR_SLIDER_INT)
         .CVar("gEnhancements.Graphics.DepthOfField.Strength")
         .Options(IntSliderOptions().Tooltip("Depth of field strength.").Min(1).Max(100).DefaultValue(50))
@@ -1399,7 +1399,7 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Contact Shadows", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Soft Shadows", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.ContactShadows.Enabled")
-        .Options(CheckboxOptions().Tooltip("Darkens corners and places the sun cannot reach. DirectX 11 only."));
+        .Options(CheckboxOptions().Tooltip("Darkens corners and places the sun cannot reach."));
     AddWidget(path, "Shadow Strength", WIDGET_CVAR_SLIDER_INT)
         .CVar("gEnhancements.Graphics.ContactShadows.Strength")
         .Options(IntSliderOptions().Tooltip("How dark the shadows get.").Min(1).Max(100).DefaultValue(50))
@@ -1409,7 +1409,7 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Glow", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Glow on Fire and Magic", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.Glow.Enabled")
-        .Options(CheckboxOptions().Tooltip("Lets fire, fairies and magic shine over their edges. DirectX 11 only."));
+        .Options(CheckboxOptions().Tooltip("Lets fire, fairies and magic shine over their edges."));
     AddWidget(path, "Glow Strength", WIDGET_CVAR_SLIDER_INT)
         .CVar("gEnhancements.Graphics.Glow.Strength")
         .Options(IntSliderOptions().Tooltip("How strong the glow is.").Min(1).Max(100).DefaultValue(50))

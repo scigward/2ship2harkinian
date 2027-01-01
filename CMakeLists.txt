@@ -202,10 +202,6 @@ endif()
 if ("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/mm/assets/extractor/" DESTINATION ./assets/ COMPONENT 2s2h)
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/mm/assets/xml/" DESTINATION ./assets/xml COMPONENT 2s2h)
-# The converter for the 3DS graphics, with the three source files that it reads
-install(DIRECTORY "${CMAKE_SOURCE_DIR}/mm3d" DESTINATION . COMPONENT 2s2h)
-install(FILES mm/include/tables/actor_table.h mm/include/tables/scene_table.h DESTINATION ./mm3d/2ship-src/mm/include/tables COMPONENT 2s2h)
-install(FILES mm/src/code/z_message_nes.c DESTINATION ./mm3d/2ship-src/mm/src/code COMPONENT 2s2h)
 endif()
 
 find_package(Python3 COMPONENTS Interpreter)
@@ -281,6 +277,13 @@ install(CODE "
   fixup_bundle(\"\${CMAKE_INSTALL_PREFIX}/../MacOS/2s2h\" \"\" \"${dirs}\")
    ")
 
+endif()
+
+# After fixup_bundle, which would change the Python of the converter
+if(CMAKE_SYSTEM_NAME MATCHES "Windows|Linux|Darwin")
+install(DIRECTORY mm3d DESTINATION . COMPONENT 2s2h USE_SOURCE_PERMISSIONS)
+install(FILES mm/include/tables/actor_table.h mm/include/tables/scene_table.h DESTINATION ./mm3d/2ship-src/mm/include/tables COMPONENT 2s2h)
+install(FILES mm/src/code/z_message_nes.c DESTINATION ./mm3d/2ship-src/mm/src/code COMPONENT 2s2h)
 endif()
 
 if(CMAKE_SYSTEM_NAME MATCHES "Windows|NintendoSwitch|CafeOS")

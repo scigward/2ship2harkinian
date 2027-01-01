@@ -37,6 +37,13 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(dr_libs)
 
+FetchContent_Declare(
+    pl_mpeg
+    GIT_REPOSITORY https://github.com/phoboslab/pl_mpeg.git
+	GIT_TAG c871f2be022ece7ef4f64230b4fb8e1fb9eb6023
+)
+FetchContent_MakeAvailable(pl_mpeg)
+
 ################################################################################
 # Global configuration types
 ################################################################################
@@ -240,6 +247,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE assets
     ${SDL2-NET-INCLUDE}
 	${CMAKE_CURRENT_SOURCE_DIR}/assets/
 	${dr_libs_SOURCE_DIR}
+	${pl_mpeg_SOURCE_DIR}
 	.
 )
 

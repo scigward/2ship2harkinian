@@ -87,7 +87,7 @@ jobs:
       uses: actions/checkout@v6
       with:
         submodules: true
-    - name: Apply skinning patch to libultraship
+    - name: Patch libultraship
       shell: bash
       run: |
         git -C libultraship config core.autocrlf false
@@ -121,7 +121,7 @@ jobs:
       with:
         name: 2ship.o2r
         path: build-windows/mm
-    - name: Python for the 3DS converter
+    - name: Download Python
       run: |
         Invoke-WebRequest https://www.python.org/ftp/python/3.13.5/python-3.13.5-embed-amd64.zip -OutFile python.zip
         if ((Get-FileHash python.zip).Hash -ne "7d2650fd9d1b9d002d4a315d5f354247fd6a44f30517c7ef577b08f57a0fb6d9") { exit 1 }
@@ -152,3 +152,172 @@ jobs:
       with:
         key: ${{ steps.restore-cache-vcpkg.outputs.cache-primary-key }}
         path: vcpkg
+
+  build-macos:
+    needs: generate-2ship-otr
+    runs-on: macos-latest
+    steps:
+    - name: Git Checkout
+      uses: actions/checkout@v6
+      with:
+        submodules: recursive
+    - name: Patch libultraship
+      run: git -C libultraship apply ../patches/libultraship-skin.patch
+    - name: Setup Macports
+      uses: melusina-org/setup-macports@v1
+      with:
+        parameters: '.github/macports.yml'
+    - name: Configure ccache
+      uses: hendrikmuhs/ccache-action@v1.2.22
+      with:
+        key: ${{ runner.os }}
+        max-size: "2G"
+        evict-old-files: job
+        save: ${{ github.ref_name == github.event.repository.default_branch }}
+    - name: Download 2ship.o2r
+      uses: actions/download-artifact@v8
+      with:
+        name: 2ship.o2r
+        path: build-cmake/mm
+    - name: Download Python
+      run: |
+        url=https://github.com/astral-sh/python-build-standalone/releases/download/20261215
+        curl -sSfLO $url/cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
+        echo "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8  cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz" | shasum -a 256 -c
+        tar -xzf cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
+        mv python mm3d/python-arm64
+        python3 -m pip install --only-binary=:all: --python-version 3.13 --platform macosx_11_0_arm64 --platform macosx_14_0_arm64 --target mm3d/python-arm64/lib/python3.13/site-packages numpy==2.5.5 pillow==13.0.0 av==19.1.0
+        curl -sSfLO $url/cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
+        echo "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0  cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz" | shasum -a 256 -c
+        tar -xzf cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
+        mv python mm3d/python-x86_64
+        python3 -m pip install --only-binary=:all: --python-version 3.13 --platform macosx_10_13_x86_64 --platform macosx_11_0_x86_64 --target mm3d/python-x86_64/lib/python3.13/site-packages numpy==2.5.5 pillow==13.0.0 av==19.1.0
+    - name: Build 2Ship
+      env:
+        CCACHE_SLOPPINESS: pch_defines,time_macros
+      run: |
+        cmake --no-warn-unused-cli -H. -Bbuild-cmake -GNinja -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_C_FLAGS="-Xclang -fno-pch-timestamp" -DCMAKE_CXX_FLAGS="-Xclang -fno-pch-timestamp"
+        cmake --build build-cmake -j
+        (cd build-cmake && cpack)
+
+        mv _packages/*.dmg 2Ship.dmg
+        mv README.md readme.txt
+    - name: Upload build
+      uses: actions/upload-artifact@v7
+      with:
+        name: 2ship-mac
+        path: |
+          2Ship.dmg
+          readme.txt
+
+  build-linux:
+    needs: generate-2ship-otr
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Git Checkout
+      uses: actions/checkout@v6
+      with:
+        submodules: true
+    - name: Patch libultraship
+      run: git -C libultraship apply ../patches/libultraship-skin.patch
+    - name: Install dependencies
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq $(cat .github/workflows/apt-deps.txt)
+    - name: Configure ccache
+      uses: hendrikmuhs/ccache-action@v1.2.22
+      with:
+        save: ${{ github.ref_name == github.event.repository.default_branch }}
+        key: ${{ runner.os }}-ccache-${{ github.ref }}-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-ccache-${{ github.ref }}
+          ${{ runner.os }}-ccache
+    - name: Restore Cached deps folder
+      id: restore-cache-deps
+      uses: actions/cache/restore@v5
+      with:
+        key: ${{ runner.os }}-deps-${{ github.ref }}-${{ github.sha }}
+        restore-keys: |
+          ${{ runner.os }}-deps-${{ github.ref }}-
+          ${{ runner.os }}-deps-
+        path: deps
+    - name: Create deps folder
+      run: mkdir -p deps
+    - name: Install latest SDL
+      run: |
+        export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+        if [ ! -d "deps/SDL2-2.30.3" ]; then
+          wget https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-2.30.3.tar.gz
+          tar -xzf SDL2-2.30.3.tar.gz -C deps
+        fi
+        cd deps/SDL2-2.30.3
+        ./configure --quiet --enable-hidapi-libusb
+        make -j 10
+        sudo make install
+        sudo cp -a /usr/local/lib/libSDL* /lib/x86_64-linux-gnu/
+    - name: Install latest tinyxml2
+      run: |
+        sudo apt-get remove libtinyxml2-dev
+        export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+        if [ ! -d "deps/tinyxml2-10.0.0" ]; then
+          wget https://github.com/leethomason/tinyxml2/archive/refs/tags/10.0.0.tar.gz
+          tar -xzf 10.0.0.tar.gz -C deps
+        fi
+        cd deps/tinyxml2-10.0.0
+        mkdir -p build
+        cd build
+        cmake .. --log-level=WARNING -DCMAKE_INSTALL_MESSAGE=NEVER
+        make
+        sudo make install
+    - name: Install libzip without crypto
+      run: |
+        export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+        if [ ! -d "deps/libzip-1.10.1" ]; then
+          wget https://github.com/nih-at/libzip/releases/download/v1.10.1/libzip-1.10.1.tar.gz
+          tar -xzf libzip-1.10.1.tar.gz -C deps
+        fi
+        cd deps/libzip-1.10.1
+        mkdir -p build
+        cd build
+        cmake .. --log-level=WARNING -DCMAKE_INSTALL_MESSAGE=NEVER -DENABLE_COMMONCRYPTO=OFF -DENABLE_GNUTLS=OFF -DENABLE_MBEDTLS=OFF -DENABLE_OPENSSL=OFF
+        make
+        sudo make install
+        sudo cp -a /usr/local/lib/libzip* /lib/x86_64-linux-gnu/
+    - name: Download 2ship.o2r
+      uses: actions/download-artifact@v8
+      with:
+        name: 2ship.o2r
+        path: build-cmake/mm
+    - name: Download Python
+      run: |
+        url=https://github.com/astral-sh/python-build-standalone/releases/download/20261215
+        curl -sSfLO $url/cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+        echo "ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7  cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz" | shasum -a 256 -c
+        tar -xzf cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
+        mv python mm3d/python-x86_64
+        python3 -m pip install --only-binary=:all: --python-version 3.13 --platform manylinux_2_28_x86_64 --target mm3d/python-x86_64/lib/python3.13/site-packages numpy==2.5.5 pillow==13.0.0 av==19.1.0
+    - name: Build 2Ship
+      run: |
+        export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
+        cmake --no-warn-unused-cli -H. -Bbuild-cmake -GNinja -DCMAKE_BUILD_TYPE:STRING=Release -DBUILD_REMOTE_CONTROL=1
+        cmake --build build-cmake --config Release -j3
+        (cd build-cmake && cpack -G External)
+
+        mv README.md readme.txt
+        mv build-cmake/*.appimage 2ship.appimage
+      env:
+        CC: gcc-12
+        CXX: g++-12
+    - name: Upload build
+      uses: actions/upload-artifact@v7
+      with:
+        name: 2ship-linux
+        path: |
+          2ship.appimage
+          readme.txt
+    - name: Save Cache deps folder
+      if: ${{ github.ref_name == github.event.repository.default_branch }}
+      uses: actions/cache/save@v5
+      with:
+        key: ${{ steps.restore-cache-deps.outputs.cache-primary-key }}
+        path: deps

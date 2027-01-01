@@ -391,7 +391,6 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
     CheckAndCreateModFolder();
 #endif
 
-#ifdef _WIN32
     std::string mmPath = Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName);
     std::string modsPath = Ship::Context::LocateFileAcrossAppDirs("mods", appShortName);
     std::string graphicsPath = modsPath + "/mm3d_all.o2r";
@@ -399,11 +398,10 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
     std::string convertError;
     auto convert = [&](std::vector<std::string> convertArgs) {
         extractionTask = threadPool->submit_task([&, convertArgs]() -> void {
-            convertError = RunConverter(installPath, convertArgs, extractCount, totalExtract);
+            convertError = RunConverter(installPath, dataPath, convertArgs, extractCount, totalExtract);
             extractCount = totalExtract = 0;
         });
     };
-#endif
 
     while (!extractDone) {
         if (BenGui::PopupsQueued() > 0 || extractionTask.has_value()) {
@@ -605,14 +603,9 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                                           "No ROM O2R files detected. Please generate a ROM O2R and relaunch.", "OK",
                                           "", [&]() { exit(0); });
                 }
-#ifdef _WIN32
                 extractStep = ES_3DS_GRAPHICS;
-#else
-                extractDone = true;
-#endif
                 continue;
             }
-#ifdef _WIN32
             case ES_3DS_GRAPHICS: {
                 if (std::filesystem::exists(graphicsPath) ||
                     !std::filesystem::exists(installPath + "/mm3d/tools/make_mod.py")) {
@@ -659,7 +652,6 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                     });
                 continue;
             }
-#endif
             default:
                 break;
         }
@@ -687,12 +679,10 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
             if (status == std::future_status::ready) {
                 try {
                     extractionTask->get();
-#ifdef _WIN32
                     if (!convertError.empty()) {
                         BenGui::RegisterPopup("3DS Graphics Error", convertError);
                         convertError.clear();
                     }
-#endif
                 } catch (const std::exception& e) {
                     BenGui::RegisterPopup("Extraction Crashed", e.what(), "Close", "", []() { exit(1); });
                 }

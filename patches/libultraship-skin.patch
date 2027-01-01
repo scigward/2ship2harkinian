@@ -78,8 +78,185 @@ index d5215c2..d2cd34c 100644
  #if DEBUG_D3D
      Microsoft::WRL::ComPtr<ID3D11Debug> debug;
  #endif
+diff --git a/include/fast/backends/gfx_model.h b/include/fast/backends/gfx_model.h
+new file mode 100644
+index 0000000..050db59
+--- /dev/null
++++ b/include/fast/backends/gfx_model.h
+@@ -0,0 +1,87 @@
++#pragma once
++
++#include <array>
++#include <memory>
++#include <string>
++#include <vector>
++
++#include "fast/backends/gfx_rendering_api.h"
++#include "ship/resource/Resource.h"
++
++namespace Fast {
++
++// The model file: header, texture names, materials, meshes, vertices, indices, animations, their values, shader text.
++// "M3S2": then a u32 number of bones, model space to bone (12 floats each), and a ModelWeight for each vertex.
++// A texture name like ">8" is the texture that the game puts in that segment
++struct ModelHeader {
++    uint32_t magic, textures, materials, meshes, vertices, indices, tracks, values, text;
++};
++
++struct ModelMaterial {
++    float cb[72]; // MaterialCB of the shaders
++    int32_t texture[3];
++    uint8_t wrap[3][2]; // 0 repeat, 1 clamp, 2 mirror
++    uint8_t twoSided, depthWrite;
++    uint32_t blend; // 0 none, else source | target << 4 | subtract << 8, in D3D11_BLEND values
++    uint32_t shader, shaderSize;
++};
++
++struct ModelMesh {
++    uint32_t material, first, count;
++};
++
++struct ModelVertex {
++    float pos[3];
++    int8_t normal[4];
++    uint8_t color[4];
++    float uv[2];
++};
++
++struct ModelWeight {
++    uint8_t bone[4], weight[4];
++};
++constexpr uint32_t kMaxBones = 128;
++
++// One value per 3DS frame. Channels 0 to 14 move a texture (5 each: shift x, y, turn, scale x, y),
++// from 16 on they replace the float cb[channel - 16]. Loop 3 and 4: the primitive or environment color goes there
++struct ModelTrack {
++    uint32_t material, channel, frames, first, loop;
++};
++
++struct ModelFile {
++    std::shared_ptr<Ship::IResource> file;
++    ModelHeader header;
++    const ModelMaterial* materials;
++    const ModelMesh* meshes;
++    const ModelTrack* tracks;
++    const float* values;
++    const uint8_t *curves, *vertices, *indices, *weights;
++    std::vector<std::array<float, 12>> toBone; // empty without a skeleton
++    std::vector<std::string> textures;
++    std::vector<int> segments;
++    std::vector<std::string> shaders;
++    uint32_t lastFrame, setSize;
++};
++bool ReadModel(const char* path, ModelFile& model);
++
++void AnimateMaterial(const ModelFile& model, uint32_t index, float time, const ModelFrame& frame, float cb[72]);
++
++std::array<std::array<float, 12>, kMaxBones> SkinModel(const ModelFile& model, const ModelPose& pose);
++
++struct ModelImage {
++    struct Size {
++        const uint8_t* data;
++        uint32_t width, height, pitch, bytes;
++    };
++    std::shared_ptr<Ship::IResource> file;
++    uint32_t block = 0; // bytes of a DXT block, 0: RGBA32
++    std::vector<Size> sizes;
++};
++ModelImage ReadModelImage(const std::string& path);
++void DropModelImage(const ModelImage& image);
++
++// HLSL that is also GLSL with a few macros. Each renderer puts its own inputs in front
++extern const char* const kModelShader;
++extern const char* const kEffectShader;
++
++} // namespace Fast
+diff --git a/include/fast/backends/gfx_opengl.h b/include/fast/backends/gfx_opengl.h
+index af24c70..22c7ab2 100644
+--- a/include/fast/backends/gfx_opengl.h
++++ b/include/fast/backends/gfx_opengl.h
+@@ -33,6 +33,7 @@ struct ShaderProgram {
+     GLint attribLocations[16];
+     uint8_t attribSizes[16];
+     uint8_t numAttribs;
++    bool isAdded; // the color is added to the picture
+     GLint frameCountLocation;
+     GLint noiseScaleLocation;
+     GLint prim_depth_location;
+@@ -54,6 +55,7 @@ struct TextureInfo {
+     uint16_t width;
+     uint16_t height;
+     uint16_t filtering;
++    bool smooth;
+ };
+ 
+ class GfxRenderingAPIOGL final : public GfxRenderingAPI {
+@@ -104,6 +106,13 @@ class GfxRenderingAPIOGL final : public GfxRenderingAPI {
+     FilteringMode GetTextureFilter() override;
+     void SetSrgbMode() override;
+     ImTextureID GetTextureById(int id) override;
++    void SetSmoothUploads(bool smooth) override;
++#ifndef USE_OPENGLES
++    bool DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose, bool solid,
++                   bool blended) override;
++    void ClearModels() override;
++    void DrawEffect(int effect, const float params[12]) override;
++#endif
+ 
+   private:
+     void SetUniforms(ShaderProgram* prg) const;
+@@ -123,9 +132,7 @@ class GfxRenderingAPIOGL final : public GfxRenderingAPI {
+     ShaderProgram* mLastLoadedShader = nullptr;
+ 
+     GLuint mOpenglVbo = 0;
+-#if defined(__APPLE__) || defined(USE_OPENGLES)
+-    GLuint mOpenglVao;
+-#endif
++    GLuint mOpenglVao = 0; // only Mac and GLES need their own
+ 
+     uint32_t mFrameCount = 0;
+ 
+@@ -138,6 +145,38 @@ class GfxRenderingAPIOGL final : public GfxRenderingAPI {
+     GLuint mPixelDepthRb = 0;
+     GLuint mPixelDepthFb = 0;
+     size_t mPixelDepthRbSize = 0;
++
++    bool mSmoothUploads = false;
++    int mViewport[4] = {};
++#ifndef USE_OPENGLES
++    void RestoreState();
++
++    // 3DS models
++    std::shared_ptr<struct OGLModel> LoadModel(const char* path);
++    std::shared_ptr<struct OGLModelTexture> GetModelTexture(const std::string& path);
++    GLuint GetModelProgram(const std::string& text, bool isSkinned);
++    std::unordered_map<std::string, std::shared_ptr<struct OGLModel>> mModels;
++    std::unordered_map<std::string, std::weak_ptr<struct OGLModelTexture>> mModelTextures;
++    std::unordered_map<std::string, GLuint> mModelPrograms;
++    GLuint mModelVao = 0;
++    GLuint mModelUbos[3] = {}; // frame, material, bones
++    GLuint mModelSamplers[9] = {};
++    GLuint mModelNoTexture = 0;
++
++    // Full screen effects
++    struct FxTexture {
++        GLuint texture, fbo;
++        uint32_t width, height;
++    };
++    void FxResize(FxTexture& t, uint32_t width, uint32_t height, GLenum format);
++    void FxCopy(FxTexture& to, GLbitfield what);
++    // without a texture the pass draws to the current framebuffer
++    void FxPass(const char* entry, FxTexture* to, FxTexture* last, const float params[16], GLenum source, GLenum target);
++    std::map<std::string, GLuint> mFxPrograms;
++    GLuint mFxVao = 0;
++    FxTexture mFxColor = {}, mFxDepth = {}, mFxSolid = {}, mFxWorldDepth = {}, mFxShade = {};
++    FxTexture mFxGlow[2] = {}, mFxBloom[4] = {};
++#endif
+ };
+ 
+ } // namespace Fast
 diff --git a/include/fast/backends/gfx_rendering_api.h b/include/fast/backends/gfx_rendering_api.h
-index 3eb0996..f7480f5 100644
+index 3eb0996..c8e17b4 100644
 --- a/include/fast/backends/gfx_rendering_api.h
 +++ b/include/fast/backends/gfx_rendering_api.h
 @@ -2,8 +2,10 @@
@@ -136,10 +313,10 @@ index 3eb0996..f7480f5 100644
          // (e.g. OpenGL) should override for a more precise partial clear.
          ClearFramebuffer(false, true);
      }
-+    // The next uploads get mipmaps and plain bilinear filtering, whatever the filter setting. Only D3D11 has it.
++    // The next uploads get mipmaps and plain bilinear filtering, whatever the filter setting.
 +    virtual void SetSmoothUploads(bool smooth) {
 +    }
-+    // Draws a 3DS model, time in 3DS frames. Only D3D11 has it.
++    // Draws a 3DS model, time in 3DS frames.
 +    // Draws only the solid or only the see-through parts, and tells if the model has others
 +    virtual bool DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose, bool solid,
 +                           bool blended) {
@@ -148,7 +325,7 @@ index 3eb0996..f7480f5 100644
 +    // Loads the models and their textures again at the next draw
 +    virtual void ClearModels() {
 +    }
-+    // Draws an effect on the current framebuffer. Only D3D11 has them.
++    // Draws an effect on the current framebuffer.
 +    virtual void DrawEffect(int effect, const float params[12]) {
 +    }
      virtual void ReadFramebufferToCPU(int fbId, uint32_t width, uint32_t height, uint16_t* rgba16Buf) = 0;
@@ -365,10 +542,23 @@ index de921d6..a0732ae 100644
      uintptr_t mDefaultCacheOwner = 0;
      std::shared_ptr<Archive> mDefaultCacheArchive = nullptr;
 diff --git a/src/fast/Fast3dWindow.cpp b/src/fast/Fast3dWindow.cpp
-index 2b77a5f..4898930 100644
+index 2b77a5f..6a9cc4d 100644
 --- a/src/fast/Fast3dWindow.cpp
 +++ b/src/fast/Fast3dWindow.cpp
-@@ -92,8 +92,8 @@ void Fast3dWindow::Init() {
+@@ -31,11 +31,7 @@ Fast3dWindow::Fast3dWindow(std::shared_ptr<Ship::Gui> gui, std::shared_ptr<FastM
+ #ifdef _WIN32
+     AddAvailableWindowBackend(WindowBackend::FAST3D_DXGI_DX11);
+ #endif
+-#ifdef __APPLE__
+-    if (Metal_IsSupported()) {
+-        AddAvailableWindowBackend(WindowBackend::FAST3D_SDL_METAL);
+-    }
+-#endif
++    // No Metal, only DirectX and OpenGL can draw the 3DS models
+     AddAvailableWindowBackend(WindowBackend::FAST3D_SDL_OPENGL);
+ }
+ 
+@@ -92,8 +88,8 @@ void Fast3dWindow::Init() {
          height =
              Ship::Context::GetRawInstance()->GetConfig()->GetInt("Window.Fullscreen.Height", gameMode ? 800 : 1080);
      } else {
@@ -380,10 +570,18 @@ index 2b77a5f..4898930 100644
      Ship::Context::GetRawInstance()->GetWindow()->SetFullscreenScancode(
          Ship::Context::GetRawInstance()->GetConfig()->GetInt("Shortcuts.Fullscreen", Ship::KbScancode::LUS_KB_F11));
 diff --git a/src/fast/backends/gfx_direct3d11.cpp b/src/fast/backends/gfx_direct3d11.cpp
-index bf29f83..931929c 100644
+index bf29f83..16dedf9 100644
 --- a/src/fast/backends/gfx_direct3d11.cpp
 +++ b/src/fast/backends/gfx_direct3d11.cpp
-@@ -496,7 +496,7 @@ struct ShaderProgram* GfxRenderingAPIDX11::CreateAndLoadNewShader(uint64_t shade
+@@ -33,6 +33,7 @@
+ #include "ship/window/Window.h"
+ 
+ #include "fast/backends/gfx_rendering_api.h"
++#include "fast/backends/gfx_model.h"
+ #include "fast/interpreter.h"
+ 
+ #include <prism/processor.h>
+@@ -496,7 +497,7 @@ struct ShaderProgram* GfxRenderingAPIDX11::CreateAndLoadNewShader(uint64_t shade
      if (cc_features.opt_alpha) {
          blend_desc.RenderTarget[0].BlendEnable = true;
          blend_desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
@@ -392,7 +590,7 @@ index bf29f83..931929c 100644
          blend_desc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
          blend_desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ZERO;
          blend_desc.RenderTarget[0].DestBlendAlpha =
-@@ -561,6 +561,10 @@ static D3D11_TEXTURE_ADDRESS_MODE gfx_cm_to_d3d11(uint32_t val) {
+@@ -561,6 +562,10 @@ static D3D11_TEXTURE_ADDRESS_MODE gfx_cm_to_d3d11(uint32_t val) {
      return (val & G_TX_MIRROR) ? D3D11_TEXTURE_ADDRESS_MIRROR : D3D11_TEXTURE_ADDRESS_WRAP;
  }
  
@@ -403,7 +601,7 @@ index bf29f83..931929c 100644
  void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t width, uint32_t height) {
      if (width == 0 || height == 0) {
          return;
-@@ -571,6 +575,7 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
+@@ -571,6 +576,7 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
      TextureData* texture_data = &mTextures[mCurrentTextureIds[mCurrentTile]];
      texture_data->width = width;
      texture_data->height = height;
@@ -411,7 +609,7 @@ index bf29f83..931929c 100644
  
      D3D11_TEXTURE2D_DESC texture_desc;
      ZeroMemory(&texture_desc, sizeof(D3D11_TEXTURE2D_DESC));
-@@ -586,19 +591,29 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
+@@ -586,19 +592,29 @@ void GfxRenderingAPIDX11::UploadTexture(const uint8_t* rgba32_buf, uint32_t widt
      texture_desc.MipLevels = 1;
      texture_desc.SampleDesc.Count = 1;
      texture_desc.SampleDesc.Quality = 0;
@@ -443,7 +641,7 @@ index bf29f83..931929c 100644
  }
  
  void GfxRenderingAPIDX11::SetSamplerParameters(int tile, bool linear_filter, uint32_t cms, uint32_t cmt) {
-@@ -615,7 +630,11 @@ void GfxRenderingAPIDX11::SetSamplerParameters(int tile, bool linear_filter, uin
+@@ -615,7 +631,11 @@ void GfxRenderingAPIDX11::SetSamplerParameters(int tile, bool linear_filter, uin
      sampler_desc.MaxLOD = D3D11_FLOAT32_MAX;
  
      TextureData* texture_data = &mTextures[mCurrentTextureIds[tile]];
@@ -456,7 +654,7 @@ index bf29f83..931929c 100644
  
      // This function is called twice per texture, the first one only to set default values.
      // Maybe that could be skipped? Anyway, make sure to release the first default sampler
-@@ -800,11 +819,12 @@ void GfxRenderingAPIDX11::DrawTriangles(float buf_vbo[], size_t buf_vbo_len, siz
+@@ -800,11 +820,12 @@ void GfxRenderingAPIDX11::DrawTriangles(float buf_vbo[], size_t buf_vbo_len, siz
          mContext->IASetInputLayout(mShaderProgram->input_layout.Get());
          mContext->VSSetShader(mShaderProgram->vertex_shader.Get(), 0, 0);
          mContext->PSSetShader(mShaderProgram->pixel_shader.Get(), 0, 0);
@@ -473,7 +671,7 @@ index bf29f83..931929c 100644
      }
  
      if (mLastPrimitaveTopology != D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST) {
-@@ -824,6 +844,7 @@ void GfxRenderingAPIDX11::StartFrame() {
+@@ -824,6 +845,7 @@ void GfxRenderingAPIDX11::StartFrame() {
      ID3D11Buffer* buffers[3] = { mPerFrameCb.Get(), mPerDrawCb.Get(), mPerPrimDepthCb.Get() };
      mContext->PSSetConstantBuffers(0, 3, buffers);
  
@@ -481,13 +679,13 @@ index bf29f83..931929c 100644
      mPerFrameCbData.noise_frame++;
      if (mPerFrameCbData.noise_frame > 150) {
          // No high values, as noise starts to look ugly
-@@ -961,6 +982,412 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
+@@ -961,6 +983,243 @@ void GfxRenderingAPIDX11::ClearFramebuffer(bool color, bool depth) {
      }
  }
  
 +// Full screen passes. t0 = the picture, t1 = its depth, t2 = result of the pass before,
 +// t3 = depth without actors, t4 = the picture without see-through parts
-+static const char* sFxShader = R"(
++static const char* sFxInputs = R"(
 +cbuffer Params : register(b3) {
 +    float z_near, z_far, start, radius; // depth of field uses start and radius
 +    float3 sun_dir; float tan_fov;      // view space: x right, y up, z away from the camera
@@ -510,10 +708,6 @@ index bf29f83..931929c 100644
 +    return float4(id == 1 ? 3.0 : -1.0, id == 2 ? -3.0 : 1.0, 0.0, 1.0);
 +}
 +
-+int2 Inside(int2 p) {
-+    return clamp(p, int2(0, 0), int2(size) - 1);
-+}
-+
 +#if MSAA
 +#define Depth(p) depth.Load(p, 0)
 +#define WorldDepth(p) world.Load(p, 0)
@@ -522,178 +716,11 @@ index bf29f83..931929c 100644
 +#define WorldDepth(p) world.Load(int3(p, 0))
 +#endif
 +
-+float ViewZ(int2 p) {
-+    return z_near * z_far / (z_far - Depth(p) * (z_far - z_near));
-+}
-+
-+float3 ViewPos(int2 p) {
-+    float2 ndc = (float2(p) + 0.5) / size * 2.0 - 1.0;
-+    return float3(ndc.x * size.x / size.y * tan_fov, -ndc.y * tan_fov, 1.0) * ViewZ(p);
-+}
-+
-+// blur radius in pixels
-+float Blur(int2 p, float limit) {
-+    return limit * saturate(1.0 - start / ViewZ(p));
-+}
-+
-+float4 PSDepthOfField(float4 pos : SV_Position) : SV_Target {
-+    const int count = 48;
-+    int2 p = int2(pos.xy);
-+    float4 mid = color.Load(int3(p, 0));
-+    float limit = radius * size.y;
-+    float r_max = Blur(p, limit);
-+    if (r_max < 0.5) {
-+        return mid;
-+    }
-+    float3 sum = mid.rgb;
-+    float total = 1.0;
-+    [loop] for (int i = 0; i < count; i++) {
-+        float r = r_max * sqrt((i + 0.5) / count);
-+        float2 dir;
-+        sincos(i * 2.39996323, dir.y, dir.x);
-+        int2 q = Inside(p + int2(round(dir * r)));
-+        // a sharp neighbor keeps its color to itself, so the background does not get a glow around it
-+        float w = saturate(min(Blur(q, limit), r_max) - r + 1.0);
-+        sum += color.Load(int3(q, 0)).rgb * w;
-+        total += w;
-+    }
-+    return float4(sum / total, mid.a);
-+}
-+
-+// How much light reaches a pixel: corners get less, and so does what the sun cannot see
-+float4 PSShade(float4 pos : SV_Position) : SV_Target {
-+    const int count = 12, steps = 16;
-+    const float reach = 24.0, ray = 45.0, thick = 14.0; // world units, Link is 44 tall
-+    int2 p = int2(pos.xy);
-+    float d = Depth(p);
-+    float fog = saturate((d * 1000.0 - fog_near) / (1000.0 - fog_near));
-+    // actors give shadows but get none, every edge of a low poly face would show up as a dark line
-+    if (d >= 1.0 || fog >= 1.0 || d < WorldDepth(p)) {
-+        return 1.0;
-+    }
-+
-+    float3 c = ViewPos(p);
-+    float3 l = c - ViewPos(p - int2(1, 0)), r = ViewPos(p + int2(1, 0)) - c;
-+    float3 u = ViewPos(p - int2(0, 1)) - c, b = c - ViewPos(p + int2(0, 1));
-+    float3 n = normalize(cross(abs(u.z) < abs(b.z) ? u : b, abs(l.z) < abs(r.z) ? l : r));
-+
-+    // the pattern repeats every 4x4 pixels, PSShadeBlur averages four of them
-+    static const float order[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-+    float noise = (order[(p.x & 3) + 4 * (p.y & 3)] + 0.5) / 16.0;
-+    float per_unit = size.y * 0.5 / (tan_fov * c.z);
-+
-+    float closed = 0.0;
-+    float r_max = min(reach * per_unit, size.y * 0.2);
-+    [loop] for (int i = 0; i < count; i++) {
-+        float2 dir;
-+        sincos((i + noise) * 2.39996323, dir.y, dir.x);
-+        int2 q = p + int2(round(dir * r_max * (i + noise) / count));
-+        float3 v = (ViewPos(Inside(q)) - c) / reach;
-+        float vv = dot(v, v);
-+        float f = saturate(1.0 - vv);
-+        closed += f * f * f * max(dot(v, n) - 0.03 - 0.0001 * c.z, 0.0) / (vv + 0.02);
-+    }
-+    float darkest = 0.25 + strength * 0.25;
-+    float shade = 1.0 - min(closed / count * strength * 3.0, darkest) * saturate(r_max * 0.25 - 0.5);
-+
-+    float facing = dot(n, sun_dir);
-+    if (sun_light > 0.0 && facing > 0.05) {
-+        float3 from = c + n * (0.5 + 0.002 * c.z);
-+        float hidden = 0.0;
-+        [loop] for (int k = 0; k < steps; k++) {
-+            float t = (k + noise) / steps;
-+            float3 s = from + sun_dir * ray * t * t;
-+            float2 at = float2(s.x * size.y, -s.y * size.y) / (tan_fov * s.z) * 0.5 + size * 0.5;
-+            if (s.z < z_near || any(at < 0.0) || any(at >= size)) {
-+                break;
-+            }
-+            float behind = s.z - ViewZ(int2(at));
-+            if (behind > 0.3 + 0.002 * s.z && behind < thick) {
-+                hidden = saturate(2.0 - 2.0 * t);
-+                break;
-+            }
-+        }
-+        float lost = min(sun_light * facing / (ambient + sun_light * facing), 0.5) * (0.5 + strength * 0.5);
-+        shade *= 1.0 - lost * hidden * saturate(ray * per_unit * 0.1 - 0.5) * saturate(facing * 5.0);
-+    }
-+    return lerp(shade, 1.0, fog);
-+}
-+
-+float4 PSShadeBlur(float4 pos : SV_Position) : SV_Target {
-+    int2 p = int2(pos.xy);
-+    // 1 / z changes evenly over a flat surface, so a floor seen from the side is blurred as one piece
-+    float z = ViewZ(p), c = 1.0 / z;
-+    float l = c - 1.0 / ViewZ(p - int2(1, 0)), r = 1.0 / ViewZ(p + int2(1, 0)) - c;
-+    float u = c - 1.0 / ViewZ(p - int2(0, 1)), b = 1.0 / ViewZ(p + int2(0, 1)) - c;
-+    float2 slope = float2(abs(l) < abs(r) ? l : r, abs(u) < abs(b) ? u : b);
-+    float sum = 0.0, total = 0.0;
-+    [loop] for (int i = 0; i < 64; i++) {
-+        int2 step = int2(i & 7, i >> 3) - 4;
-+        int2 q = Inside(p + step);
-+        float w = saturate(1.0 - abs(1.0 / ViewZ(q) - c - dot(slope, float2(step))) * z * z / (1.0 + 0.01 * z)) + 0.0001;
-+        sum += last.Load(int3(q, 0)).r * w;
-+        total += w;
-+    }
-+    return float4((sum / total).xxx, 1.0);
-+}
-+
-+// Light that the see-through parts (fire, magic, fairies) added to the solid world
-+float3 Added(int2 p) {
-+    float3 c = color.Load(int3(p, 0)).rgb;
-+    return max(c - solid.Load(int3(p, 0)).rgb, 0.0) * smoothstep(0.3, 0.8, max(c.r, max(c.g, c.b)));
-+}
-+
-+// The same at a quarter of the size
-+float4 PSBright(float4 pos : SV_Position) : SV_Target {
-+    float3 sum = 0.0;
-+    [loop] for (int i = 0; i < 16; i++) {
-+        sum += Added(Inside(int2(pos.xy) * 4 + int2(i & 3, i >> 2)));
-+    }
-+    return float4(sum / 16.0, 1.0);
-+}
-+
-+float4 PSSpread(float4 pos : SV_Position) : SV_Target {
-+    float2 quarter = ceil(size / 4.0);
-+    float3 sum = 0.0;
-+    float total = 0.0;
-+    [loop] for (int i = -8; i <= 8; i++) {
-+        float w = exp(-i * i / 24.0);
-+        sum += last.SampleLevel(linear_clamp, pos.xy / quarter + step_dir * i, 0).rgb * w;
-+        total += w;
-+    }
-+    return float4(sum / total, 1.0);
-+}
-+
-+float4 PSGlow(float4 pos : SV_Position) : SV_Target {
-+    // only around the light, on the light itself it would wash out the colors
-+    float3 around = max(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb - Added(int2(pos.xy)), 0.0);
-+    return float4(around * strength * 2.0, 1.0);
-+}
-+
-+// The bright parts of the picture, size = that of the small target
-+float4 PSBloomBright(float4 pos : SV_Position) : SV_Target {
-+    float3 sum = 0.0;
-+    [loop] for (int i = 0; i < 64; i++) {
-+        float2 at = floor(pos.xy) + (float2(i & 7, i >> 3) + 0.5) / 8.0;
-+        float3 c = color.SampleLevel(linear_clamp, at / size, 0).rgb;
-+        sum += dot(c, float3(0.293, 0.582, 0.113)) - 0.004 > start ? c : 0.0;
-+    }
-+    return float4(sum / 64.0, 1.0);
-+}
-+
-+// Four rounds of the 3DS blur (79, 95, 79) / 255 in one
-+float4 PSBloomBlur(float4 pos : SV_Position) : SV_Target {
-+    static const float weight[5] = { 0.23439, 0.19701, 0.11677, 0.04431, 0.00921 };
-+    float3 sum = 0.0;
-+    [loop] for (int i = -4; i <= 4; i++) {
-+        sum += last.SampleLevel(linear_clamp, (pos.xy + step_dir * i) / size, 0).rgb * weight[abs(i)];
-+    }
-+    return float4(sum, 1.0);
-+}
-+
-+float4 PSBloom(float4 pos : SV_Position) : SV_Target {
-+    return float4(last.SampleLevel(linear_clamp, pos.xy / size, 0).rgb * strength, 1.0);
-+}
++#define Pick(from, p) from.Load(int3(p, 0))
++#define Smooth(from, uv) from.SampleLevel(linear_clamp, uv, 0)
++#define LOOP [loop]
++static const float kOrder[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
++static const float kBlur[5] = { 0.23439, 0.19701, 0.11677, 0.04431, 0.00921 };
 +)";
 +
 +void GfxRenderingAPIDX11::FxPass(const char* entry, FxTexture* to, FxTexture* last, ID3D11BlendState* blend) {
@@ -701,8 +728,10 @@ index bf29f83..931929c 100644
 +    const char* msaa = fb.msaa_level > 1 ? "1" : "0";
 +    auto compile = [&](const char* name, const char* profile) {
 +        const D3D_SHADER_MACRO defines[] = { { "MSAA", msaa }, { nullptr, nullptr } };
++        const std::string text = std::string(sFxInputs) + kEffectShader + "float4 PSMain(float4 pos : SV_Position) : " +
++                                 "SV_Target { return " + entry + "(pos.xy); }";
 +        ComPtr<ID3DBlob> blob, error;
-+        HRESULT hr = mD3dCompile(sFxShader, strlen(sFxShader), nullptr, defines, nullptr, name, profile,
++        HRESULT hr = mD3dCompile(text.data(), text.size(), nullptr, defines, nullptr, name, profile,
 +                                 D3DCOMPILE_OPTIMIZATION_LEVEL2, 0, blob.GetAddressOf(), error.GetAddressOf());
 +        if (FAILED(hr)) {
 +            SPDLOG_ERROR("Effect shader {}: {}", name, error ? (char*)error->GetBufferPointer() : "");
@@ -717,7 +746,7 @@ index bf29f83..931929c 100644
 +    }
 +    ComPtr<ID3D11PixelShader>& shader = mFxPixelShaders[std::string(entry) + msaa];
 +    if (shader.Get() == nullptr) {
-+        ComPtr<ID3DBlob> blob = compile(entry, "ps_4_1");
++        ComPtr<ID3DBlob> blob = compile("PSMain", "ps_4_1");
 +        ThrowIfFailed(mDevice->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
 +                                                 shader.GetAddressOf()));
 +    }
@@ -836,14 +865,14 @@ index bf29f83..931929c 100644
 +
 +    if (effect == FX_SHADOWS) {
 +        resize(mFxShade, desc.Width, desc.Height, DXGI_FORMAT_R8_UNORM);
-+        FxPass("PSShade", &mFxShade, nullptr, nullptr);
-+        FxPass("PSShadeBlur", nullptr, &mFxShade, mFxMultiply.Get());
++        FxPass("Shade", &mFxShade, nullptr, nullptr);
++        FxPass("ShadeBlur", nullptr, &mFxShade, mFxMultiply.Get());
 +    } else if (effect == FX_GLOW_START) {
 +        copyPicture(mFxSolid);
 +    } else {
 +        copyPicture(mFxColor);
 +        if (effect == FX_DEPTH_OF_FIELD) {
-+            FxPass("PSDepthOfField", nullptr, nullptr, nullptr);
++            FxPass("DepthOfField", nullptr, nullptr, nullptr);
 +        } else if (effect == FX_BLOOM) {
 +            // the sizes of the 3DS game, so the light spreads equally far
 +            auto pass = [&](const char* entry, int to, FxTexture* last, float stepX, float stepY) {
@@ -853,26 +882,26 @@ index bf29f83..931929c 100644
 +                setParams(stepX, stepY);
 +                FxPass(entry, &mFxBloom[to], last, nullptr);
 +            };
-+            pass("PSBloomBright", 0, nullptr, 0.0f, 0.0f);
-+            pass("PSBloomBlur", 1, &mFxBloom[0], 1.0f, 0.0f);
-+            pass("PSBloomBlur", 0, &mFxBloom[1], 0.0f, 1.0f);
-+            pass("PSBloomBlur", 2, &mFxBloom[0], 1.0f, 0.0f);
-+            pass("PSBloomBlur", 3, &mFxBloom[2], 0.0f, 1.0f);
++            pass("BloomBright", 0, nullptr, 0.0f, 0.0f);
++            pass("BloomBlur", 1, &mFxBloom[0], 1.0f, 0.0f);
++            pass("BloomBlur", 0, &mFxBloom[1], 0.0f, 1.0f);
++            pass("BloomBlur", 2, &mFxBloom[0], 1.0f, 0.0f);
++            pass("BloomBlur", 3, &mFxBloom[2], 0.0f, 1.0f);
 +            cb[12] = (float)desc.Width;
 +            cb[13] = (float)desc.Height;
 +            setParams(0.0f, 0.0f);
-+            FxPass("PSBloom", nullptr, &mFxBloom[3], mFxAdd.Get());
++            FxPass("Bloom", nullptr, &mFxBloom[3], mFxAdd.Get());
 +        } else {
 +            for (FxTexture& t : mFxGlow) {
 +                resize(t, (desc.Width + 3) / 4, (desc.Height + 3) / 4, DXGI_FORMAT_R8G8B8A8_UNORM);
 +            }
 +            const float step = 0.005f;
-+            FxPass("PSBright", &mFxGlow[0], nullptr, nullptr);
++            FxPass("Bright", &mFxGlow[0], nullptr, nullptr);
 +            setParams(step * desc.Height / desc.Width, 0.0f);
-+            FxPass("PSSpread", &mFxGlow[1], &mFxGlow[0], nullptr);
++            FxPass("Spread", &mFxGlow[1], &mFxGlow[0], nullptr);
 +            setParams(0.0f, step);
-+            FxPass("PSSpread", &mFxGlow[0], &mFxGlow[1], nullptr);
-+            FxPass("PSGlow", nullptr, &mFxGlow[0], mFxScreen.Get());
++            FxPass("Spread", &mFxGlow[0], &mFxGlow[1], nullptr);
++            FxPass("Glow", nullptr, &mFxGlow[0], mFxScreen.Get());
 +        }
 +    }
 +
@@ -896,10 +925,10 @@ index bf29f83..931929c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..fa2cf09
+index 0000000..f3d68a2
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,687 @@
+@@ -0,0 +1,431 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -922,76 +951,26 @@ index 0000000..fa2cf09
 +#define DECLARE_GFX_DXGI_FUNCTIONS
 +#include "fast/backends/gfx_dxgi.h"
 +
-+#include "fast/resource/type/Texture.h"
-+#include "ship/Context.h"
-+#include "ship/resource/ResourceManager.h"
-+#include "ship/resource/type/Blob.h"
++#include "fast/backends/gfx_model.h"
 +#include "spdlog/spdlog.h"
 +
 +using Microsoft::WRL::ComPtr;
 +
 +namespace Fast {
 +
-+// The model file: header, texture names, materials, meshes, vertices, indices, animations, their values, shader text.
-+// "M3S2": then a u32 number of bones, model space to bone (12 floats each), and a ModelWeight for each vertex.
-+// A texture name like ">8" is the texture that the game puts in that segment
-+struct ModelHeader {
-+    uint32_t magic, textures, materials, meshes, vertices, indices, tracks, values, text;
-+};
-+
-+struct ModelMaterial {
-+    float cb[72]; // MaterialCB below
-+    int32_t texture[3];
-+    uint8_t wrap[3][2]; // 0 repeat, 1 clamp, 2 mirror
-+    uint8_t twoSided, depthWrite;
-+    uint32_t blend; // 0 none, else source | target << 4 | subtract << 8, in D3D11_BLEND values
-+    uint32_t shader, shaderSize;
-+};
-+
-+struct ModelMesh {
-+    uint32_t material, first, count;
-+};
-+
-+struct ModelVertex {
-+    float pos[3];
-+    int8_t normal[4];
-+    uint8_t color[4];
-+    float uv[2];
-+};
-+
-+struct ModelWeight {
-+    uint8_t bone[4], weight[4];
-+};
-+constexpr uint32_t kMaxBones = 128;
-+
-+// One value per 3DS frame. Channels 0 to 14 move a texture (5 each: shift x, y, turn, scale x, y),
-+// from 16 on they replace the float cb[channel - 16]. Loop 3 and 4: the primitive or environment color goes there
-+struct ModelTrack {
-+    uint32_t material, channel, frames, first, loop;
-+};
-+
-+struct DX11Model {
-+    std::shared_ptr<Ship::IResource> file;
-+    const ModelMaterial* materials;
-+    const ModelMesh* meshes;
-+    const ModelTrack* tracks;
-+    const float* values;
-+    ModelHeader header;
-+    ComPtr<ID3D11Buffer> vertices, indices, weights;
-+    std::vector<std::array<float, 12>> toBone;
-+    ComPtr<ID3D11ShaderResourceView> curves;
-+    std::vector<std::shared_ptr<DX11ModelTexture>> textures;
-+    std::vector<int> segments; // of each texture, 0: a fixed one
-+    std::vector<ID3D11PixelShader*> shaders;
++struct DX11Model : ModelFile {
++    ComPtr<ID3D11Buffer> vertexBuffer, indexBuffer, weightBuffer;
++    ComPtr<ID3D11ShaderResourceView> curveView;
++    std::vector<std::shared_ptr<DX11ModelTexture>> pictures; // of each texture
++    std::vector<ID3D11PixelShader*> pixelShaders;
 +    std::unordered_map<std::string, std::shared_ptr<DX11ModelTexture>> faces; // keeps the used ones loaded
-+    uint32_t lastFrame, setSize; // vertices per color set
 +};
 +
 +struct DX11ModelTexture {
 +    ComPtr<ID3D11ShaderResourceView> view;
 +};
 +
-+static const char* sModelShader = R"(
++static const char* sModelInputs = R"(
 +cbuffer FrameCB : register(b4) {
 +    row_major float4x4 uClip;  // model to screen
 +    row_major float4x4 uWorld;
@@ -1074,57 +1053,10 @@ index 0000000..fa2cf09
 +    return o;
 +}
 +
-+float2 Uv(int unit, float2 uv) {
-+    return float2(dot(uUv[unit * 2].xyw, float3(uv, 1.0)), dot(uUv[unit * 2 + 1].xyw, float3(uv, 1.0)));
-+}
-+float2 Sphere(float3 n) {
-+    return float2(dot(n, uRight.xyz), dot(n, uUp.xyz)) * 0.5 + 0.5;
-+}
 +float Curve(float index, float at) {
 +    float width, height;
 +    uCurves.GetDimensions(width, height);
 +    return uCurves.SampleLevel(uSmpCurve, float2((saturate(at) * 255.0 + 0.5) / 256.0, (uMisc.y + index + 0.5) / height), 0).r;
-+}
-+// the 3DS turns the bump by the half vector between the normal and the camera axis
-+float3 Bump(float3 n, float3 bump, bool renorm) {
-+    if (renorm) {
-+        bump.z = sqrt(max(1.0 - dot(bump.xy, bump.xy), 0.0));
-+    }
-+    float3 b = bump.x * uRight.xyz + bump.y * uUp.xyz + bump.z * uBack.xyz;
-+    float3 h = n + uBack.xyz;
-+    float size = dot(h, h);
-+    return size < 1e-6 ? n : 2.0 * dot(h, b) / size * h - b;
-+}
-+float3 Lamps(float3 at, float3 n) {
-+    float3 sum = 0.0;
-+    for (int i = 0; i < (int)uFogRange.z; i++) {
-+        float3 d = uLampPos[i].xyz - at;
-+        float size = max(length(d), 0.001);
-+        sum += saturate(dot(d / size, n)) * saturate(1.0 - size / uLampPos[i].w) * uLampColor[i].rgb;
-+    }
-+    return sum;
-+}
-+float FogStep(float s, float scale) {
-+    return saturate((5.0 / (1.0 - s / 128.0 / scale) - uFogRange.x) / (uFogRange.y - uFogRange.x));
-+}
-+float Fog(float2 depth) {
-+    if (uFogRange.w == 0.0) {
-+        return saturate(depth.x / depth.y * uFogRange.x + uFogRange.y);
-+    }
-+    float scale = uFogRange.w / (uFogRange.w - 5.0);
-+    float z = saturate(scale * (1.0 - 5.0 / max(depth.y, 5.0))) * 128.0;
-+    float s = min(floor(z), 127.0);
-+    return lerp(FogStep(s, scale), FogStep(s + 1.0, scale), z - s);
-+}
-+float4 Finish(float4 c, float2 depth) {
-+    c *= uTint;
-+    if (uMisc.z * uFogColor.w > 0.0) {
-+        c.rgb = lerp(c.rgb, uFogColor.rgb, Fog(depth));
-+    }
-+#ifdef SRGB
-+    c.rgb = c.rgb < 0.0031308 ? c.rgb * 12.92 : 1.055 * pow(abs(c.rgb), 1.0 / 2.4) - 0.055;
-+#endif
-+    return c;
 +}
 +)";
 +
@@ -1141,76 +1073,39 @@ index 0000000..fa2cf09
 +    return blob;
 +}
 +
-+// A picture of a texture pack: a DDS file with all its sizes, DXT1 or DXT5
-+static ComPtr<ID3D11ShaderResourceView> LoadDds(ID3D11Device* device, const uint8_t* at, size_t left) {
-+    uint32_t head[32];
-+    memcpy(head, at, sizeof(head));
-+    const uint32_t kind = head[21], block = kind == MAKEFOURCC('D', 'X', 'T', '1') ? 8 : 16;
-+    UINT width = head[4], height = head[3];
-+    std::vector<D3D11_SUBRESOURCE_DATA> sizes;
-+    ComPtr<ID3D11ShaderResourceView> view;
-+    if (block == 16 && kind != MAKEFOURCC('D', 'X', 'T', '5')) {
-+        return view;
-+    }
-+    at += sizeof(head);
-+    left -= sizeof(head);
-+    while (sizes.size() < std::max(head[7], 1u) && width > 0 && height > 0) {
-+        const UINT pitch = (width + 3) / 4 * block;
-+        const size_t bytes = (size_t)pitch * ((height + 3) / 4);
-+        if (bytes > left) {
-+            return view;
-+        }
-+        sizes.push_back({ at, pitch, 0 });
-+        at += bytes;
-+        left -= bytes;
-+        width = std::max(width / 2, 1u);
-+        height = std::max(height / 2, 1u);
-+    }
-+    CD3D11_TEXTURE2D_DESC desc(block == 8 ? DXGI_FORMAT_BC1_UNORM : DXGI_FORMAT_BC3_UNORM, head[4], head[3], 1,
-+                               (UINT)sizes.size(), D3D11_BIND_SHADER_RESOURCE, D3D11_USAGE_IMMUTABLE);
-+    ComPtr<ID3D11Texture2D> data;
-+    if (!sizes.empty() && SUCCEEDED(device->CreateTexture2D(&desc, sizes.data(), data.GetAddressOf()))) {
-+        ThrowIfFailed(device->CreateShaderResourceView(data.Get(), nullptr, view.GetAddressOf()));
-+    }
-+    return view;
-+}
-+
 +std::shared_ptr<DX11ModelTexture> GfxRenderingAPIDX11::GetModelTexture(const std::string& path) {
 +    std::weak_ptr<DX11ModelTexture>& known = mModelTextures[path];
 +    if (auto texture = known.lock()) {
 +        return texture;
 +    }
 +    auto texture = std::make_shared<DX11ModelTexture>();
-+    auto image =
-+        std::dynamic_pointer_cast<Texture>(Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(path));
-+    if (image == nullptr || image->ImageData == nullptr) {
-+        SPDLOG_ERROR("Model texture {} is missing", path);
++    const ModelImage image = ReadModelImage(path);
++    if (image.sizes.empty()) {
 +        return texture;
 +    }
-+    if (image->ImageDataSize > 128 && memcmp(image->ImageData, "DDS ", 4) == 0) {
-+        texture->view = LoadDds(mDevice.Get(), image->ImageData, image->ImageDataSize);
-+        if (texture->view == nullptr) {
-+            SPDLOG_ERROR("Model texture {} is a DDS file of an unknown kind", path);
-+        }
-+        // The graphics card has it now, a second copy costs too much memory
-+        Ship::Context::GetRawInstance()->GetResourceManager()->UnloadResource(image->GetInitData()->Path);
-+        known = texture;
-+        return texture;
-+    }
-+    // a replacement texture is bigger than its own size field says
-+    const UINT width = (UINT)(image->Width * image->HByteScale), height = (UINT)(image->Height * image->VPixelScale);
-+    if (width == 0 || height == 0 || (size_t)width * height * 4 > image->ImageDataSize) {
-+        SPDLOG_ERROR("Model texture {} is not RGBA32", path);
-+        return texture;
-+    }
-+    CD3D11_TEXTURE2D_DESC desc(DXGI_FORMAT_R8G8B8A8_UNORM, width, height, 1, 0,
-+                               D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
-+    desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
++    const ModelImage::Size& first = image.sizes[0];
 +    ComPtr<ID3D11Texture2D> data;
-+    ThrowIfFailed(mDevice->CreateTexture2D(&desc, nullptr, data.GetAddressOf()));
-+    ThrowIfFailed(mDevice->CreateShaderResourceView(data.Get(), nullptr, texture->view.GetAddressOf()));
-+    mContext->UpdateSubresource(data.Get(), 0, nullptr, image->ImageData, width * 4, 0);
-+    mContext->GenerateMips(texture->view.Get());
++    if (image.block != 0) {
++        std::vector<D3D11_SUBRESOURCE_DATA> sizes;
++        for (const ModelImage::Size& size : image.sizes) {
++            sizes.push_back({ size.data, size.pitch, 0 });
++        }
++        CD3D11_TEXTURE2D_DESC desc(image.block == 8 ? DXGI_FORMAT_BC1_UNORM : DXGI_FORMAT_BC3_UNORM, first.width,
++                                   first.height, 1, (UINT)sizes.size(), D3D11_BIND_SHADER_RESOURCE,
++                                   D3D11_USAGE_IMMUTABLE);
++        if (SUCCEEDED(mDevice->CreateTexture2D(&desc, sizes.data(), data.GetAddressOf()))) {
++            ThrowIfFailed(mDevice->CreateShaderResourceView(data.Get(), nullptr, texture->view.GetAddressOf()));
++        }
++    } else {
++        CD3D11_TEXTURE2D_DESC desc(DXGI_FORMAT_R8G8B8A8_UNORM, first.width, first.height, 1, 0,
++                                   D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET);
++        desc.MiscFlags = D3D11_RESOURCE_MISC_GENERATE_MIPS;
++        ThrowIfFailed(mDevice->CreateTexture2D(&desc, nullptr, data.GetAddressOf()));
++        ThrowIfFailed(mDevice->CreateShaderResourceView(data.Get(), nullptr, texture->view.GetAddressOf()));
++        mContext->UpdateSubresource(data.Get(), 0, nullptr, first.data, first.pitch, 0);
++        mContext->GenerateMips(texture->view.Get());
++    }
++    DropModelImage(image);
 +    known = texture;
 +    return texture;
 +}
@@ -1219,7 +1114,7 @@ index 0000000..fa2cf09
 +    auto [it, isNew] = mModelShaders.try_emplace(text);
 +    if (isNew) {
 +        ComPtr<ID3DBlob> blob =
-+            CompileModelShader(mD3dCompile, std::string(sModelShader) + text, "PSMain", "ps_4_0", mSrgbMode);
++            CompileModelShader(mD3dCompile, std::string(sModelInputs) + kModelShader + text, "PSMain", "ps_4_0", mSrgbMode);
 +        if (blob != nullptr) {
 +            ThrowIfFailed(mDevice->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr,
 +                                                     it->second.GetAddressOf()));
@@ -1229,147 +1124,34 @@ index 0000000..fa2cf09
 +}
 +
 +std::shared_ptr<DX11Model> GfxRenderingAPIDX11::LoadModel(const char* path) {
-+    auto file = std::dynamic_pointer_cast<Ship::Blob>(
-+        Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(path));
-+    ModelHeader h;
-+    if (file == nullptr || file->Data.size() < sizeof(h)) {
-+        return nullptr;
-+    }
-+    const uint8_t* at = file->Data.data();
-+    memcpy(&h, at, sizeof(h));
-+    const size_t size = sizeof(h) + (size_t)h.textures * 64 + (size_t)h.materials * (sizeof(ModelMaterial) + 3 * 512) +
-+                        (size_t)h.meshes * sizeof(ModelMesh) + (size_t)h.vertices * sizeof(ModelVertex) +
-+                        (size_t)h.indices * 4 + (size_t)h.tracks * sizeof(ModelTrack) + (size_t)h.values * 4 + h.text;
-+    const bool isSkinned = h.magic == 0x3253334D;
-+    if ((h.magic != 0x3244334D && !isSkinned) || size > file->Data.size() || h.vertices == 0 || h.indices == 0) {
-+        SPDLOG_ERROR("Model {} is damaged", path);
-+        return nullptr;
-+    }
 +    auto model = std::make_shared<DX11Model>();
-+    model->file = file;
-+    model->header = h;
-+    auto take = [&](size_t bytes) {
-+        const uint8_t* start = at;
-+        at += bytes;
-+        return start;
-+    };
-+    take(sizeof(h));
-+    const char* names = (const char*)take((size_t)h.textures * 64);
++    if (!ReadModel(path, *model)) {
++        return nullptr;
++    }
++    const ModelHeader& h = model->header;
 +    for (uint32_t i = 0; i < h.textures; i++) {
-+        const std::string name(names + i * 64, strnlen(names + i * 64, 64));
-+        const int segment = name[0] == '>' ? atoi(name.c_str() + 1) & 15 : 0;
-+        model->segments.push_back(segment);
-+        model->textures.push_back(segment ? nullptr : GetModelTexture(name));
++        model->pictures.push_back(model->segments[i] ? nullptr : GetModelTexture(model->textures[i]));
 +    }
-+    model->materials = (const ModelMaterial*)take(h.materials * sizeof(ModelMaterial));
-+    const uint8_t* curves = take((size_t)h.materials * 3 * 512);
-+    model->meshes = (const ModelMesh*)take(h.meshes * sizeof(ModelMesh));
-+    const uint8_t* vertices = take(h.vertices * sizeof(ModelVertex));
-+    const uint8_t* indices = take(h.indices * 4);
-+    model->setSize = *std::max_element((const uint32_t*)indices, (const uint32_t*)indices + h.indices) + 1;
-+    model->tracks = (const ModelTrack*)take(h.tracks * sizeof(ModelTrack));
-+    model->values = (const float*)take(h.values * 4);
-+    const char* text = (const char*)take(h.text);
-+    for (uint32_t i = 0; i < h.materials; i++) {
-+        const ModelMaterial& m = model->materials[i];
-+        model->shaders.push_back((size_t)m.shader + m.shaderSize <= h.text
-+                                     ? GetModelShader(std::string(text + m.shader, m.shaderSize))
-+                                     : nullptr);
++    for (const std::string& text : model->shaders) {
++        model->pixelShaders.push_back(text.empty() ? nullptr : GetModelShader(text));
 +    }
-+
 +    auto buffer = [&](const uint8_t* data, UINT bytes, UINT bind, ComPtr<ID3D11Buffer>& to) {
 +        CD3D11_BUFFER_DESC desc(bytes, bind, D3D11_USAGE_IMMUTABLE);
 +        D3D11_SUBRESOURCE_DATA start = { data, 0, 0 };
 +        ThrowIfFailed(mDevice->CreateBuffer(&desc, &start, to.GetAddressOf()));
 +    };
-+    buffer(vertices, h.vertices * sizeof(ModelVertex), D3D11_BIND_VERTEX_BUFFER, model->vertices);
-+    buffer(indices, h.indices * 4, D3D11_BIND_INDEX_BUFFER, model->indices);
-+    if (isSkinned) {
-+        const size_t left = file->Data.data() + file->Data.size() - at;
-+        uint32_t bones = 0;
-+        if (left >= 4) {
-+            memcpy(&bones, take(4), 4);
-+        }
-+        if (bones == 0 || bones > kMaxBones || left < 4 + bones * 48 + (size_t)h.vertices * sizeof(ModelWeight)) {
-+            SPDLOG_ERROR("Model {} has damaged bones", path);
-+            return nullptr;
-+        }
-+        model->toBone.resize(bones);
-+        memcpy(model->toBone.data(), take(bones * 48), bones * 48);
-+        buffer(take(h.vertices * sizeof(ModelWeight)), h.vertices * sizeof(ModelWeight), D3D11_BIND_VERTEX_BUFFER,
-+               model->weights);
++    buffer(model->vertices, h.vertices * sizeof(ModelVertex), D3D11_BIND_VERTEX_BUFFER, model->vertexBuffer);
++    buffer(model->indices, h.indices * 4, D3D11_BIND_INDEX_BUFFER, model->indexBuffer);
++    if (!model->toBone.empty()) {
++        buffer(model->weights, h.vertices * sizeof(ModelWeight), D3D11_BIND_VERTEX_BUFFER, model->weightBuffer);
 +    }
 +    CD3D11_TEXTURE2D_DESC desc(DXGI_FORMAT_R16_FLOAT, 256, h.materials * 3, 1, 1, D3D11_BIND_SHADER_RESOURCE,
 +                               D3D11_USAGE_IMMUTABLE);
-+    D3D11_SUBRESOURCE_DATA start = { curves, 512, 0 };
++    D3D11_SUBRESOURCE_DATA start = { model->curves, 512, 0 };
 +    ComPtr<ID3D11Texture2D> data;
 +    ThrowIfFailed(mDevice->CreateTexture2D(&desc, &start, data.GetAddressOf()));
-+    ThrowIfFailed(mDevice->CreateShaderResourceView(data.Get(), nullptr, model->curves.GetAddressOf()));
++    ThrowIfFailed(mDevice->CreateShaderResourceView(data.Get(), nullptr, model->curveView.GetAddressOf()));
 +    return model;
-+}
-+
-+// The material values of this moment
-+static void AnimateMaterial(const DX11Model& model, uint32_t index, float time, const ModelFrame& frame, float cb[72]) {
-+    memcpy(cb, model.materials[index].cb, sizeof(model.materials[index].cb));
-+    float move[3][5];
-+    uint32_t moved = 0; // one bit for each channel
-+    for (uint32_t i = 0; i < model.header.tracks; i++) {
-+        const ModelTrack& t = model.tracks[i];
-+        if (t.material == index && t.loop >= 3 && t.channel >= 16 && t.channel + 3 <= 16 + 72) {
-+            std::copy_n(t.loop == 3 ? frame.prim : frame.env, 3, cb + t.channel - 16);
-+            continue;
-+        }
-+        if (t.material != index || t.frames < 2 || (size_t)t.first + t.frames > model.header.values) {
-+            continue;
-+        }
-+        // the last value is the end of the round, so it never blends into the first
-+        const float end = (float)(t.frames - 1);
-+        const float at = t.loop == 2 ? std::min(frame.day[0], end) : t.loop ? fmodf(time, end) : std::min(time, end);
-+        const uint32_t low = std::min((uint32_t)at, t.frames - 2);
-+        const float* v = model.values + t.first + low;
-+        const float value = v[0] + (v[1] - v[0]) * (at - low);
-+        if (t.channel < 15) {
-+            move[t.channel / 5][t.channel % 5] = value;
-+            moved |= 1 << t.channel;
-+        } else if (t.channel >= 16 && t.channel < 16 + 72) {
-+            cb[t.channel - 16] = value;
-+        }
-+    }
-+    cb[16 + 3] *= frame.day[1]; // the alpha of the first constant color
-+    if (frame.flame[3] > 1.0f && index == 0) {
-+        std::copy_n(frame.flame, 3, cb + 32);
-+    } else if (frame.flame[3] > 0.0f && index == 0) {
-+        const float torch[3] = { 1.0f, 0.6f, 0.3f }; // the track moves around this color
-+        for (int i = 0; i < 3; i++) {
-+            cb[16 + i] += frame.flame[i] - torch[i];
-+        }
-+    }
-+    for (int i = 0; i < 3; i++) {
-+        const uint32_t own = moved >> (i * 5) & 31;
-+        if (own == 0) {
-+            continue;
-+        }
-+        // A track replaces the fixed value of the material, the other values are taken back out of its matrix
-+        float* uv = cb + 44 + i * 8; // uUv
-+        float sx = hypotf(uv[0], uv[1]);
-+        if (!(own & 4) && uv[0] < 0.0f) {
-+            sx = -sx;
-+        }
-+        const float c = sx != 0.0f ? uv[0] / sx : 1.0f, s = sx != 0.0f ? -uv[1] / sx : 0.0f;
-+        const float sy = uv[4] * s + uv[5] * c;
-+        const float fixed[5] = { sx != 0.0f ? 0.5f * s - 0.5f * c + 0.5f - uv[3] / sx : 0.0f,
-+                                 sy != 0.0f ? -0.5f * s - 0.5f * c + 0.5f - uv[7] / sy : 0.0f, atan2f(s, c), sx, sy };
-+        for (int k = 0; k < 5; k++) {
-+            if (!(own >> k & 1)) {
-+                move[i][k] = fixed[k];
-+            }
-+        }
-+        const auto& [x, y, turn, w, h] = move[i];
-+        const float si = sinf(turn), co = cosf(turn);
-+        const float row[8] = { w * co, -w * si, 0.0f, w * (0.5f * si - 0.5f * co + 0.5f - x),
-+                               h * si, h * co,  0.0f, h * (-0.5f * si - 0.5f * co + 0.5f - y) };
-+        std::copy_n(row, 8, uv);
-+    }
 +}
 +
 +void GfxRenderingAPIDX11::ClearModels() {
@@ -1380,7 +1162,7 @@ index 0000000..fa2cf09
 +                                    bool solid, bool blended) {
 +    bool isLeft = false;
 +    if (mModelVertexShader.Get() == nullptr) {
-+        ComPtr<ID3DBlob> blob = CompileModelShader(mD3dCompile, sModelShader, "VSMain", "vs_4_0", false);
++        ComPtr<ID3DBlob> blob = CompileModelShader(mD3dCompile, sModelInputs, "VSMain", "vs_4_0", false);
 +        if (blob == nullptr) {
 +            throw Ship::HResultException(E_FAIL, "Model shader compilation failed");
 +        }
@@ -1395,7 +1177,7 @@ index 0000000..fa2cf09
 +        };
 +        ThrowIfFailed(mDevice->CreateInputLayout(layout, 5, blob->GetBufferPointer(), blob->GetBufferSize(),
 +                                                 mModelLayout.GetAddressOf()));
-+        blob = CompileModelShader(mD3dCompile, sModelShader, "VSSkin", "vs_4_0", false);
++        blob = CompileModelShader(mD3dCompile, sModelInputs, "VSSkin", "vs_4_0", false);
 +        if (blob == nullptr) {
 +            throw Ship::HResultException(E_FAIL, "Model shader compilation failed");
 +        }
@@ -1451,21 +1233,12 @@ index 0000000..fa2cf09
 +        if (pose.bones.size() < model.toBone.size()) {
 +            return false;
 +        }
-+        std::array<float, 12> skin[kMaxBones] = {};
-+        for (size_t b = 0; b < model.toBone.size(); b++) {
-+            const float *world = pose.bones[b].data(), *local = model.toBone[b].data();
-+            for (int i = 0; i < 12; i++) {
-+                const float* w = world + i / 4 * 4;
-+                skin[b][i] = w[0] * local[i % 4] + w[1] * local[4 + i % 4] + w[2] * local[8 + i % 4];
-+            }
-+            for (int i = 0; i < 3; i++) {
-+                skin[b][i * 4 + 3] += world[i * 4 + 3];
-+            }
-+        }
-+        mContext->UpdateSubresource(mModelBonesCb.Get(), 0, nullptr, skin, 0, 0);
++        const auto skin = SkinModel(model, pose);
++        mContext->UpdateSubresource(mModelBonesCb.Get(), 0, nullptr, skin.data(), 0, 0);
 +        mContext->VSSetConstantBuffers(6, 1, mModelBonesCb.GetAddressOf());
 +    }
-+    ID3D11Buffer* vertices[2] = { model.vertices.Get(), isSkinned ? model.weights.Get() : model.vertices.Get() };
++    ID3D11Buffer* vertices[2] = { model.vertexBuffer.Get(),
++                                  isSkinned ? model.weightBuffer.Get() : model.vertexBuffer.Get() };
 +    const UINT stride[2] = { sizeof(ModelVertex), isSkinned ? (UINT)sizeof(ModelWeight) : (UINT)sizeof(ModelVertex) };
 +    UINT offset[2] = {};
 +    for (int i = 0; i < 2 && !isSkinned; i++) {
@@ -1473,7 +1246,7 @@ index 0000000..fa2cf09
 +        offset[i] = first + model.setSize <= model.header.vertices ? first * stride[i] : 0;
 +    }
 +    mContext->IASetVertexBuffers(0, 2, vertices, stride, offset);
-+    mContext->IASetIndexBuffer(model.indices.Get(), DXGI_FORMAT_R32_UINT, 0);
++    mContext->IASetIndexBuffer(model.indexBuffer.Get(), DXGI_FORMAT_R32_UINT, 0);
 +    mContext->IASetInputLayout(isSkinned ? mModelSkinLayout.Get() : mModelLayout.Get());
 +    mContext->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 +    mContext->VSSetShader(isSkinned ? mModelSkinShader.Get() : mModelVertexShader.Get(), nullptr, 0);
@@ -1502,7 +1275,7 @@ index 0000000..fa2cf09
 +        }
 +    }
 +    auto view = [&](int t) {
-+        const DX11ModelTexture* texture = model.segments[t] ? faces[model.segments[t]].get() : model.textures[t].get();
++        const DX11ModelTexture* texture = model.segments[t] ? faces[model.segments[t]].get() : model.pictures[t].get();
 +        return texture == nullptr ? nullptr : texture->view.Get();
 +    };
 +    // Parts behind the far plane of the camera must still pass the depth test
@@ -1514,7 +1287,7 @@ index 0000000..fa2cf09
 +    uint32_t last = UINT32_MAX;
 +    for (uint32_t i = 0; i < model.header.meshes; i++) {
 +        const ModelMesh& mesh = model.meshes[i];
-+        if (mesh.material >= model.header.materials || model.shaders[mesh.material] == nullptr ||
++        if (mesh.material >= model.header.materials || model.pixelShaders[mesh.material] == nullptr ||
 +            (size_t)mesh.first + mesh.count > model.header.indices) {
 +            continue;
 +        }
@@ -1535,11 +1308,11 @@ index 0000000..fa2cf09
 +                samplers[t] = sampler(m.wrap[t]);
 +            }
 +            const uint8_t clamped[2] = { 1, 1 };
-+            views[3] = model.curves.Get();
++            views[3] = model.curveView.Get();
 +            samplers[3] = sampler(clamped);
 +            mContext->PSSetShaderResources(0, 4, views);
 +            mContext->PSSetSamplers(0, 4, samplers);
-+            mContext->PSSetShader(model.shaders[last], nullptr, 0);
++            mContext->PSSetShader(model.pixelShaders[last], nullptr, 0);
 +            mContext->RSSetState(mModelRaster[(frame.mirrored ? 2 : 0) + (m.twoSided ? 1 : 0)].Get());
 +            mContext->OMSetDepthStencilState(mModelDepth[m.depthWrite ? 1 : 0].Get(), 0);
 +            // Without its own blending a model fades by the blend factor, and so does added light
@@ -1602,6 +1375,1248 @@ index 09c04da..241c769 100644
              mPosX = conf->GetInt("Window.PositionX", 100);
              mPosY = conf->GetInt("Window.PositionY", 100);
              if (!GetMonitorAtCoords(monitor_list, mPosX, mPosY, current_width, current_height,
+diff --git a/src/fast/backends/gfx_model.cpp b/src/fast/backends/gfx_model.cpp
+new file mode 100644
+index 0000000..b50797b
+--- /dev/null
++++ b/src/fast/backends/gfx_model.cpp
+@@ -0,0 +1,437 @@
++#include "fast/backends/gfx_model.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++
++#include "fast/resource/type/Texture.h"
++#include "ship/Context.h"
++#include "ship/resource/ResourceManager.h"
++#include "ship/resource/type/Blob.h"
++#include "spdlog/spdlog.h"
++
++namespace Fast {
++
++const char* const kModelShader = R"(
++float2 Uv(int unit, float2 uv) {
++    return float2(dot(uUv[unit * 2].xyw, float3(uv, 1.0)), dot(uUv[unit * 2 + 1].xyw, float3(uv, 1.0)));
++}
++float2 Sphere(float3 n) {
++    return float2(dot(n, uRight.xyz), dot(n, uUp.xyz)) * 0.5 + 0.5;
++}
++// the 3DS turns the bump by the half vector between the normal and the camera axis
++float3 Bump(float3 n, float3 bump, bool renorm) {
++    if (renorm) {
++        bump.z = sqrt(max(1.0 - dot(bump.xy, bump.xy), 0.0));
++    }
++    float3 b = bump.x * uRight.xyz + bump.y * uUp.xyz + bump.z * uBack.xyz;
++    float3 h = n + uBack.xyz;
++    float size = dot(h, h);
++    return size < 1e-6 ? n : 2.0 * dot(h, b) / size * h - b;
++}
++float3 Lamps(float3 at, float3 n) {
++    float3 sum = float3(0.0, 0.0, 0.0);
++    for (int i = 0; i < int(uFogRange.z); i++) {
++        float3 d = uLampPos[i].xyz - at;
++        float size = max(length(d), 0.001);
++        sum += saturate(dot(d / size, n)) * saturate(1.0 - size / uLampPos[i].w) * uLampColor[i].rgb;
++    }
++    return sum;
++}
++float FogStep(float s, float scale) {
++    return saturate((5.0 / (1.0 - s / 128.0 / scale) - uFogRange.x) / (uFogRange.y - uFogRange.x));
++}
++float Fog(float2 depth) {
++    if (uFogRange.w == 0.0) {
++        return saturate(depth.x / depth.y * uFogRange.x + uFogRange.y);
++    }
++    float scale = uFogRange.w / (uFogRange.w - 5.0);
++    float z = saturate(scale * (1.0 - 5.0 / max(depth.y, 5.0))) * 128.0;
++    float s = min(floor(z), 127.0);
++    return lerp(FogStep(s, scale), FogStep(s + 1.0, scale), z - s);
++}
++float4 Finish(float4 c, float2 depth) {
++    c *= uTint;
++    if (uMisc.z * uFogColor.w > 0.0) {
++        c.rgb = lerp(c.rgb, uFogColor.rgb, Fog(depth));
++    }
++#ifdef SRGB
++    float3 high = 1.055 * pow(abs(c.rgb), float3(1.0, 1.0, 1.0) / 2.4) - 0.055;
++    c.rgb = lerp(high, c.rgb * 12.92, float3(c.r < 0.0031308, c.g < 0.0031308, c.b < 0.0031308));
++#endif
++    return c;
++}
++)";
++
++// color: the picture, last: the result of the pass before, solid: the picture without see-through parts
++const char* const kEffectShader = R"(
++int2 Inside(int2 p) {
++    return clamp(p, int2(0, 0), int2(size) - 1);
++}
++
++float ViewZ(int2 p) {
++    return z_near * z_far / (z_far - Depth(p) * (z_far - z_near));
++}
++
++float3 ViewPos(int2 p) {
++    float2 ndc = (float2(p) + 0.5) / size * 2.0 - 1.0;
++    return float3(ndc.x * size.x / size.y * tan_fov, -ndc.y * tan_fov, 1.0) * ViewZ(p);
++}
++
++float Blur(int2 p, float limit) {
++    return limit * saturate(1.0 - start / ViewZ(p));
++}
++
++float4 DepthOfField(float2 pos) {
++    const int count = 48;
++    int2 p = int2(pos);
++    float4 mid = Pick(color, p);
++    float limit = radius * size.y;
++    float r_max = Blur(p, limit);
++    if (r_max < 0.5) {
++        return mid;
++    }
++    float3 sum = mid.rgb;
++    float total = 1.0;
++    LOOP for (int i = 0; i < count; i++) {
++        float r = r_max * sqrt((i + 0.5) / count);
++        float2 dir;
++        sincos(i * 2.39996323, dir.y, dir.x);
++        int2 q = Inside(p + int2(round(dir * r)));
++        // a sharp neighbor keeps its color to itself, so the background does not get a glow around it
++        float w = saturate(min(Blur(q, limit), r_max) - r + 1.0);
++        sum += Pick(color, q).rgb * w;
++        total += w;
++    }
++    return float4(sum / total, mid.a);
++}
++
++float4 Shade(float2 pos) {
++    const int count = 12, steps = 16;
++    const float reach = 24.0, ray = 45.0, thick = 14.0; // world units, Link is 44 tall
++    int2 p = int2(pos);
++    float d = Depth(p);
++    float fog = saturate((d * 1000.0 - fog_near) / (1000.0 - fog_near));
++    // actors give shadows but get none, every edge of a low poly face would show up as a dark line
++    if (d >= 1.0 || fog >= 1.0 || d < WorldDepth(p)) {
++        return float4(1.0, 1.0, 1.0, 1.0);
++    }
++
++    float3 c = ViewPos(p);
++    float3 l = c - ViewPos(p - int2(1, 0)), r = ViewPos(p + int2(1, 0)) - c;
++    float3 u = ViewPos(p - int2(0, 1)) - c, b = c - ViewPos(p + int2(0, 1));
++    float3 n = normalize(cross(abs(u.z) < abs(b.z) ? u : b, abs(l.z) < abs(r.z) ? l : r));
++
++    // the pattern repeats every 4x4 pixels, ShadeBlur averages four of them
++    float noise = (kOrder[(p.x & 3) + 4 * (p.y & 3)] + 0.5) / 16.0;
++    float per_unit = size.y * 0.5 / (tan_fov * c.z);
++
++    float closed = 0.0;
++    float r_max = min(reach * per_unit, size.y * 0.2);
++    LOOP for (int i = 0; i < count; i++) {
++        float2 dir;
++        sincos((i + noise) * 2.39996323, dir.y, dir.x);
++        int2 q = p + int2(round(dir * r_max * (i + noise) / count));
++        float3 v = (ViewPos(Inside(q)) - c) / reach;
++        float vv = dot(v, v);
++        float f = saturate(1.0 - vv);
++        closed += f * f * f * max(dot(v, n) - 0.03 - 0.0001 * c.z, 0.0) / (vv + 0.02);
++    }
++    float darkest = 0.25 + strength * 0.25;
++    float shade = 1.0 - min(closed / count * strength * 3.0, darkest) * saturate(r_max * 0.25 - 0.5);
++
++    float facing = dot(n, sun_dir);
++    if (sun_light > 0.0 && facing > 0.05) {
++        float3 from = c + n * (0.5 + 0.002 * c.z);
++        float hidden = 0.0;
++        LOOP for (int k = 0; k < steps; k++) {
++            float t = (k + noise) / steps;
++            float3 s = from + sun_dir * ray * t * t;
++            float2 at = float2(s.x * size.y, -s.y * size.y) / (tan_fov * s.z) * 0.5 + size * 0.5;
++            if (s.z < z_near || min(at.x, at.y) < 0.0 || at.x >= size.x || at.y >= size.y) {
++                break;
++            }
++            float behind = s.z - ViewZ(int2(at));
++            if (behind > 0.3 + 0.002 * s.z && behind < thick) {
++                hidden = saturate(2.0 - 2.0 * t);
++                break;
++            }
++        }
++        float lost = min(sun_light * facing / (ambient + sun_light * facing), 0.5) * (0.5 + strength * 0.5);
++        shade *= 1.0 - lost * hidden * saturate(ray * per_unit * 0.1 - 0.5) * saturate(facing * 5.0);
++    }
++    shade = lerp(shade, 1.0, fog);
++    return float4(shade, shade, shade, 1.0);
++}
++
++float4 ShadeBlur(float2 pos) {
++    int2 p = int2(pos);
++    // 1 / z changes evenly over a flat surface, so a floor seen from the side is blurred as one piece
++    float z = ViewZ(p), c = 1.0 / z;
++    float l = c - 1.0 / ViewZ(p - int2(1, 0)), r = 1.0 / ViewZ(p + int2(1, 0)) - c;
++    float u = c - 1.0 / ViewZ(p - int2(0, 1)), b = 1.0 / ViewZ(p + int2(0, 1)) - c;
++    float2 slope = float2(abs(l) < abs(r) ? l : r, abs(u) < abs(b) ? u : b);
++    float sum = 0.0, total = 0.0;
++    LOOP for (int i = 0; i < 64; i++) {
++        int2 away = int2(i & 7, i >> 3) - 4;
++        int2 q = Inside(p + away);
++        float w = saturate(1.0 - abs(1.0 / ViewZ(q) - c - dot(slope, float2(away))) * z * z / (1.0 + 0.01 * z)) + 0.0001;
++        sum += Pick(last, q).r * w;
++        total += w;
++    }
++    sum /= total;
++    return float4(sum, sum, sum, 1.0);
++}
++
++float3 Added(int2 p) {
++    float3 c = Pick(color, p).rgb;
++    return max(c - Pick(solid, p).rgb, 0.0) * smoothstep(0.3, 0.8, max(c.r, max(c.g, c.b)));
++}
++
++float4 Bright(float2 pos) {
++    float3 sum = float3(0.0, 0.0, 0.0);
++    LOOP for (int i = 0; i < 16; i++) {
++        sum += Added(Inside(int2(pos) * 4 + int2(i & 3, i >> 2)));
++    }
++    return float4(sum / 16.0, 1.0);
++}
++
++float4 Spread(float2 pos) {
++    float2 quarter = ceil(size / 4.0);
++    float3 sum = float3(0.0, 0.0, 0.0);
++    float total = 0.0;
++    LOOP for (int i = -8; i <= 8; i++) {
++        float w = exp(-i * i / 24.0);
++        sum += Smooth(last, pos / quarter + step_dir * i).rgb * w;
++        total += w;
++    }
++    return float4(sum / total, 1.0);
++}
++
++float4 Glow(float2 pos) {
++    // only around the light, on the light itself it would wash out the colors
++    float3 around = max(Smooth(last, pos / size).rgb - Added(int2(pos)), 0.0);
++    return float4(around * strength * 2.0, 1.0);
++}
++
++float4 BloomBright(float2 pos) {
++    float3 sum = float3(0.0, 0.0, 0.0);
++    LOOP for (int i = 0; i < 64; i++) {
++        float2 at = floor(pos) + (float2(i & 7, i >> 3) + 0.5) / 8.0;
++        float3 c = Smooth(color, at / size).rgb;
++        sum += dot(c, float3(0.293, 0.582, 0.113)) - 0.004 > start ? c : float3(0.0, 0.0, 0.0);
++    }
++    return float4(sum / 64.0, 1.0);
++}
++
++float4 BloomBlur(float2 pos) {
++    float3 sum = float3(0.0, 0.0, 0.0);
++    LOOP for (int i = -4; i <= 4; i++) {
++        sum += Smooth(last, (pos + step_dir * i) / size).rgb * kBlur[abs(i)];
++    }
++    return float4(sum, 1.0);
++}
++
++float4 Bloom(float2 pos) {
++    return float4(Smooth(last, pos / size).rgb * strength, 1.0);
++}
++)";
++
++static std::shared_ptr<Ship::ResourceManager> Files() {
++    return Ship::Context::GetRawInstance()->GetResourceManager();
++}
++
++bool ReadModel(const char* path, ModelFile& model) {
++    auto file = std::dynamic_pointer_cast<Ship::Blob>(Files()->LoadResource(path));
++    ModelHeader& h = model.header;
++    if (file == nullptr || file->Data.size() < sizeof(h)) {
++        return false;
++    }
++    const uint8_t* at = file->Data.data();
++    memcpy(&h, at, sizeof(h));
++    const size_t size = sizeof(h) + (size_t)h.textures * 64 + (size_t)h.materials * (sizeof(ModelMaterial) + 3 * 512) +
++                        (size_t)h.meshes * sizeof(ModelMesh) + (size_t)h.vertices * sizeof(ModelVertex) +
++                        (size_t)h.indices * 4 + (size_t)h.tracks * sizeof(ModelTrack) + (size_t)h.values * 4 + h.text;
++    const bool isSkinned = h.magic == 0x3253334D;
++    if ((h.magic != 0x3244334D && !isSkinned) || size > file->Data.size() || h.vertices == 0 || h.indices == 0) {
++        SPDLOG_ERROR("Model {} is damaged", path);
++        return false;
++    }
++    model.file = file;
++    auto take = [&](size_t bytes) {
++        const uint8_t* start = at;
++        at += bytes;
++        return start;
++    };
++    take(sizeof(h));
++    const char* names = (const char*)take((size_t)h.textures * 64);
++    for (uint32_t i = 0; i < h.textures; i++) {
++        const std::string& name = model.textures.emplace_back(names + i * 64, strnlen(names + i * 64, 64));
++        model.segments.push_back(name[0] == '>' ? atoi(name.c_str() + 1) & 15 : 0);
++    }
++    model.materials = (const ModelMaterial*)take(h.materials * sizeof(ModelMaterial));
++    model.curves = take((size_t)h.materials * 3 * 512);
++    model.meshes = (const ModelMesh*)take(h.meshes * sizeof(ModelMesh));
++    model.vertices = take(h.vertices * sizeof(ModelVertex));
++    model.indices = take(h.indices * 4);
++    model.setSize =
++        *std::max_element((const uint32_t*)model.indices, (const uint32_t*)model.indices + h.indices) + 1;
++    model.tracks = (const ModelTrack*)take(h.tracks * sizeof(ModelTrack));
++    model.values = (const float*)take(h.values * 4);
++    const char* text = (const char*)take(h.text);
++    for (uint32_t i = 0; i < h.materials; i++) {
++        const ModelMaterial& m = model.materials[i];
++        const bool isInside = (size_t)m.shader + m.shaderSize <= h.text;
++        model.shaders.push_back(isInside ? std::string(text + m.shader, m.shaderSize) : "");
++    }
++    if (isSkinned) {
++        const size_t left = file->Data.data() + file->Data.size() - at;
++        uint32_t bones = 0;
++        if (left >= 4) {
++            memcpy(&bones, take(4), 4);
++        }
++        if (bones == 0 || bones > kMaxBones || left < 4 + bones * 48 + (size_t)h.vertices * sizeof(ModelWeight)) {
++            SPDLOG_ERROR("Model {} has damaged bones", path);
++            return false;
++        }
++        model.toBone.resize(bones);
++        memcpy(model.toBone.data(), take(bones * 48), bones * 48);
++        model.weights = take(h.vertices * sizeof(ModelWeight));
++    }
++    return true;
++}
++
++ModelImage ReadModelImage(const std::string& path) {
++    ModelImage result;
++    auto image = std::dynamic_pointer_cast<Texture>(Files()->LoadResource(path));
++    if (image == nullptr || image->ImageData == nullptr) {
++        SPDLOG_ERROR("Model texture {} is missing", path);
++        return result;
++    }
++    result.file = image;
++    const uint8_t* at = image->ImageData;
++    size_t left = image->ImageDataSize;
++    if (left <= 128 || memcmp(at, "DDS ", 4) != 0) {
++        // a replacement texture is bigger than its own size field says
++        const uint32_t width = (uint32_t)(image->Width * image->HByteScale);
++        const uint32_t height = (uint32_t)(image->Height * image->VPixelScale);
++        if (width == 0 || height == 0 || (size_t)width * height * 4 > left) {
++            SPDLOG_ERROR("Model texture {} is not RGBA32", path);
++            return result;
++        }
++        result.sizes.push_back({ at, width, height, width * 4, width * height * 4 });
++        return result;
++    }
++    uint32_t head[32];
++    memcpy(head, at, sizeof(head));
++    const bool isDxt1 = memcmp(&head[21], "DXT1", 4) == 0;
++    if (!isDxt1 && memcmp(&head[21], "DXT5", 4) != 0) {
++        SPDLOG_ERROR("Model texture {} is a DDS file of an unknown kind", path);
++        return result;
++    }
++    result.block = isDxt1 ? 8 : 16;
++    at += sizeof(head);
++    left -= sizeof(head);
++    uint32_t width = head[4], height = head[3];
++    while (result.sizes.size() < std::max(head[7], 1u) && width > 0 && height > 0) {
++        const uint32_t pitch = (width + 3) / 4 * result.block;
++        const size_t bytes = (size_t)pitch * ((height + 3) / 4);
++        if (bytes > left) {
++            SPDLOG_ERROR("Model texture {} is cut off", path);
++            result.sizes.clear();
++            return result;
++        }
++        result.sizes.push_back({ at, width, height, pitch, (uint32_t)bytes });
++        at += bytes;
++        left -= bytes;
++        width = std::max(width / 2, 1u);
++        height = std::max(height / 2, 1u);
++    }
++    return result;
++}
++
++void DropModelImage(const ModelImage& image) {
++    if (image.block != 0) {
++        Files()->UnloadResource(image.file->GetInitData()->Path);
++    }
++}
++
++std::array<std::array<float, 12>, kMaxBones> SkinModel(const ModelFile& model, const ModelPose& pose) {
++    std::array<std::array<float, 12>, kMaxBones> skin = {};
++    for (size_t b = 0; b < model.toBone.size(); b++) {
++        const float *world = pose.bones[b].data(), *local = model.toBone[b].data();
++        for (int i = 0; i < 12; i++) {
++            const float* w = world + i / 4 * 4;
++            skin[b][i] = w[0] * local[i % 4] + w[1] * local[4 + i % 4] + w[2] * local[8 + i % 4];
++        }
++        for (int i = 0; i < 3; i++) {
++            skin[b][i * 4 + 3] += world[i * 4 + 3];
++        }
++    }
++    return skin;
++}
++
++void AnimateMaterial(const ModelFile& model, uint32_t index, float time, const ModelFrame& frame, float cb[72]) {
++    memcpy(cb, model.materials[index].cb, sizeof(model.materials[index].cb));
++    float move[3][5];
++    uint32_t moved = 0;
++    for (uint32_t i = 0; i < model.header.tracks; i++) {
++        const ModelTrack& t = model.tracks[i];
++        if (t.material == index && t.loop >= 3 && t.channel >= 16 && t.channel + 3 <= 16 + 72) {
++            std::copy_n(t.loop == 3 ? frame.prim : frame.env, 3, cb + t.channel - 16);
++            continue;
++        }
++        if (t.material != index || t.frames < 2 || (size_t)t.first + t.frames > model.header.values) {
++            continue;
++        }
++        // the last value is the end of the round, so it never blends into the first
++        const float end = (float)(t.frames - 1);
++        const float at = t.loop == 2 ? std::min(frame.day[0], end) : t.loop ? fmodf(time, end) : std::min(time, end);
++        const uint32_t low = std::min((uint32_t)at, t.frames - 2);
++        const float* v = model.values + t.first + low;
++        const float value = v[0] + (v[1] - v[0]) * (at - low);
++        if (t.channel < 15) {
++            move[t.channel / 5][t.channel % 5] = value;
++            moved |= 1 << t.channel;
++        } else if (t.channel >= 16 && t.channel < 16 + 72) {
++            cb[t.channel - 16] = value;
++        }
++    }
++    cb[16 + 3] *= frame.day[1];
++    if (frame.flame[3] > 1.0f && index == 0) {
++        std::copy_n(frame.flame, 3, cb + 32);
++    } else if (frame.flame[3] > 0.0f && index == 0) {
++        const float torch[3] = { 1.0f, 0.6f, 0.3f };
++        for (int i = 0; i < 3; i++) {
++            cb[16 + i] += frame.flame[i] - torch[i];
++        }
++    }
++    for (int i = 0; i < 3; i++) {
++        const uint32_t own = moved >> (i * 5) & 31;
++        if (own == 0) {
++            continue;
++        }
++        // A track replaces the fixed value of the material, the other values are taken back out of its matrix
++        float* uv = cb + 44 + i * 8;
++        float sx = hypotf(uv[0], uv[1]);
++        if (!(own & 4) && uv[0] < 0.0f) {
++            sx = -sx;
++        }
++        const float c = sx != 0.0f ? uv[0] / sx : 1.0f, s = sx != 0.0f ? -uv[1] / sx : 0.0f;
++        const float sy = uv[4] * s + uv[5] * c;
++        const float fixed[5] = { sx != 0.0f ? 0.5f * s - 0.5f * c + 0.5f - uv[3] / sx : 0.0f,
++                                 sy != 0.0f ? -0.5f * s - 0.5f * c + 0.5f - uv[7] / sy : 0.0f, atan2f(s, c), sx, sy };
++        for (int k = 0; k < 5; k++) {
++            if (!(own >> k & 1)) {
++                move[i][k] = fixed[k];
++            }
++        }
++        const auto& [x, y, turn, w, h] = move[i];
++        const float si = sinf(turn), co = cosf(turn);
++        const float row[8] = { w * co, -w * si, 0.0f, w * (0.5f * si - 0.5f * co + 0.5f - x),
++                               h * si, h * co,  0.0f, h * (-0.5f * si - 0.5f * co + 0.5f - y) };
++        std::copy_n(row, 8, uv);
++    }
++}
++
++} // namespace Fast
+diff --git a/src/fast/backends/gfx_opengl.cpp b/src/fast/backends/gfx_opengl.cpp
+index ad9b1dd..14264f7 100644
+--- a/src/fast/backends/gfx_opengl.cpp
++++ b/src/fast/backends/gfx_opengl.cpp
+@@ -92,6 +92,7 @@ void GfxRenderingAPIOGL::LoadShader(ShaderProgram* new_prg) {
+     mCurrentShaderProgram = new_prg;
+     if (new_prg != mLastLoadedShader) {
+         glUseProgram(new_prg->openglProgramId);
++        glBlendFunc(GL_SRC_ALPHA, new_prg->isAdded ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
+         VertexArraySetAttribs(new_prg);
+         mLastLoadedShader = new_prg;
+     }
+@@ -501,6 +502,7 @@ ShaderProgram* GfxRenderingAPIOGL::CreateAndLoadNewShader(uint64_t shader_id0, u
+     prg->usedTextures[5] = cc_features.used_blend[1];
+     prg->numFloats = numFloats;
+     prg->numAttribs = cnt;
++    prg->isAdded = cc_features.opt_add;
+ 
+     prg->frameCountLocation = glGetUniformLocation(shader_program, "frame_count");
+     prg->noiseScaleLocation = glGetUniformLocation(shader_program, "noise_scale");
+@@ -574,6 +576,10 @@ void GfxRenderingAPIOGL::SelectTexture(int tile, GLuint texture_id) {
+     mCurrentTile = tile;
+ }
+ 
++void GfxRenderingAPIOGL::SetSmoothUploads(bool smooth) {
++    mSmoothUploads = smooth;
++}
++
+ void GfxRenderingAPIOGL::UploadTexture(const uint8_t* rgba32_buf, uint32_t width, uint32_t height) {
+     if (width == 0 || height == 0) {
+         return;
+@@ -581,6 +587,10 @@ void GfxRenderingAPIOGL::UploadTexture(const uint8_t* rgba32_buf, uint32_t width
+     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba32_buf);
+     textures[mCurrentTextureIds[mCurrentTile]].width = width;
+     textures[mCurrentTextureIds[mCurrentTile]].height = height;
++    textures[mCurrentTextureIds[mCurrentTile]].smooth = mSmoothUploads;
++    if (mSmoothUploads) {
++        glGenerateMipmap(GL_TEXTURE_2D);
++    }
+ }
+ 
+ #ifdef USE_OPENGLES
+@@ -606,10 +616,12 @@ void GfxRenderingAPIOGL::SetSamplerParameters(int tile, bool linear_filter, uint
+         mLastActiveTexture = tile;
+         glActiveTexture(GL_TEXTURE0 + tile);
+     }
+-    const GLint filter = linear_filter && mCurrentFilterMode == FILTER_LINEAR ? GL_LINEAR : GL_NEAREST;
+-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
++    const bool smooth = linear_filter && textures[mCurrentTextureIds[tile]].smooth;
++    const GLint filter = smooth || (linear_filter && mCurrentFilterMode == FILTER_LINEAR) ? GL_LINEAR : GL_NEAREST;
++    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, smooth ? GL_LINEAR_MIPMAP_LINEAR : filter);
++    glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, smooth ? 8.0f : 1.0f);
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
+-    textures[mCurrentTextureIds[tile]].filtering = !linear_filter ? FILTER_LINEAR : FILTER_THREE_POINT;
++    textures[mCurrentTextureIds[tile]].filtering = !linear_filter || smooth ? FILTER_LINEAR : FILTER_THREE_POINT;
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, gfx_cm_to_opengl(cms));
+     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, gfx_cm_to_opengl(cmt));
+ }
+@@ -632,6 +644,10 @@ void GfxRenderingAPIOGL::SetZmodeDecal(bool zmode_decal) {
+ 
+ void GfxRenderingAPIOGL::SetViewport(int x, int y, int width, int height) {
+     glViewport(x, y, width, height);
++    mViewport[0] = x;
++    mViewport[1] = y;
++    mViewport[2] = width;
++    mViewport[3] = height;
+ }
+ 
+ void GfxRenderingAPIOGL::SetScissor(int x, int y, int width, int height) {
+diff --git a/src/fast/backends/gfx_opengl_model.cpp b/src/fast/backends/gfx_opengl_model.cpp
+new file mode 100644
+index 0000000..199ba7e
+--- /dev/null
++++ b/src/fast/backends/gfx_opengl_model.cpp
+@@ -0,0 +1,671 @@
++#include "ship/window/Window.h"
++#if defined(ENABLE_OPENGL) && !defined(USE_OPENGLES)
++
++#include <algorithm>
++#include <cmath>
++#include <cstring>
++#include <regex>
++
++#ifndef _LANGUAGE_C
++#define _LANGUAGE_C
++#endif
++
++#include "fast/backends/gfx_opengl.h"
++#include "fast/backends/gfx_model.h"
++#include "spdlog/spdlog.h"
++
++#ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
++#define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
++#endif
++#ifndef GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
++#define GL_COMPRESSED_RGBA_S3TC_DXT1_EXT 0x83F1
++#endif
++#ifndef GL_COMPRESSED_RGBA_S3TC_DXT5_EXT
++#define GL_COMPRESSED_RGBA_S3TC_DXT5_EXT 0x83F3
++#endif
++
++namespace Fast {
++
++// The window is gone before the last model is
++static bool HasContext() {
++    return SDL_GL_GetCurrentContext() != nullptr;
++}
++
++struct OGLModelTexture {
++    GLuint id = 0;
++    ~OGLModelTexture() {
++        if (HasContext()) {
++            glDeleteTextures(1, &id);
++        }
++    }
++};
++
++struct OGLModel : ModelFile {
++    GLuint buffers[3] = {};
++    OGLModelTexture curveTexture;
++    std::vector<std::shared_ptr<OGLModelTexture>> pictures;
++    std::vector<GLuint> programs;
++    std::unordered_map<std::string, std::shared_ptr<OGLModelTexture>> faces;
++    ~OGLModel() {
++        if (HasContext()) {
++            glDeleteBuffers(3, buffers);
++        }
++    }
++};
++
++// The game draws with the first six texture units, so models and effects never touch its textures
++constexpr int kFirstUnit = 8;
++
++static const char* const kHlsl = R"(#version 150
++#define float2 vec2
++#define float3 vec3
++#define float4 vec4
++#define int2 ivec2
++#define lerp mix
++#define round roundEven
++#define saturate(x) clamp(x, 0.0, 1.0)
++#define clip(x) if ((x) < 0.0) discard
++#define sincos(a, s, c) s = sin(a); c = cos(a)
++#define LOOP
++)";
++
++// D3D11 reads a matrix by rows and GL by columns, so the product turns around
++static const char* const kModelInputs = R"(
++layout(std140) uniform FrameCB {
++    mat4 uClip;
++    mat4 uWorld;
++    vec4 uEye;
++    vec4 uRight, uUp, uBack;
++    vec4 uAmbient;
++    vec4 uSunDir[2], uSunColor[2];
++    vec4 uLampPos[6];
++    vec4 uLampColor[6];
++    vec4 uFogColor;
++    vec4 uFogRange;
++    vec4 uTint;
++    uvec3 uSet;
++    float uMix;
++    vec4 uDay, uFlame;
++    mat4 uCamera;
++};
++layout(std140) uniform MaterialCB {
++    vec4 uMatAmbient, uMatDiffuse, uShine[2], uConst[6], uBuffer;
++    vec4 uUv[6];
++    vec4 uMisc;
++};
++)";
++
++static const char* const kModelVertex = R"(
++in vec3 aPos;
++in vec4 aNormal, aColor;
++in vec2 aUv;
++out vec3 vWorld, vNormal;
++out vec4 vColor;
++out vec2 vUv, vDepth;
++#ifdef SKIN
++in uvec4 aBone;
++in vec4 aWeight;
++layout(std140) uniform BonesCB {
++    vec4 uBones[128 * 3];
++};
++#else
++in vec4 aColor2;
++#endif
++void main() {
++    // old versions of GL read a signed byte in another way than D3D11
++    vec3 normal = max(aNormal.xyz / 127.0, -1.0);
++#ifdef SKIN
++    vec4 m[3] = vec4[3](vec4(0.0), vec4(0.0), vec4(0.0));
++    for (int k = 0; k < 4; k++) {
++        for (int i = 0; i < 3; i++) {
++            m[i] += uBones[int(aBone[k]) * 3 + i] * aWeight[k];
++        }
++    }
++    mat4 view = uCamera;
++    vWorld = vec3(dot(m[0], vec4(aPos, 1.0)), dot(m[1], vec4(aPos, 1.0)), dot(m[2], vec4(aPos, 1.0)));
++    vNormal = vec3(dot(m[0].xyz, normal), dot(m[1].xyz, normal), dot(m[2].xyz, normal));
++    vColor = aColor;
++    gl_Position = view * vec4(vWorld, 1.0);
++#else
++    mat4 view = uClip;
++    vWorld = (uWorld * vec4(aPos, 1.0)).xyz;
++    vNormal = mat3(uWorld) * normal;
++    vColor = mix(aColor, aColor2, uMix);
++    gl_Position = view * vec4(aPos, 1.0);
++#endif
++    vUv = aUv;
++    vDepth = gl_Position.zw;
++    // the 3DS draws nothing that is closer than 5. A flat view has no such distance
++    gl_ClipDistance[0] = vec3(view[0][3], view[1][3], view[2][3]) != vec3(0.0) ? gl_Position.w - 5.0 : 1.0;
++    gl_Position.z += 2.0 * uMisc.w * gl_Position.w;
++}
++)";
++
++static const char* const kModelPixel = R"(
++uniform sampler2D uTex0, uTex1, uTex2, uCurves;
++in vec3 vWorld, vNormal;
++in vec4 vColor;
++in vec2 vUv, vDepth;
++out vec4 oColor;
++struct V2P {
++    vec3 world, normal;
++    vec4 color;
++    vec2 uv, depth;
++};
++float Curve(float index, float at) {
++    float height = float(textureSize(uCurves, 0).y);
++    return textureLod(uCurves, vec2((saturate(at) * 255.0 + 0.5) / 256.0, (uMisc.y + index + 0.5) / height), 0.0).r;
++}
++)";
++
++static const char* const kModelMain = R"(
++void main() {
++    oColor = PSMain(V2P(vWorld, vNormal, vColor, vUv, vDepth));
++}
++)";
++
++static const char* const kEffectVertex = R"(
++void main() {
++    gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? -3.0 : 1.0, 0.0, 1.0);
++}
++)";
++
++// The effects count lines from the top, but a picture that goes straight to the window starts at the bottom
++static const char* const kEffectInputs = R"(
++uniform vec4 uParams[4];
++uniform float uHeight;
++uniform ivec2 uLine;
++uniform sampler2D color, depth, last, world, solid;
++out vec4 oColor;
++#define z_near uParams[0].x
++#define z_far uParams[0].y
++#define start uParams[0].z
++#define radius uParams[0].w
++#define sun_dir uParams[1].xyz
++#define tan_fov uParams[1].w
++#define sun_light uParams[2].x
++#define ambient uParams[2].y
++#define fog_near uParams[2].z
++#define strength uParams[2].w
++#define size uParams[3].xy
++#define step_dir uParams[3].zw
++#define Pick(from, p) texelFetch(from, ivec2((p).x, uLine.x + uLine.y * (p).y), 0)
++vec4 Smooth(sampler2D from, vec2 uv) {
++    return textureLod(from, vec2(uv.x, uHeight > 0.0 ? 1.0 - uv.y : uv.y), 0.0);
++}
++#define Depth(p) Pick(depth, p).r
++#define WorldDepth(p) Pick(world, p).r
++const float kOrder[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
++const float kBlur[5] = float[5](0.23439, 0.19701, 0.11677, 0.04431, 0.00921);
++)";
++
++static GLuint CompileShader(GLenum kind, const std::string& text) {
++    const GLuint shader = glCreateShader(kind);
++    const char* source = text.c_str();
++    glShaderSource(shader, 1, &source, nullptr);
++    glCompileShader(shader);
++    GLint isOk;
++    glGetShaderiv(shader, GL_COMPILE_STATUS, &isOk);
++    if (!isOk) {
++        char error[1024] = "";
++        glGetShaderInfoLog(shader, sizeof(error), nullptr, error);
++        SPDLOG_ERROR("Model shader: {}\n{}", error, text);
++    }
++    return shader;
++}
++
++static GLuint LinkProgram(const std::string& vertex, const std::string& pixel) {
++    const GLuint program = glCreateProgram();
++    for (const GLuint shader : { CompileShader(GL_VERTEX_SHADER, vertex), CompileShader(GL_FRAGMENT_SHADER, pixel) }) {
++        glAttachShader(program, shader);
++        glDeleteShader(shader);
++    }
++    const char* const inputs[] = { "aPos", "aNormal", "aColor", "aUv", "aColor2", "aBone", "aWeight" };
++    for (GLuint i = 0; i < std::size(inputs); i++) {
++        glBindAttribLocation(program, i, inputs[i]);
++    }
++    glLinkProgram(program);
++    GLint isOk;
++    glGetProgramiv(program, GL_LINK_STATUS, &isOk);
++    if (!isOk) {
++        char error[1024] = "";
++        glGetProgramInfoLog(program, sizeof(error), nullptr, error);
++        SPDLOG_ERROR("Model shader: {}", error);
++        glDeleteProgram(program);
++        return 0;
++    }
++    return program;
++}
++
++static void SetUnits(GLuint program, std::initializer_list<const char*> names) {
++    glUseProgram(program);
++    int unit = kFirstUnit;
++    for (const char* name : names) {
++        glUniform1i(glGetUniformLocation(program, name), unit++);
++    }
++}
++
++GLuint GfxRenderingAPIOGL::GetModelProgram(const std::string& text, bool isSkinned) {
++    auto [it, isNew] = mModelPrograms.try_emplace((isSkinned ? "S" : "M") + text, 0);
++    if (!isNew) {
++        return it->second;
++    }
++    static const std::regex target(" : SV_Target"), sample(R"((uTex\d)\.Sample\(uSmp\d, )"),
++        number(R"(float([234]) (\w+) = ([\d.]+);)");
++    std::string pixel = std::regex_replace(text, target, "");
++    pixel = std::regex_replace(pixel, sample, "texture($1, ");
++    pixel = std::regex_replace(pixel, number, "float$1 $2 = float$1($3);");
++    const std::string inputs = std::string(kHlsl) + (mSrgbMode ? "#define SRGB\n" : "") + kModelInputs;
++    const GLuint program = LinkProgram(std::string(kHlsl) + (isSkinned ? "#define SKIN\n" : "") + kModelInputs + kModelVertex,
++                                       inputs + kModelPixel + kModelShader + pixel + kModelMain);
++    it->second = program;
++    if (program != 0) {
++        const char* const blocks[] = { "FrameCB", "MaterialCB", "BonesCB" };
++        for (GLuint i = 0; i < std::size(blocks); i++) {
++            const GLuint block = glGetUniformBlockIndex(program, blocks[i]);
++            if (block != GL_INVALID_INDEX) {
++                glUniformBlockBinding(program, block, i);
++            }
++        }
++        SetUnits(program, { "uTex0", "uTex1", "uTex2", "uCurves" });
++    }
++    return program;
++}
++
++std::shared_ptr<OGLModelTexture> GfxRenderingAPIOGL::GetModelTexture(const std::string& path) {
++    std::weak_ptr<OGLModelTexture>& known = mModelTextures[path];
++    if (auto texture = known.lock()) {
++        return texture;
++    }
++    auto texture = std::make_shared<OGLModelTexture>();
++    const ModelImage image = ReadModelImage(path);
++    if (image.sizes.empty()) {
++        return texture;
++    }
++    glGenTextures(1, &texture->id);
++    glActiveTexture(GL_TEXTURE0 + kFirstUnit);
++    glBindTexture(GL_TEXTURE_2D, texture->id);
++    if (image.block != 0) {
++        const GLenum format = image.block == 8 ? GL_COMPRESSED_RGBA_S3TC_DXT1_EXT : GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
++        for (size_t i = 0; i < image.sizes.size(); i++) {
++            const ModelImage::Size& size = image.sizes[i];
++            glCompressedTexImage2D(GL_TEXTURE_2D, (GLint)i, format, size.width, size.height, 0, size.bytes, size.data);
++        }
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, (GLint)image.sizes.size() - 1);
++    } else {
++        const ModelImage::Size& size = image.sizes[0];
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, size.width, size.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, size.data);
++        glGenerateMipmap(GL_TEXTURE_2D);
++    }
++    DropModelImage(image);
++    known = texture;
++    return texture;
++}
++
++std::shared_ptr<OGLModel> GfxRenderingAPIOGL::LoadModel(const char* path) {
++    auto model = std::make_shared<OGLModel>();
++    if (!ReadModel(path, *model)) {
++        return nullptr;
++    }
++    const ModelHeader& h = model->header;
++    const bool isSkinned = !model->toBone.empty();
++    for (uint32_t i = 0; i < h.textures; i++) {
++        model->pictures.push_back(model->segments[i] ? nullptr : GetModelTexture(model->textures[i]));
++    }
++    for (const std::string& text : model->shaders) {
++        model->programs.push_back(text.empty() ? 0 : GetModelProgram(text, isSkinned));
++    }
++    glGenBuffers(3, model->buffers);
++    const uint8_t* const data[] = { model->vertices, model->indices, model->weights };
++    const size_t bytes[] = { h.vertices * sizeof(ModelVertex), h.indices * sizeof(uint32_t),
++                             isSkinned ? h.vertices * sizeof(ModelWeight) : 0 };
++    for (int i = 0; i < 3; i++) {
++        glBindBuffer(GL_ARRAY_BUFFER, model->buffers[i]);
++        glBufferData(GL_ARRAY_BUFFER, bytes[i], bytes[i] ? data[i] : nullptr, GL_STATIC_DRAW);
++    }
++    glGenTextures(1, &model->curveTexture.id);
++    glActiveTexture(GL_TEXTURE0 + kFirstUnit);
++    glBindTexture(GL_TEXTURE_2D, model->curveTexture.id);
++    glTexImage2D(GL_TEXTURE_2D, 0, GL_R16F, 256, h.materials * 3, 0, GL_RED, GL_HALF_FLOAT, model->curves);
++    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
++    return model;
++}
++
++void GfxRenderingAPIOGL::ClearModels() {
++    mModels.clear();
++}
++
++void GfxRenderingAPIOGL::RestoreState() {
++    glBindVertexArray(mOpenglVao);
++    glBindBuffer(GL_ARRAY_BUFFER, mOpenglVbo);
++    if (mLastLoadedShader != nullptr) {
++        glUseProgram(mLastLoadedShader->openglProgramId);
++        glBlendFunc(GL_SRC_ALPHA, mLastLoadedShader->isAdded ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
++    }
++    mLastBlendEnabled == 1 ? glEnable(GL_BLEND) : glDisable(GL_BLEND);
++    glBlendEquation(GL_FUNC_ADD);
++    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
++    glActiveTexture(GL_TEXTURE0 + std::max<int>(mLastActiveTexture, 0));
++    mLastDepthTest = -1;
++    mLastZmodeDecal = -1;
++}
++
++static GLenum BlendFactor(uint32_t factor) {
++    const GLenum factors[16] = {
++        GL_ONE,       GL_ZERO,      GL_ONE,
++        GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR,
++        GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA,
++        GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA,
++        GL_DST_COLOR, GL_ONE_MINUS_DST_COLOR,
++        GL_SRC_ALPHA_SATURATE, GL_ONE, GL_ONE,
++        GL_CONSTANT_COLOR, GL_ONE_MINUS_CONSTANT_COLOR,
++    };
++    return factors[factor & 15];
++}
++
++bool GfxRenderingAPIOGL::DrawModel(const char* path, float time, const ModelFrame& frame, const ModelPose& pose,
++                                   bool solid, bool blended) {
++    std::erase_if(mModels, [&](const auto& m) { return m.second != nullptr && mFrameCount - m.second->lastFrame > 600; });
++    auto [it, isNew] = mModels.try_emplace(path);
++    if (isNew) {
++        it->second = LoadModel(path);
++        RestoreState();
++    }
++    if (it->second == nullptr) {
++        return false;
++    }
++    OGLModel& model = *it->second;
++    model.lastFrame = mFrameCount;
++    const bool isSkinned = !model.toBone.empty();
++    // a skeleton that its actor draws without bones stays away
++    if (isSkinned && pose.bones.size() < model.toBone.size()) {
++        return false;
++    }
++
++    if (mModelVao == 0) {
++        glGenVertexArrays(1, &mModelVao);
++        glGenBuffers(3, mModelUbos);
++        // D3D11 reads zeros where no picture is, GL reads solid black
++        const uint32_t empty = 0;
++        glGenTextures(1, &mModelNoTexture);
++        glActiveTexture(GL_TEXTURE0 + kFirstUnit);
++        glBindTexture(GL_TEXTURE_2D, mModelNoTexture);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, &empty);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
++    }
++    auto uniforms = [&](int i, const void* data, size_t bytes) {
++        glBindBufferBase(GL_UNIFORM_BUFFER, i, mModelUbos[i]);
++        glBufferData(GL_UNIFORM_BUFFER, bytes, data, GL_STREAM_DRAW);
++    };
++    uniforms(0, &frame, sizeof(frame));
++    if (isSkinned) {
++        const auto skin = SkinModel(model, pose);
++        uniforms(2, skin.data(), sizeof(skin));
++    }
++
++    glBindVertexArray(mModelVao);
++    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, model.buffers[1]);
++    glBindBuffer(GL_ARRAY_BUFFER, model.buffers[0]);
++    auto input = [&](GLuint i, GLint size, GLenum type, GLboolean isNormalized, size_t stride, size_t offset) {
++        glEnableVertexAttribArray(i);
++        glVertexAttribPointer(i, size, type, isNormalized, (GLsizei)stride, (const void*)offset);
++    };
++    size_t first[2] = {};
++    for (int i = 0; i < 2 && !isSkinned; i++) {
++        const uint32_t set = frame.set[i] * model.setSize;
++        first[i] = set + model.setSize <= model.header.vertices ? set * sizeof(ModelVertex) : 0;
++    }
++    constexpr size_t stride = sizeof(ModelVertex);
++    input(0, 3, GL_FLOAT, GL_FALSE, stride, first[0]);
++    input(1, 4, GL_BYTE, GL_FALSE, stride, first[0] + offsetof(ModelVertex, normal));
++    input(2, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, first[0] + offsetof(ModelVertex, color));
++    input(3, 2, GL_FLOAT, GL_FALSE, stride, first[0] + offsetof(ModelVertex, uv));
++    if (isSkinned) {
++        glDisableVertexAttribArray(4);
++        glBindBuffer(GL_ARRAY_BUFFER, model.buffers[2]);
++        glEnableVertexAttribArray(5);
++        glVertexAttribIPointer(5, 4, GL_UNSIGNED_BYTE, sizeof(ModelWeight), nullptr);
++        input(6, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(ModelWeight), offsetof(ModelWeight, weight));
++    } else {
++        input(4, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride, first[1] + offsetof(ModelVertex, color));
++        glDisableVertexAttribArray(5);
++        glDisableVertexAttribArray(6);
++    }
++
++    auto sampler = [&](const uint8_t wrap[2]) {
++        GLuint& state = mModelSamplers[wrap[0] % 3 * 3 + wrap[1] % 3];
++        if (state == 0) {
++            const GLint modes[] = { GL_REPEAT, GL_CLAMP_TO_EDGE, GL_MIRRORED_REPEAT };
++            glGenSamplers(1, &state);
++            glSamplerParameteri(state, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
++            glSamplerParameteri(state, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++            glSamplerParameteri(state, GL_TEXTURE_WRAP_S, modes[wrap[0] % 3]);
++            glSamplerParameteri(state, GL_TEXTURE_WRAP_T, modes[wrap[1] % 3]);
++            glSamplerParameterf(state, GL_TEXTURE_MAX_ANISOTROPY_EXT, 8.0f);
++        }
++        return state;
++    };
++    std::shared_ptr<OGLModelTexture> faces[16];
++    for (int segment : model.segments) {
++        const char* name = (const char*)pose.segments[segment];
++        if (segment != 0 && faces[segment] == nullptr && name != nullptr && strncmp(name, "__OTR__", 7) == 0) {
++            faces[segment] = GetModelTexture(name + 7);
++            model.faces[name] = faces[segment];
++        }
++    }
++    auto bind = [&](int unit, GLuint texture, const uint8_t wrap[2]) {
++        glActiveTexture(GL_TEXTURE0 + kFirstUnit + unit);
++        glBindTexture(GL_TEXTURE_2D, texture);
++        glBindSampler(kFirstUnit + unit, sampler(wrap));
++    };
++
++    glEnable(GL_CLIP_DISTANCE0);
++    glEnable(GL_DEPTH_TEST);
++    glDepthFunc(GL_LESS);
++    // Parts behind the far plane of the camera must still pass the depth test
++    glDepthRange(0.0, std::nextafter(1.0f, 0.0f));
++    glDisable(GL_POLYGON_OFFSET_FILL);
++    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
++    glFrontFace((frame.mirrored != 0) != mFrameBuffers[mCurrentFrameBuffer].invertY ? GL_CW : GL_CCW);
++    bool isLeft = false;
++    uint32_t last = UINT32_MAX;
++    for (uint32_t i = 0; i < model.header.meshes; i++) {
++        const ModelMesh& mesh = model.meshes[i];
++        if (mesh.material >= model.header.materials || model.programs[mesh.material] == 0 ||
++            (size_t)mesh.first + mesh.count > model.header.indices) {
++            continue;
++        }
++        const ModelMaterial& m = model.materials[mesh.material];
++        if (m.blend != 0 ? !blended : !solid) {
++            isLeft = true;
++            continue;
++        }
++        if (mesh.material != last) {
++            last = mesh.material;
++            float cb[72];
++            AnimateMaterial(model, last, time, frame, cb);
++            uniforms(1, cb, sizeof(cb));
++            for (int t = 0; t < 3; t++) {
++                const int at = m.texture[t];
++                const bool isUsed = at >= 0 && at < (int)model.pictures.size();
++                const OGLModelTexture* picture =
++                    !isUsed ? nullptr : model.segments[at] ? faces[model.segments[at]].get() : model.pictures[at].get();
++                bind(t, picture != nullptr && picture->id != 0 ? picture->id : mModelNoTexture, m.wrap[t]);
++            }
++            const uint8_t clamped[2] = { 1, 1 };
++            bind(3, model.curveTexture.id, clamped);
++            glUseProgram(model.programs[last]);
++            m.twoSided ? glDisable(GL_CULL_FACE) : glEnable(GL_CULL_FACE);
++            glDepthMask(m.depthWrite ? GL_TRUE : GL_FALSE);
++            // Without its own blending a model fades by the blend factor, and so does added light
++            GLenum from = BlendFactor(m.blend), to = BlendFactor(m.blend >> 4);
++            if (m.blend == 0 && frame.tint[3] < 1.0f) {
++                from = GL_CONSTANT_COLOR;
++                to = GL_ONE_MINUS_CONSTANT_COLOR;
++            } else if (m.blend != 0 && from == GL_ONE) {
++                from = GL_CONSTANT_COLOR;
++            }
++            m.blend != 0 || from == GL_CONSTANT_COLOR ? glEnable(GL_BLEND) : glDisable(GL_BLEND);
++            glBlendFunc(from, to);
++            glBlendEquation(m.blend >> 8 ? GL_FUNC_REVERSE_SUBTRACT : GL_FUNC_ADD);
++            glBlendColor(frame.tint[3], frame.tint[3], frame.tint[3], frame.tint[3]);
++        }
++        glDrawElements(GL_TRIANGLES, mesh.count, GL_UNSIGNED_INT, (const void*)(mesh.first * sizeof(uint32_t)));
++    }
++
++    glDepthRange(0.0, 1.0);
++    glDisable(GL_CULL_FACE);
++    glDisable(GL_CLIP_DISTANCE0);
++    RestoreState();
++    return isLeft;
++}
++
++void GfxRenderingAPIOGL::FxResize(FxTexture& t, uint32_t width, uint32_t height, GLenum format) {
++    if (t.width == width && t.height == height) {
++        return;
++    }
++    if (t.fbo == 0) {
++        glGenTextures(1, &t.texture);
++        glGenFramebuffers(1, &t.fbo);
++    }
++    t.width = width;
++    t.height = height;
++    const bool isDepth = format == GL_DEPTH24_STENCIL8;
++    glActiveTexture(GL_TEXTURE0 + kFirstUnit);
++    glBindTexture(GL_TEXTURE_2D, t.texture);
++    glTexImage2D(GL_TEXTURE_2D, 0, format, width, height, 0, isDepth ? GL_DEPTH_STENCIL : GL_RGB,
++                 isDepth ? GL_UNSIGNED_INT_24_8 : GL_UNSIGNED_BYTE, nullptr);
++    for (const GLenum filter : { GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER }) {
++        glTexParameteri(GL_TEXTURE_2D, filter, isDepth ? GL_NEAREST : GL_LINEAR);
++    }
++    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++    glBindFramebuffer(GL_FRAMEBUFFER, t.fbo);
++    glFramebufferTexture2D(GL_FRAMEBUFFER, isDepth ? GL_DEPTH_STENCIL_ATTACHMENT : GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
++                           t.texture, 0);
++    if (isDepth) {
++        glDrawBuffer(GL_NONE);
++        glReadBuffer(GL_NONE);
++    }
++}
++
++void GfxRenderingAPIOGL::FxCopy(FxTexture& to, GLbitfield what) {
++    const FramebufferOGL& fb = mFrameBuffers[mCurrentFrameBuffer];
++    FxResize(to, fb.width, fb.height, what == GL_DEPTH_BUFFER_BIT ? GL_DEPTH24_STENCIL8 : GL_RGB8);
++    glBindFramebuffer(GL_READ_FRAMEBUFFER, fb.fbo);
++    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, to.fbo);
++    glBlitFramebuffer(0, 0, fb.width, fb.height, 0, 0, fb.width, fb.height, what, GL_NEAREST);
++}
++
++void GfxRenderingAPIOGL::FxPass(const char* entry, FxTexture* to, FxTexture* last, const float params[16], GLenum source,
++                                GLenum target) {
++    const FramebufferOGL& fb = mFrameBuffers[mCurrentFrameBuffer];
++    auto [it, isNew] = mFxPrograms.try_emplace(entry, 0);
++    if (isNew) {
++        it->second = LinkProgram(std::string(kHlsl) + kEffectVertex,
++                                 std::string(kHlsl) + kEffectInputs + kEffectShader +
++                                     "void main() {\n    vec2 pos = gl_FragCoord.xy;\n"
++                                     "    pos.y = uHeight > 0.0 ? uHeight - pos.y : pos.y;\n    oColor = " +
++                                     entry + "(pos);\n}\n");
++        SetUnits(it->second, { "color", "depth", "last", "world", "solid" });
++    }
++    if (it->second == 0) {
++        return;
++    }
++    const uint32_t width = to != nullptr ? to->width : fb.width, height = to != nullptr ? to->height : fb.height;
++    glBindFramebuffer(GL_FRAMEBUFFER, to != nullptr ? to->fbo : fb.fbo);
++    glViewport(0, 0, width, height);
++    glUseProgram(it->second);
++    glUniform4fv(glGetUniformLocation(it->second, "uParams"), 4, params);
++    glUniform1f(glGetUniformLocation(it->second, "uHeight"), fb.invertY ? 0.0f : (float)height);
++    glUniform2i(glGetUniformLocation(it->second, "uLine"), fb.invertY ? 0 : (int)fb.height - 1, fb.invertY ? 1 : -1);
++    const GLuint textures[] = { mFxColor.texture, mFxDepth.texture, last != nullptr ? last->texture : 0,
++                                mFxWorldDepth.texture, mFxSolid.texture };
++    for (int i = 0; i < 5; i++) {
++        glActiveTexture(GL_TEXTURE0 + kFirstUnit + i);
++        glBindTexture(GL_TEXTURE_2D, textures[i]);
++        glBindSampler(kFirstUnit + i, 0);
++    }
++    glBlendFunc(source, target);
++    glDrawArrays(GL_TRIANGLES, 0, 3);
++}
++
++void GfxRenderingAPIOGL::DrawEffect(int effect, const float params[12]) {
++    const FramebufferOGL& fb = mFrameBuffers[mCurrentFrameBuffer];
++    if (!fb.has_depth_buffer && mCurrentFrameBuffer != 0) {
++        return;
++    }
++    if (mFxVao == 0) {
++        glGenVertexArrays(1, &mFxVao);
++    }
++    glDisable(GL_SCISSOR_TEST);
++    glDisable(GL_DEPTH_TEST);
++    glDisable(GL_POLYGON_OFFSET_FILL);
++    glEnable(GL_BLEND);
++    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
++    glBindVertexArray(mFxVao);
++
++    float all[16];
++    std::copy_n(params, 12, all);
++    auto setSize = [&](float width, float height, float stepX, float stepY) {
++        all[12] = width;
++        all[13] = height;
++        all[14] = stepX;
++        all[15] = stepY;
++    };
++    const float width = (float)fb.width, height = (float)fb.height;
++    setSize(width, height, 0.0f, 0.0f);
++
++    if (effect == FX_SHADOWS_START) {
++        FxCopy(mFxWorldDepth, GL_DEPTH_BUFFER_BIT);
++    } else if (effect == FX_SHADOWS) {
++        FxCopy(mFxDepth, GL_DEPTH_BUFFER_BIT);
++        FxResize(mFxShade, fb.width, fb.height, GL_R8);
++        FxPass("Shade", &mFxShade, nullptr, all, GL_ONE, GL_ZERO);
++        FxPass("ShadeBlur", nullptr, &mFxShade, all, GL_DST_COLOR, GL_ZERO);
++    } else if (effect == FX_GLOW_START) {
++        FxCopy(mFxSolid, GL_COLOR_BUFFER_BIT);
++    } else {
++        FxCopy(mFxColor, GL_COLOR_BUFFER_BIT);
++        if (effect == FX_DEPTH_OF_FIELD) {
++            FxCopy(mFxDepth, GL_DEPTH_BUFFER_BIT);
++            FxPass("DepthOfField", nullptr, nullptr, all, GL_ONE, GL_ZERO);
++        } else if (effect == FX_BLOOM) {
++            // the sizes of the 3DS game, so the light spreads equally far
++            auto pass = [&](const char* entry, int to, FxTexture* last, float stepX, float stepY) {
++                const uint32_t w = to < 2 ? 64 : 32;
++                FxResize(mFxBloom[to], w, w / 2, GL_RGBA8);
++                setSize((float)w, w / 2.0f, stepX, stepY);
++                FxPass(entry, &mFxBloom[to], last, all, GL_ONE, GL_ZERO);
++            };
++            pass("BloomBright", 0, nullptr, 0.0f, 0.0f);
++            pass("BloomBlur", 1, &mFxBloom[0], 1.0f, 0.0f);
++            pass("BloomBlur", 0, &mFxBloom[1], 0.0f, 1.0f);
++            pass("BloomBlur", 2, &mFxBloom[0], 1.0f, 0.0f);
++            pass("BloomBlur", 3, &mFxBloom[2], 0.0f, 1.0f);
++            setSize(width, height, 0.0f, 0.0f);
++            FxPass("Bloom", nullptr, &mFxBloom[3], all, GL_ONE, GL_ONE);
++        } else {
++            for (FxTexture& t : mFxGlow) {
++                FxResize(t, (fb.width + 3) / 4, (fb.height + 3) / 4, GL_RGBA8);
++            }
++            const float step = 0.005f;
++            FxPass("Bright", &mFxGlow[0], nullptr, all, GL_ONE, GL_ZERO);
++            setSize(width, height, step * height / width, 0.0f);
++            FxPass("Spread", &mFxGlow[1], &mFxGlow[0], all, GL_ONE, GL_ZERO);
++            setSize(width, height, 0.0f, step);
++            FxPass("Spread", &mFxGlow[0], &mFxGlow[1], all, GL_ONE, GL_ZERO);
++            FxPass("Glow", nullptr, &mFxGlow[0], all, GL_ONE_MINUS_DST_COLOR, GL_ONE);
++        }
++    }
++
++    glBindFramebuffer(GL_FRAMEBUFFER, fb.fbo);
++    glViewport(mViewport[0], mViewport[1], mViewport[2], mViewport[3]);
++    if (mLastScissorEnabled == 1) {
++        glEnable(GL_SCISSOR_TEST);
++    }
++    RestoreState();
++}
++
++} // namespace Fast
++#endif
+diff --git a/src/fast/backends/gfx_sdl2.cpp b/src/fast/backends/gfx_sdl2.cpp
+index 15c5415..7f4bfdd 100644
+--- a/src/fast/backends/gfx_sdl2.cpp
++++ b/src/fast/backends/gfx_sdl2.cpp
+@@ -1,5 +1,6 @@
+ #if defined(ENABLE_OPENGL) || defined(__APPLE__)
+ 
++#include <algorithm>
+ #include <stdio.h>
+ 
+ #include "fast/Fast3dWindow.h"
+@@ -282,6 +283,7 @@ void GfxWindowBackendSDL2::GetActiveWindowRefreshRate(uint32_t* refresh_rate) {
+ }
+ 
+ static uint64_t previous_time;
++static int64_t frame_due;
+ #ifdef _WIN32
+ static HANDLE mTimer;
+ #endif
+@@ -685,15 +687,29 @@ void GfxWindowBackendSDL2::HandleEvents() {
+ #endif
+ }
+ 
+-bool GfxWindowBackendSDL2::IsFrameReady() {
+-    return true;
+-}
+-
+ static uint64_t qpc_to_100ns(uint64_t qpc) {
+     const uint64_t qpc_freq = SDL_GetPerformanceFrequency();
+     return qpc / qpc_freq * _100NANOSECONDS_IN_SECOND + qpc % qpc_freq * _100NANOSECONDS_IN_SECOND / qpc_freq;
+ }
+ 
++// False when the last pictures took too long, so that the game skips one and keeps its speed
++bool GfxWindowBackendSDL2::IsFrameReady() {
++    const int64_t interval = 10 * FRAME_INTERVAL_US_NUMERATOR / FRAME_INTERVAL_US_DENOMINATOR;
++    const int64_t now = qpc_to_100ns(SDL_GetPerformanceCounter());
++    frame_due += interval;
++    const int64_t late = now - frame_due;
++    if (late > 666666) {
++        // The application must have been paused or similar
++        frame_due = now;
++    } else if (late > interval) {
++        return false;
++    } else if (late > 0) {
++        // A screen can be a little slower than the target, 59.94 Hz for example
++        frame_due += std::min(late, interval / 100);
++    }
++    return true;
++}
++
+ void GfxWindowBackendSDL2::SyncFramerateWithTime() const {
+     uint64_t t = qpc_to_100ns(SDL_GetPerformanceCounter());
+ 
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
 index 01883c8..c795406 100644
 --- a/src/fast/interpreter.cpp
