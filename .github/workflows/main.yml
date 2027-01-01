@@ -155,7 +155,7 @@ jobs:
 
   build-macos:
     needs: generate-2ship-otr
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
     - name: Git Checkout
       uses: actions/checkout@v6
@@ -186,12 +186,13 @@ jobs:
         echo "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8  cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz" | shasum -a 256 -c
         tar -xzf cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
         mv python mm3d/python-arm64
-        mm3d/python-arm64/bin/python3 -m pip install numpy==2.5.5 pillow==13.0.0 av==19.1.0
         curl -sSfLO $url/cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
         echo "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0  cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz" | shasum -a 256 -c
         tar -xzf cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
         mv python mm3d/python-x86_64
-        arch -x86_64 mm3d/python-x86_64/bin/python3 -m pip install numpy==2.5.5 pillow==13.0.0 av==19.1.0
+        pip="mm3d/python-x86_64/bin/python3 -m pip install numpy==2.5.5 pillow==13.0.0 av==19.1.0 --only-binary=:all:"
+        $pip --platform macosx_11_0_x86_64 --target mm3d/python-x86_64/lib/python3.13/site-packages
+        $pip --platform macosx_14_0_arm64 --target mm3d/python-arm64/lib/python3.13/site-packages
     - name: Build 2Ship
       env:
         CCACHE_SLOPPINESS: pch_defines,time_macros
@@ -206,8 +207,7 @@ jobs:
       run: |
         hdiutil attach 2Ship.dmg -mountpoint /tmp/2ship
         cd /tmp/2ship/*.app/Contents/Resources/mm3d
-        python-arm64/bin/python3 -c "import av, numpy, PIL.Image"
-        arch -x86_64 python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
+        python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
