@@ -2618,7 +2618,7 @@ index 15c5415..7f4bfdd 100644
      uint64_t t = qpc_to_100ns(SDL_GetPerformanceCounter());
  
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index 01883c8..c795406 100644
+index 01883c8..4134f98 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -342,6 +342,7 @@ void Interpreter::GenerateCC(ColorCombiner* comb, const ColorCombinerKey& key) {
@@ -3183,6 +3183,15 @@ index 01883c8..c795406 100644
              break;
          case G_MW_SEGMENT: {
              int segNumber = offset / 4;
+@@ -3223,7 +3572,7 @@ void Interpreter::Gfxs2dexRecyCopy(F3DuObjSprite* spr) {
+ 
+ void* Interpreter::SegAddr(uintptr_t w1) {
+     // Segmented?
+-    if (w1 & 1) {
++    if ((w1 & 1) && w1 < 0x10000000) {
+         uint32_t segNum = (uint32_t)(w1 >> 24);
+ 
+         uint32_t offset = w1 & 0x00FFFFFE;
 @@ -3313,6 +3662,7 @@ bool gfx_load_ucode_handler_f3dex2(F3DGfx** cmd) {
      Interpreter* gfx = mInstance.lock().get();
      gfx->mRsp->fog_mul = 0;
@@ -3284,6 +3293,15 @@ index 01883c8..c795406 100644
  bool gfx_dl_otr_filepath_handler_custom(F3DGfx** cmd0) {
      F3DGfx* cmd = *cmd0;
      char* fileName = (char*)cmd->words.w1;
+@@ -4004,7 +4440,7 @@ bool gfx_set_timg_handler_rdp(F3DGfx** cmd0) {
+     rawTexMetdata.h_byte_scale = 1;
+     rawTexMetdata.v_pixel_scale = 1;
+ 
+-    if ((i & 1) != 1) {
++    if ((i & 1) != 1 || i >= 0x10000000) {
+         if (gfx_check_image_signature(imgData) == 1) {
+             std::shared_ptr<Fast::Texture> tex =
+                 std::static_pointer_cast<Fast::Texture>(gfx->ResolveResourceCached(imgData));
 @@ -4732,6 +5168,10 @@ static constexpr UcodeHandler otrHandlers = {
      { OTR_G_MOVEMEM_HASH, { "OTR_G_MOVEMEM_HASH", gfx_movemem_handler_otr } },      // OTR_G_MOVEMEM_HASH
      { OTR_G_PUSH_SHADER, { "G_PUSH_SHADER", gfx_push_shader } },
@@ -3323,6 +3341,15 @@ index 01883c8..c795406 100644
      mRsp->modelview_matrix_stack_size = 1;
      mRsp->current_num_lights = 2;
      mRsp->lights_changed = true;
+@@ -5336,7 +5779,7 @@ void gfx_push_current_dir(char* path) {
+ int32_t gfx_check_image_signature(const char* imgData) {
+     uintptr_t i = (uintptr_t)(imgData);
+ 
+-    if ((i & 1) == 1) {
++    if ((i & 1) == 1 && i < 0x10000000) {
+         return 0;
+     }
+ 
 @@ -5420,6 +5863,7 @@ void gfx_cc_get_features(uint64_t shader_id0, uint64_t shader_id1, struct CCFeat
      cc_features->opt_invisible = (shader_id1 & SHADER_OPT(INVISIBLE)) != 0;
      cc_features->opt_grayscale = (shader_id1 & SHADER_OPT(GRAYSCALE)) != 0;
