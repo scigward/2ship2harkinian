@@ -391,7 +391,7 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
     CheckAndCreateModFolder();
 #endif
 
-    std::string mmPath = Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName);
+    std::string mmPath;
     std::string modsPath = Ship::Context::LocateFileAcrossAppDirs("mods", appShortName);
     std::string graphicsPath = modsPath + "/mm3d_all.o2r";
     std::string texturesPath = modsPath + "/mm3d_textures.o2r";
@@ -598,7 +598,8 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                 break;
             }
             case ES_VERIFY: {
-                if (!std::filesystem::exists(Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName))) {
+                mmPath = Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName);
+                if (!std::filesystem::exists(mmPath)) {
                     BenGui::RegisterPopup("No ROM Archives",
                                           "No ROM O2R files detected. Please generate a ROM O2R and relaunch.", "OK",
                                           "", [&]() { exit(0); });
