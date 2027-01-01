@@ -14,11 +14,10 @@ WHERE = '''22 w50.01 w51.80|32 t86|33 t5a3 t5a4|34 w23.02|35 t59f t5a0|36 t3b|37
 100 w82.10|101 t1ba8|102 cHAKASHITA,0|103 cDANPEI2TEST,0|104 w54.40|105 cRANDOM,10|106 t2223,LAST_DEKU|107 t2223,LAST_GORON|108 t2223,LAST_ZORA|109 t2223,LAST_LINK|110 w84.20|113 w32.04|117 t1c|118 t5f|119 w23.20|120 t1d'''
 # The N64 game gives these two prizes the other way round
 SWAP = {72: ('empty bottle', 'Piece of Heart', 96), 103: ('Piece of Heart', 'empty bottle', 15)}
-# The texts that name the N64 buttons, and the font with their signs
+# The N64 messages, and the N64 game with the ocarina buttons
 TEXTS, FONT = os.environ.get('TEXTS', '../out/text55.o2r'), '../testbed/mm.o2r'
-BUTTONS = {0xB0: ('B0ButtonATex', (80, 90, 255)), 0xB1: ('B1ButtonBTex', (70, 255, 80)), 0xB2: ('B2ButtonCTex', (255, 255, 50)), 0xB4: ('B4ButtonRTex', (180, 180, 200)), 0xBB: ('BBControlStickTex', (180, 180, 200))}
-# The 3DS buttons in the texts of the options: L, then the circle pad with an arrow or without
-PADS = {5: 0xD0, 17: 0xD1, 18: 0xD2, 19: 0xD3, 20: 0xD4, 21: 0xD5}
+# The button signs of the 3DS texts from code 0xD0 on, in the order of sSigns in Page3DS.cpp
+SIGNS = {n: 0xD0 + i for i, n in enumerate((5, 17, 18, 19, 20, 21, 1, 2, 3, 4, 6, 24, 27, 32))}
 SONGS = "Sonata of Awakening|Goron Lullaby|New Wave Bossa Nova|Elegy of Emptiness|Oath to Order|Saria's Song|Song of Time|Song of Healing|Epona's Song|Song of Soaring|Song of Storms|Sun's Song".split('|')
 SRC = '../2ship-src/mm/include/tables/scene_table.h'
 
@@ -42,7 +41,7 @@ def rules():
     return out
 
 class Text:
-    """one byte for each letter: 1-0xEF letter, F0-F3 colors normal red blue pink, F4 the number, F5 new line, F6-F8 lottery numbers of a day, F9 the Bombers' code, FA-FD green yellow light blue orange, 0 end. D8-DF are pictures"""
+    """one byte for each letter: 1-0xEF letter, F0-F3 colors normal red blue pink, F4 the number, F5 new line, F6-F8 lottery numbers of a day, F9 the Bombers' code, FA-FD green yellow light blue orange, 0 end. D0-DF are pictures"""
     def __init__(s, M, L):
         s.M, s.L, s.pool, s.at, s.chars = M, L, bytearray(1), {}, {}
         for c in '0123456789\1': s.char(c)
@@ -59,7 +58,7 @@ class Text:
             elif t[0] == 0x1E: out.append(0xF4)
             elif t[0] == 0x11: out.append(0xF5 + t[1])
             elif t[0] == 0x14: out.append(0xF9)
-            elif t[0] == 0x25: out.append(PADS.get(t[1], 0xDF))
+            elif t[0] == 0x25: out.append(SIGNS.get(t[1], 0xDF))
             elif t[0] not in (0, 0x31): NEW.add((t[0], i))
         at = len(s.pool); s.pool += out + b'\0'; s.at[i, swap] = at; return at
     def raw(s, b):
@@ -72,7 +71,6 @@ class Text:
             if c <= 8: out.append((0xF0, 0xF1, 0xFA, 0xF2, 0xFB, 0xFC, 0xF3)[c])
             elif c in (0x10, 0x11, 0x12):
                 if out[-1] != 0xF5: out.append(0xF5)
-            elif c in BUTTONS: out.append(0xD8 + list(BUTTONS).index(c))
             elif c != 0x13: out.append(s.char(chr(c)))
         return s.raw(out) if out else 0
     def char(s, c):
@@ -114,21 +112,14 @@ def groups():
 def picture(p):
     """a texture that the renderer takes as one image of any size"""
     return n64.header(b'OTEX', 1) + struct.pack('<4I2fI', 1, p.shape[1], p.shape[0], 2, 1, 1, p.size) + p.astype(np.uint8).tobytes()
-def letters(t, K=1, cell=lambda c, a: a * 17, get=mfl.texture):
-    """a sheet of 16x16 cells of 20x20: white letters with their alpha, the flag in its own colors. cell: letter, its small picture -> its picture at K times the size"""
+def letters(t, K=1, cell=lambda c, a: a * 17):
+    """a sheet of 16x16 cells of 20x20: white letters with their alpha. The game takes the signs from their own sheet. cell: letter, its small picture -> its picture at K times the size"""
     im = np.zeros((320 * K, 320 * K, 4), np.uint8); im[..., :3] = 255; W = bytearray(256)
-    parts = get(mfl.textures()[0xB]); flag = parts[80 * K:96 * K, 96 * K:112 * K]
-    for n, i in PADS.items():
-        y, x = i // 16 * 20 + 2, i % 16 * 20 + 1; v, u_ = n // 10 * 16, 96 + n % 10 * 16
-        im[y * K:(y + 16) * K, x * K:(x + 16) * K] = parts[v * K:(v + 16) * K, u_ * K:(u_ + 16) * K]; W[i] = 16
+    for i in *SIGNS.values(), 0xDF: W[i] = 16
     for c, i in t.chars.items():
+        if c == '\1': continue
         y, x = i // 16 * 20 + 1, i % 16 * 20 + 1
-        if c == '\1': im[(y + 1) * K:(y + 17) * K, x * K:(x + 16) * K] = flag; W[i] = 16; continue
         a, w, l = t.L[c]; a = cell(c, a)[:, l * K:]; im[y * K:y * K + a.shape[0], x * K:x * K + a.shape[1], 3] = a; W[i] = w
-    with zipfile.ZipFile(FONT) as z:
-        for i, (n, color) in enumerate(BUTTONS.values(), 0xD8):
-            b = np.frombuffer(z.read('nes_font_static/gMsgChar' + n), np.uint8)[-128:]; y, x = i // 16 * 20 + 1, i % 16 * 20 + 1
-            a = np.stack([b >> 4, b & 15], 1).reshape(16, 16) * 17; s = slice(y * K, (y + 16) * K), slice(x * K, (x + 16) * K); im[(*s, slice(3))] = color; im[(*s, 3)] = np.asarray(Image.fromarray(a.astype(np.uint8)).resize((16 * K, 16 * K), Image.BICUBIC)); W[i] = 16
     return im, bytes(W)
 
 def icon(i):
@@ -138,12 +129,12 @@ def icon(i):
     return 15
 def items(t):
     """icon and description by N64 item"""
-    M = {h[0]: b for h, b in T.n64(zipfile.ZipFile(TEXTS).read('alt/text/message_data_static/message_data_static'))}; out = b''
+    out = b''
     for i in range(0x74):
         k = 0x1700 + i if i < 0x4A else 0x1737 + i if i < 0x5D else 0x173B + i
         if 0x61 <= i <= 0x6C: at = t.n64(b'\x01' + SONGS[i - 0x61].encode())
         elif i in (0x6D, 0x6E, 0x73): at = t.n64({0x6D: b"\x01Bombers' Notebook", 0x6E: b'\x01Spirits of Gold Skulltulas', 0x73: b'\x01Goron Lullaby Intro'}[i])
-        else: at = t.n64(M[k]) if k in M else 0
+        else: at = t.add(k)
         out += struct.pack('<2H', icon(i), at)
     return out
 def sheet(i, get=mfl.texture):
@@ -212,6 +203,7 @@ def stone_texts(M):
 def font(L):
     """width and shift of each letter from code 0x20 on, for the letter pictures of textmod.py"""
     W = textmod.width_table(); out = bytearray(b'\x0e\0' * 224); out[0] = L[' '][1]
+    for k in range(0xB0, 0xBC): out[2 * (k - 32)] = 16      # the button signs
     for k, c in textmod.CHARS.items():
         a, w, left = L[c]; x = np.flatnonzero(a.any(0)); ink = int(x[-1] - x[0] + 1)
         out[2 * (k - 32)] = w; out[2 * (k - 32) + 1] = int(x[0]) - left - max(0, int(W[k - 32] - ink) // 2) & 255

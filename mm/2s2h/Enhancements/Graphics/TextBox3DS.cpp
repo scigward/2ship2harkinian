@@ -222,6 +222,42 @@ extern "C" Gfx* TextBox3DS_DrawDigit(MessageContext* msgCtx, Gfx* gfx, u8 charac
     return EndBox();
 }
 
+// A, B, L, R and the stick have a sign in the 3DS game. C and Z do not, so they look like the C buttons of the HUD
+extern "C" Gfx* TextBox3DS_DrawSign(MessageContext* msgCtx, Gfx* gfx, u8 character) {
+    static const u8 sSigns[] = { 1, 2, 0, 5, 6, 0, 0, 0, 0, 0, 0, 17 };
+    s32 sign = sSigns[character - MESSAGE_BTN_A];
+    f32 x = msgCtx->textPosX + 8, y = msgCtx->textPosY + 9;
+    BeginPage(gfx, msgCtx->textColorAlpha);
+    if (sign != 0) {
+        PutMiddle(PARTS, x, y, 16, 16, 96 + sign % 10 * 16, sign / 10 * 16, 16, 16);
+        return EndBox();
+    }
+    PutMiddle(TOUCH, x, y, 16, 16, 148, 56, 38, 38);
+    switch (character) {
+        case MESSAGE_BTN_CUP:
+            PutMiddle(HUD, x, y, 8, 8, 300, 12, 12, -12);
+            break;
+
+        case MESSAGE_BTN_CDOWN:
+            PutMiddle(HUD, x, y, 8, 8, 300, 0, 12, 12);
+            break;
+
+        case MESSAGE_BTN_CLEFT:
+            PutMiddle(HUD, x, y, 8, 8, 288, 0, 12, 12);
+            break;
+
+        case MESSAGE_BTN_CRIGHT:
+            PutMiddle(HUD, x, y, 8, 8, 312, 0, 12, 12);
+            break;
+
+        default:
+            DrawWords(character == MESSAGE_BTN_C ? "C" : "Z", PageX(x), y * gPageHeight / SCREEN_HEIGHT, 0x202020FF,
+                      true);
+            break;
+    }
+    return EndBox();
+}
+
 extern "C" Gfx* TextBox3DS_DrawInput(MessageContext* msgCtx, Gfx* gfx) {
     s32 line = msgCtx->unk120BE;
     BeginPage(gfx, 255);

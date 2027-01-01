@@ -78,6 +78,7 @@ Gfx* TextBox3DS_DrawCross(MessageContext* msgCtx, Gfx* gfx);
 // The numbers that the player enters, and the light behind the current one
 bool TextBox3DS_IsInput(MessageContext* msgCtx, s16 pos);
 Gfx* TextBox3DS_DrawDigit(MessageContext* msgCtx, Gfx* gfx, u8 character);
+Gfx* TextBox3DS_DrawSign(MessageContext* msgCtx, Gfx* gfx, u8 character);
 Gfx* TextBox3DS_DrawInput(MessageContext* msgCtx, Gfx* gfx);
 Gfx* TextBox3DS_DrawEndIcon(PlayState* play, Gfx* gfx);
 Gfx* TextBox3DS_DrawChoice(PlayState* play, Gfx* gfx, s32 count);

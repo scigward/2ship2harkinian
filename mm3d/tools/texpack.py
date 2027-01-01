@@ -75,7 +75,7 @@ def whole_hud(a, old):
 
 def letters(pack):
     """the letters of the message box and of the menus"""
-    import tempfile, mfl, nbconv, textmod, text3ds as T
+    import tempfile, nbconv, textmod, text3ds as T
     F = T.files()['/message/ltn16.gzf']; p = pack.find(bytes(F[0x1680:0x9680]), 256, 256, 'A4')
     if not p: return {}
     P = pack.open(p).getchannel('A'); at = {}
@@ -85,9 +85,8 @@ def letters(pack):
     def cell(c, a, K=4):
         if c not in at: return np.asarray(Image.fromarray((a * 17).astype(np.uint8)).resize((16 * K, 18 * K), Image.BICUBIC))
         (u, v), k = at[c], P.width // 256; return np.asarray(P.crop((u * 16 * k, v * 18 * k, (u + 1) * 16 * k, (v + 1) * 18 * k)).resize((16 * K, 18 * K), Image.BOX))
-    parts = lambda n: np.asarray(Image.fromarray(np.ascontiguousarray(mfl.texture(n))).resize((1024, 512), Image.BICUBIC))
     with tempfile.TemporaryDirectory() as d: t = nbconv.main(d + '/nb.o2r')
-    out = {'mm3d/ui/letters': nbconv.letters(t, 4, cell, parts)[0]}; W = textmod.width_table(); L = t.L; names = {int(m[1], 16): n for n in zipfile.ZipFile('../testbed/mm.o2r').namelist() if (m := re.fullmatch(r'nes_font_static/gMsgChar(..)\w+Tex', n))}
+    out = {'mm3d/ui/letters': nbconv.letters(t, 4, cell)[0]}; W = textmod.width_table(); L = t.L; names = {int(m[1], 16): n for n in zipfile.ZipFile('../testbed/mm.o2r').namelist() if (m := re.fullmatch(r'nes_font_static/gMsgChar(..)\w+Tex', n))}
     for k, c in textmod.CHARS.items():      # the same places as in textmod.texture, with a border for the wider letters of the pack
         a = L[c][0]; x = np.flatnonzero(a.any(0)); o = max(0, int(W[k - 32] - (x[-1] + 1 - x[0])) // 2); l = min(1, o, x[0]); r = min(x[-1] + 2, 16, x[0] - o + 16)
         q = np.full((128, 128, 4), 255, np.uint8); q[..., 3] = 0; b = cell(c, a, 8)[8:136, (x[0] - l) * 8:r * 8]; q[:, (o - l) * 8:(o - l) * 8 + b.shape[1], 3] = b

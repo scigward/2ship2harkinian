@@ -944,6 +944,8 @@ void Message_DrawTextNES(PlayState* play, Gfx** gfxP, u16 textDrawPos) {
 
                 if (is3DSDigit) {
                     gfx = TextBox3DS_DrawDigit(msgCtx, gfx, character);
+                } else if (is3DS && ((u8)character >= MESSAGE_BTN_A) && ((u8)character <= MESSAGE_CONTROL_PAD)) {
+                    gfx = TextBox3DS_DrawSign(msgCtx, gfx, character);
                 } else if (((u8)character >= MESSAGE_BTN_A) && ((u8)character <= MESSAGE_CONTROL_PAD)) {
                     prevR = msgCtx->textColorR;
                     prevG = msgCtx->textColorG;

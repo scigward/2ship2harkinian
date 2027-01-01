@@ -215,6 +215,10 @@ enum { FIRST_PICTURE = 0xD0, FIRST_DIGIT = 0xE0 };
 static const Color sTextColors[] = { 0, 0xFF3F00FF, 0x005EFFFF, 0xDF00FFFF, 0,          0,          0,
                                      0, 0,          0,          0x3FBF3FFF, 0xFFBE00FF, 0x00BFFFFF, 0xFF7F00FF };
 
+// The places of the button signs from FIRST_PICTURE on, 10 in a row: L, the circle pad without and with an arrow, A, B, X,
+// Y, R, I, II and the Pictograph Box. The last one is the flag of the notebook
+static const u8 sSigns[] = { 5, 17, 18, 19, 20, 21, 1, 2, 3, 4, 6, 24, 27, 31, 0, 50 };
+
 // The line starts at x, or has its middle there. y is the middle of the first line
 static void DrawCodes(const std::string& all, f32 x, f32 y, Color normal, bool centered) {
     const u8* widths = GetPart(PART_WIDTHS);
@@ -235,9 +239,12 @@ static void DrawCodes(const std::string& all, f32 x, f32 y, Color normal, bool c
         } else if (c >= CODE_NORMAL) {
             color = c == CODE_NORMAL ? normal : sTextColors[c - CODE_NORMAL];
         } else {
-            // The pictures between the letters keep their own colors
-            bool isPicture = c >= FIRST_PICTURE && c < FIRST_DIGIT;
-            Quad(LETTERS, at - 0.5f, y - 9.5f, 19, 19, c % 16 * 20, c / 16 * 20, 20, 20, isPicture ? WHITE : color);
+            if (c >= FIRST_PICTURE && c < FIRST_DIGIT) {
+                s32 sign = sSigns[c - FIRST_PICTURE];
+                Quad(PARTS, at, y - 8, 16, 16, 96 + sign % 10 * 16, sign / 10 * 16, 16, 16);
+            } else {
+                Quad(LETTERS, at - 0.5f, y - 9.5f, 19, 19, c % 16 * 20, c / 16 * 20, 20, 20, color);
+            }
             at += widths[c];
         }
     }
