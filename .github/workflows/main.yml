@@ -186,12 +186,12 @@ jobs:
         echo "d48c41b0e03bb060c3a87e18b00e4b1947671fb0286fa6c9066e1637f40c82c8  cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz" | shasum -a 256 -c
         tar -xzf cpython-3.13.18+20261215-aarch64-apple-darwin-install_only_stripped.tar.gz
         mv python mm3d/python-arm64
-        python3 -m pip install --only-binary=:all: --python-version 3.13 --platform macosx_11_0_arm64 --platform macosx_14_0_arm64 --target mm3d/python-arm64/lib/python3.13/site-packages numpy==2.5.5 pillow==13.0.0 av==19.1.0
+        mm3d/python-arm64/bin/python3 -m pip install numpy==2.5.5 pillow==13.0.0 av==19.1.0
         curl -sSfLO $url/cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
         echo "f42a1c210e73a27dcbecb5bafc0ef6733b5d9f2606c73fc714ecef3e3428cfc0  cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz" | shasum -a 256 -c
         tar -xzf cpython-3.13.18+20261215-x86_64-apple-darwin-install_only_stripped.tar.gz
         mv python mm3d/python-x86_64
-        python3 -m pip install --only-binary=:all: --python-version 3.13 --platform macosx_10_13_x86_64 --platform macosx_11_0_x86_64 --target mm3d/python-x86_64/lib/python3.13/site-packages numpy==2.5.5 pillow==13.0.0 av==19.1.0
+        arch -x86_64 mm3d/python-x86_64/bin/python3 -m pip install numpy==2.5.5 pillow==13.0.0 av==19.1.0
     - name: Build 2Ship
       env:
         CCACHE_SLOPPINESS: pch_defines,time_macros
@@ -295,7 +295,7 @@ jobs:
         echo "ff74eb4cbfedf13968cb04545b4626bbcd1c05bf976f7dbaa625cb5143ef44b7  cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz" | shasum -a 256 -c
         tar -xzf cpython-3.13.18+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
         mv python mm3d/python-x86_64
-        python3 -m pip install --only-binary=:all: --python-version 3.13 --platform manylinux_2_28_x86_64 --target mm3d/python-x86_64/lib/python3.13/site-packages numpy==2.5.5 pillow==13.0.0 av==19.1.0
+        mm3d/python-x86_64/bin/python3 -m pip install numpy==2.5.5 pillow==13.0.0 av==19.1.0
     - name: Build 2Ship
       run: |
         export PATH="/usr/lib/ccache:/usr/local/opt/ccache/libexec:$PATH"
