@@ -10,6 +10,7 @@ extern TexturePtr sPlayerEyesTextures[PLAYER_FORM_MAX][PLAYER_EYES_MAX];
 extern TexturePtr sPlayerMouthTextures[PLAYER_FORM_MAX][PLAYER_MOUTH_MAX];
 uint8_t ResourceMgr_FileExists(const char* resName);
 bool ResourceMgr_IsAltAssetsEnabled();
+int ResourceMgr_GetAltAssets();
 }
 
 static const char* sFDEyesTextures[PLAYER_EYES_MAX] = {
@@ -105,7 +106,7 @@ static void ApplyMouthTextureSet(s32 form, const std::array<std::string, PLAYER_
 }
 
 void PlayerCustomFlipbooks_Patch(void) {
-    const s32 altState = ResourceMgr_IsAltAssetsEnabled() ? 1 : 0;
+    const s32 altState = ResourceMgr_GetAltAssets();
     if (sFacePatchAltState == altState) {
         return;
     }

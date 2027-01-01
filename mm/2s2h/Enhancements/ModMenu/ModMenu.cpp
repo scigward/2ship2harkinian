@@ -22,6 +22,8 @@ namespace BenGui {
 extern std::shared_ptr<BenMenu> mBenMenu;
 }
 
+extern "C" bool ResourceMgr_Is3DSGraphics();
+
 static WidgetInfo enableModsWidget;
 static WidgetInfo tabHotkeyWidget;
 
@@ -167,9 +169,6 @@ void UpdateModFiles(bool init = false, bool reset = false) {
                 archivesAdded = true;
                 std::vector<std::string> enabledTemp(enabledModFiles);
                 for (std::string mod : enabledTemp) {
-                    if (mod == "mm3d_textures" && !CVarGetInteger("gEnhancements.Graphics.TexturePack", 1)) {
-                        continue;
-                    }
                     if (filePaths.contains(mod)) {
                         GetArchiveManager()->AddArchive(filePaths.at(mod).generic_string());
                     } else {
@@ -388,11 +387,13 @@ void RegisterModMenuWidgets() {
         .Options(UIWidgets::CheckboxOptions({ { .disabledTooltip = "Temporarily disabled while editing mods list." } })
                      .Color(THEME_COLOR)
                      .Tooltip("Toggle mods. For graphics mods, this means toggling between default and mod graphics. "
-                              "The 3DS graphics have their own option.")
+                              "Only for the N64 graphics, the 3DS graphics have their own options.")
                      .DefaultValue(false))
         .PreFunc([](WidgetInfo& info) {
             auto options = std::static_pointer_cast<UIWidgets::CheckboxOptions>(info.options);
-            options->disabled = editing;
+            options->disabled = editing || ResourceMgr_Is3DSGraphics();
+            options->disabledTooltip =
+                editing ? "Temporarily disabled while editing mods list." : "3DS Graphics is Enabled";
         });
     BenGui::mBenMenu->AddSearchWidget({ enableModsWidget, "Settings", "Mod Menu", "Top", "alternate assets" });
 

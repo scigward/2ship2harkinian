@@ -10,7 +10,7 @@ extern "C" {
 #include "functions.h"
 #include "macros.h"
 #include "variables.h"
-bool ResourceMgr_IsAltAssetsEnabled();
+bool ResourceMgr_Is3DSGraphics();
 }
 
 static const s32 LOGO_FRAMES = 140;      // the logo needs 7 seconds to appear
@@ -26,7 +26,7 @@ static bool sHasPrompt;
 static s32 sAlpha;
 
 extern "C" bool Title3DS_IsOn() {
-    SwitchPages(ResourceMgr_IsAltAssetsEnabled());
+    SwitchPages(ResourceMgr_Is3DSGraphics());
     return LoadPages();
 }
 

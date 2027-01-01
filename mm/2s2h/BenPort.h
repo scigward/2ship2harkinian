@@ -140,6 +140,8 @@ void Ctx_WriteSaveFile(uintptr_t addr, void* dramAddr, size_t size);
 
 uint64_t GetPerfCounter();
 bool ResourceMgr_IsAltAssetsEnabled();
+int ResourceMgr_GetAltAssets();
+bool ResourceMgr_Is3DSGraphics();
 struct SkeletonHeader* ResourceMgr_LoadSkeletonByName(const char* path, SkelAnime* skelAnime);
 void ResourceMgr_UnregisterSkeleton(SkelAnime* skelAnime);
 void ResourceMgr_ClearSkeletons();

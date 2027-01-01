@@ -16,7 +16,7 @@ extern "C" {
 #include "functions.h"
 #include "macros.h"
 #include "variables.h"
-bool ResourceMgr_IsAltAssetsEnabled();
+bool ResourceMgr_Is3DSGraphics();
 int ResourceMgr_OTRSigCheck(char* imgData);
 }
 
@@ -348,7 +348,7 @@ void NativeSkel_RegisterFairy(SkelAnime* skelAnime, s32 kind) {
 
 s32 NativeSkel_SetMotion(SkelAnime* skelAnime, const char* start, const char* loop) {
     auto it = sInstances.find(skelAnime->jointTable);
-    if (it == sInstances.end() || !ResourceMgr_IsAltAssetsEnabled()) {
+    if (it == sInstances.end() || !ResourceMgr_Is3DSGraphics()) {
         return false;
     }
     NativeInstance& inst = it->second;
@@ -379,7 +379,7 @@ static std::unique_ptr<NativeDraw> StartDraw(NativeInstance& inst) {
 void NativeSkel_Begin(PlayState* play, void** skeleton, Vec3s* jointTable) {
     sDraws.push_back(nullptr);
     auto it = sInstances.find(jointTable);
-    if (it == sInstances.end() || !ResourceMgr_IsAltAssetsEnabled()) {
+    if (it == sInstances.end() || !ResourceMgr_Is3DSGraphics()) {
         return;
     }
     NativeInstance& inst = it->second;
@@ -737,7 +737,7 @@ void NativeSkel_End(PlayState* play, Gfx** gfx) {
 }
 
 s32 NativeSkel_DrawPose(PlayState* play, const char* path, s32 clip, f32 frame, const NativeChain* chain, Gfx** gfx) {
-    auto model = ResourceMgr_IsAltAssetsEnabled() ? LoadModel(path) : nullptr;
+    auto model = ResourceMgr_Is3DSGraphics() ? LoadModel(path) : nullptr;
     if (model == nullptr) {
         return false;
     }

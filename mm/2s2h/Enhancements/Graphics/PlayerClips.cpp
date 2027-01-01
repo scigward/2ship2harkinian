@@ -18,7 +18,7 @@ extern Gfx* gPlayerLeftHandClosedDLs[2 * PLAYER_FORM_MAX];
 extern Gfx* gPlayerLeftHandBottleDLs[2 * PLAYER_FORM_MAX];
 extern Gfx* gPlayerRightHandClosedDLs[2 * PLAYER_FORM_MAX];
 extern Gfx* gPlayerRightHandOpenDLs[2 * PLAYER_FORM_MAX];
-bool ResourceMgr_IsAltAssetsEnabled();
+bool ResourceMgr_Is3DSGraphics();
 }
 
 // File: header, limbs, clips. The clips have the names and frame counts of the N64
@@ -55,7 +55,7 @@ static PlayerClips* LoadClips(const Player* player) {
     static bool sTried[ARRAY_COUNT(sNames)];
     s32 form = player->actor.id == ACTOR_EN_TEST3 ? 5 : player->transformation;
 
-    if (!ResourceMgr_IsAltAssetsEnabled()) {
+    if (!ResourceMgr_Is3DSGraphics()) {
         return nullptr;
     }
     if (sTried[form]) {
@@ -185,7 +185,7 @@ static Gfx* FindPart(const Player* player, const char* name) {
     static const char* const sObjects[] = { "boy", "goron", "zora", "nuts", "child" };
     static std::unordered_map<std::string, std::string> sParts;
 
-    if (!ResourceMgr_IsAltAssetsEnabled() || player->actor.id != ACTOR_PLAYER) {
+    if (!ResourceMgr_Is3DSGraphics() || player->actor.id != ACTOR_PLAYER) {
         return nullptr;
     }
     std::string path = std::string("objects/object_link_") + sObjects[player->transformation] + "/mm3d_" + name;

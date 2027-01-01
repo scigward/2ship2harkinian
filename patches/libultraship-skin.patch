@@ -327,27 +327,40 @@ index 6beda75..9760879 100644
  #define gSPClearExtraGeometryMode(pkt, word) gSPExtraGeometryMode((pkt), word, 0)
  
 diff --git a/include/ship/resource/ResourceManager.h b/include/ship/resource/ResourceManager.h
-index de921d6..512a611 100644
+index de921d6..a0732ae 100644
 --- a/include/ship/resource/ResourceManager.h
 +++ b/include/ship/resource/ResourceManager.h
-@@ -330,8 +330,9 @@ class ResourceManager {
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <atomic>
+ #include <unordered_map>
+ #include <unordered_set>
+ #include <string>
+@@ -330,8 +331,17 @@ class ResourceManager {
      /**
       * @brief Enables or disables alt-asset (mod) loading.
       * @param isEnabled true to enable, false to disable.
-+     * @param archive The only archive that supplies alternate assets, or nullptr for all archives.
++     * @param archives The archives that supply alternate assets, the strongest first, or nullptr for all archives.
++     * The list must not change or go away, because other threads read it.
       */
 -    void SetAltAssetsEnabled(bool isEnabled);
-+    void SetAltAssetsEnabled(bool isEnabled, std::shared_ptr<Archive> archive = nullptr);
++    void SetAltAssetsEnabled(bool isEnabled, const std::vector<std::shared_ptr<Archive>>* archives = nullptr);
++
++    /**
++     * @brief Returns the archive that supplies an alternate asset.
++     * @param filePath Path of the file with the alt prefix.
++     * @return The archive, or nullptr if no allowed archive has the file.
++     */
++    std::shared_ptr<Archive> GetAltAssetsArchive(const std::string& filePath);
  
      /**
       * @brief Loads raw file bytes from the archive, bypassing resource deserialization.
-@@ -426,6 +427,9 @@ class ResourceManager {
+@@ -426,6 +436,7 @@ class ResourceManager {
      std::shared_ptr<BS::thread_pool> mThreadPool;
      std::mutex mMutex;
      bool mAltAssetsEnabled = false;
-+    // The pointer stays when the limit ends, because other threads can still read it
-+    bool mHasAltAssetsArchive = false;
-+    std::shared_ptr<Archive> mAltAssetsArchive = nullptr;
++    std::atomic<const std::vector<std::shared_ptr<Archive>>*> mAltAssetsArchives = nullptr;
      // Private information for which owner and archive are default.
      uintptr_t mDefaultCacheOwner = 0;
      std::shared_ptr<Archive> mDefaultCacheArchive = nullptr;
@@ -2356,52 +2369,65 @@ index 4dc7da6..a2cf5e0 100644
              std::string fName = child->Attribute("Path");
              // fName = ">" + fName;
 diff --git a/src/ship/resource/ResourceManager.cpp b/src/ship/resource/ResourceManager.cpp
-index c62ee72..52cc475 100644
+index c62ee72..246fff5 100644
 --- a/src/ship/resource/ResourceManager.cpp
 +++ b/src/ship/resource/ResourceManager.cpp
-@@ -75,6 +75,9 @@ bool ResourceManager::IsLoaded() {
+@@ -5,6 +5,7 @@
+ #include <algorithm>
+ #include <thread>
+ #include "ship/utils/StringHelper.h"
++#include "ship/utils/StrHash64.h"
+ #include "ship/utils/Utils.h"
+ #include "ship/config/ConsoleVariable.h"
+ #include "ship/Context.h"
+@@ -75,6 +76,10 @@ bool ResourceManager::IsLoaded() {
  }
  
  std::shared_ptr<File> ResourceManager::LoadFileProcess(const std::string& filePath) {
-+    if (mHasAltAssetsArchive && filePath.starts_with(IResource::gAltAssetPrefix)) {
-+        return mAltAssetsArchive->HasFile(filePath) ? mAltAssetsArchive->LoadFile(filePath) : nullptr;
++    if (mAltAssetsArchives != nullptr && filePath.starts_with(IResource::gAltAssetPrefix)) {
++        auto archive = GetAltAssetsArchive(filePath);
++        return archive != nullptr ? archive->LoadFile(filePath) : nullptr;
 +    }
      auto file = mArchiveManager->LoadFile(filePath);
      if (file != nullptr) {
          SPDLOG_TRACE("Loaded File {} on ResourceManager", filePath);
-@@ -108,6 +111,9 @@ std::shared_ptr<IResource> ResourceManager::LoadResourceProcess(const ResourceId
+@@ -108,6 +113,11 @@ std::shared_ptr<IResource> ResourceManager::LoadResourceProcess(const ResourceId
  
      // Cache the starts_with check to avoid repeated string comparisons
      const bool isAltPath = identifier.Path.starts_with(IResource::gAltAssetPrefix);
-+    if (isAltPath && mHasAltAssetsArchive && identifier.Parent != mAltAssetsArchive) {
-+        return LoadResourceProcess({ identifier.Path, identifier.Owner, mAltAssetsArchive }, loadExact, initData);
++    // The first archive of a list marks its alternate assets in the cache
++    const auto altArchives = mAltAssetsArchives.load();
++    if (isAltPath && altArchives != nullptr && identifier.Parent != altArchives->front()) {
++        return LoadResourceProcess({ identifier.Path, identifier.Owner, altArchives->front() }, loadExact, initData);
 +    }
      const bool shouldCheckAlt = !loadExact && mAltAssetsEnabled && !isAltPath;
  
      // Attempt to load the alternate version of the asset, if we fail then we continue trying to load the standard
-@@ -153,7 +159,8 @@ std::shared_ptr<IResource> ResourceManager::LoadResourceProcess(const ResourceId
+@@ -153,7 +163,9 @@ std::shared_ptr<IResource> ResourceManager::LoadResourceProcess(const ResourceId
      // alias (no real file at this path); fall through so the loader can resolve the alias,
      // but only when a `.meta` for this path actually exists.
      auto file = LoadFileProcess(identifier.Path);
 -    if (file == nullptr && !mArchiveManager->HasFile(identifier.Path + ".meta")) {
++    const std::string metaPath = identifier.Path + ".meta";
 +    if (file == nullptr &&
-+        ((isAltPath && mHasAltAssetsArchive) || !mArchiveManager->HasFile(identifier.Path + ".meta"))) {
++        !(isAltPath ? GetAltAssetsArchive(metaPath) != nullptr : mArchiveManager->HasFile(metaPath))) {
          SPDLOG_TRACE("Failed to load resource file at path {}", identifier.Path);
          mResourceCache[identifier] = ResourceLoadError::NotFound;
          return nullptr;
-@@ -254,6 +261,11 @@ std::shared_ptr<IResource> ResourceManager::LoadResource(uint64_t crc, bool load
+@@ -254,6 +266,12 @@ std::shared_ptr<IResource> ResourceManager::LoadResource(uint64_t crc, bool load
  
  std::variant<ResourceManager::ResourceLoadError, std::shared_ptr<IResource>>
  ResourceManager::CheckCache(const ResourceIdentifier& identifier, bool loadExact) {
-+    if (mHasAltAssetsArchive && identifier.Parent != mAltAssetsArchive &&
++    const auto altArchives = mAltAssetsArchives.load();
++    if (altArchives != nullptr && identifier.Parent != altArchives->front() &&
 +        identifier.Path.starts_with(IResource::gAltAssetPrefix)) {
-+        return CheckCache({ identifier.Path, identifier.Owner, mAltAssetsArchive }, loadExact);
++        return CheckCache({ identifier.Path, identifier.Owner, altArchives->front() }, loadExact);
 +    }
 +
      if (!loadExact && mAltAssetsEnabled && !identifier.Path.starts_with(IResource::gAltAssetPrefix)) {
          const auto altPath = IResource::gAltAssetPrefix + identifier.Path;
          auto altCacheResult = CheckCache({ altPath, identifier.Owner, identifier.Parent }, loadExact);
-@@ -263,6 +275,10 @@ ResourceManager::CheckCache(const ResourceIdentifier& identifier, bool loadExact
+@@ -263,6 +281,10 @@ ResourceManager::CheckCache(const ResourceIdentifier& identifier, bool loadExact
          if (std::holds_alternative<std::shared_ptr<IResource>>(altCacheResult)) {
              return altCacheResult;
          }
@@ -2412,17 +2438,41 @@ index c62ee72..52cc475 100644
      }
  
      const std::lock_guard<std::mutex> lock(mMutex);
-@@ -466,8 +482,12 @@ bool ResourceManager::IsAltAssetsEnabled() {
+@@ -411,6 +433,12 @@ std::shared_ptr<ResourceLoader> ResourceManager::GetResourceLoader() {
+ }
+ 
+ size_t ResourceManager::UnloadResource(const ResourceIdentifier& identifier) {
++    const auto altArchives = mAltAssetsArchives.load();
++    if (altArchives != nullptr && identifier.Parent != altArchives->front() &&
++        identifier.Path.starts_with(IResource::gAltAssetPrefix)) {
++        return UnloadResource({ identifier.Path, identifier.Owner, altArchives->front() });
++    }
++
+     // Store a shared pointer here so that erase doesn't destruct the resource.
+     // The resource will attempt to load other resources on the destructor, and this will fail because we already hold
+     // the mutex.
+@@ -466,8 +494,23 @@ bool ResourceManager::IsAltAssetsEnabled() {
      return mAltAssetsEnabled;
  }
  
 -void ResourceManager::SetAltAssetsEnabled(bool isEnabled) {
-+void ResourceManager::SetAltAssetsEnabled(bool isEnabled, std::shared_ptr<Archive> archive) {
++void ResourceManager::SetAltAssetsEnabled(bool isEnabled, const std::vector<std::shared_ptr<Archive>>* archives) {
      mAltAssetsEnabled = isEnabled;
-+    if (archive != nullptr && archive != mAltAssetsArchive) {
-+        mAltAssetsArchive = archive;
++    mAltAssetsArchives = archives;
++}
++
++std::shared_ptr<Archive> ResourceManager::GetAltAssetsArchive(const std::string& filePath) {
++    const auto archives = mAltAssetsArchives.load();
++    if (archives == nullptr) {
++        return mArchiveManager->HasFile(filePath) ? mArchiveManager->GetArchiveFromFile(filePath) : nullptr;
 +    }
-+    mHasAltAssetsArchive = archive != nullptr;
++    const uint64_t hash = CRC64(filePath.c_str());
++    for (const auto& archive : *archives) {
++        if (archive->HasFile(hash)) {
++            return archive;
++        }
++    }
++    return nullptr;
  }
  
  size_t ResourceManager::GetResourceSize(std::shared_ptr<IResource> resource) {

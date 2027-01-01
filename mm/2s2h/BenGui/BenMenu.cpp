@@ -30,6 +30,7 @@ extern "C" {
 #include "assets/archives/icon_item_24_static/icon_item_24_static_yar.h"
 extern PlayState* gPlayState;
 extern SaveContext gSaveContext;
+bool ResourceMgr_Is3DSGraphics();
 }
 extern std::unordered_map<s16, const char*> warpPointSceneList;
 extern void Warp();
@@ -1330,9 +1331,15 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Mods", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Use Alternate Assets", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Mods.AlternateAssets")
+        .PreFunc([](WidgetInfo& info) {
+            if (mBenMenu->disabledMap.at(DISABLE_FOR_3DS_GRAPHICS_ON).active) {
+                info.activeDisables.push_back(DISABLE_FOR_3DS_GRAPHICS_ON);
+            }
+        })
         .Options(CheckboxOptions().Tooltip(
-            "Toggle between standard assets and alternate assets, for example the pictures of a texture pack. "
-            "The 3DS graphics have their own option."));
+            "Toggle between standard assets and alternate assets. Usually mods will indicate if "
+            "this setting has to be used or not. Only for the N64 graphics. The 3DS graphics use the "
+            "\"Texture Pack\" option."));
     AddWidget(path, "Disable Bomb Billboarding", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Mods.DisableBombBillboarding")
         .Options(CheckboxOptions().Tooltip(
@@ -1450,8 +1457,8 @@ void BenMenu::AddEnhancements() {
     AddWidget(path, "Texture Pack", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.TexturePack")
         .Options(CheckboxOptions()
-                     .Tooltip("Uses the pictures of a 3DS texture pack. The game asks for the folder of the "
-                              "pack at the next start. A change starts after a restart.")
+                     .Tooltip("Uses the pictures of a 3DS texture pack for the 3DS graphics. Without a pack, the game "
+                              "asks for its folder at the next start.")
                      .DefaultValue(true));
     AddWidget(path, "Authentic Logo", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Graphics.AuthenticLogo")
@@ -2368,6 +2375,8 @@ void BenMenu::InitElement() {
                       Fast::WindowBackend::FAST3D_DXGI_DX11;
            },
             "Not Available on DirectX" } },
+        { DISABLE_FOR_3DS_GRAPHICS_ON,
+          { [](disabledInfo& info) -> bool { return ResourceMgr_Is3DSGraphics(); }, "3DS Graphics is Enabled" } },
         { DISABLE_FOR_MATCH_REFRESH_RATE_ON,
           { [](disabledInfo& info) -> bool { return CVarGetInteger("gMatchRefreshRate", 0); },
             "Match Refresh Rate is Enabled" } },

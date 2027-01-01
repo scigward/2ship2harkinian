@@ -18,7 +18,7 @@ extern "C" {
 #include "variables.h"
 #include "Graphics.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
-bool ResourceMgr_IsAltAssetsEnabled();
+bool ResourceMgr_Is3DSGraphics();
 float OTRGetAspectRatio();
 void OTRMessage_SelectTable(PlayState* play, bool isAlt);
 s32 Environment_IsSceneUpsideDown(PlayState* play);
@@ -43,7 +43,7 @@ static LightContext sRoomLight, sActorLight;
 static LightInfo sSun[2];
 
 static bool IsOn() {
-    return sOwnFloor ? sStartedWithMod : ResourceMgr_IsAltAssetsEnabled();
+    return sOwnFloor ? sStartedWithMod : ResourceMgr_Is3DSGraphics();
 }
 
 static bool HasFile(const std::string& path) {
@@ -56,12 +56,12 @@ static bool HasFile(const std::string& path) {
 }
 
 extern "C" s32 RoomMesh_IsModOff(void) {
-    return !ResourceMgr_IsAltAssetsEnabled() && HasFile("mm3d/ui/notebook");
+    return !ResourceMgr_Is3DSGraphics() && HasFile("mm3d/ui/notebook");
 }
 
 static void SwitchMenus(PlayState* play) {
-    SwitchPages(ResourceMgr_IsAltAssetsEnabled());
-    OTRMessage_SelectTable(play, ResourceMgr_IsAltAssetsEnabled());
+    SwitchPages(ResourceMgr_Is3DSGraphics());
+    OTRMessage_SelectTable(play, ResourceMgr_Is3DSGraphics());
 }
 
 // Link returns to this place after a fall. The spot of the reload can be a pit in the other floor.
@@ -115,7 +115,7 @@ extern "C" void RoomMesh_FollowSwitch(PlayState* play) {
         return;
     }
     SwitchMenus(play);
-    if (sOwnFloor && sStartedWithMod != ResourceMgr_IsAltAssetsEnabled() && CanReload(play)) {
+    if (sOwnFloor && sStartedWithMod != ResourceMgr_Is3DSGraphics() && CanReload(play)) {
         ReloadScene(play);
     }
 }
@@ -123,7 +123,7 @@ extern "C" void RoomMesh_FollowSwitch(PlayState* play) {
 extern "C" void RoomMesh_SceneStart(PlayState* play) {
     SwitchMenus(play);
     sOwnFloor = HasFile(std::string("mm3d/scenes/") + play->loadedScene->segment.fileName + "/floor");
-    sStartedWithMod = ResourceMgr_IsAltAssetsEnabled();
+    sStartedWithMod = ResourceMgr_Is3DSGraphics();
 
     const std::string light = std::string("mm3d/scenes/") + play->loadedScene->segment.fileName + "/light";
     const std::string layer = light + std::to_string(gSaveContext.sceneLayer);

@@ -122,7 +122,16 @@ GameInteractor* GameInteractor::Instance;
 AudioCollection* AudioCollection::Instance;
 
 extern "C" char** cameraStrings;
-int prevAltAssets = -1;
+
+enum AltAssets {
+    ALT_ASSETS_OFF,
+    ALT_ASSETS_ON,  // without the 3DS mod file
+    ALT_ASSETS_N64, // everything except the 3DS graphics and their texture pack
+    ALT_ASSETS_3DS,
+    ALT_ASSETS_3DS_PACK,
+    ALT_ASSETS_MAX,
+};
+static int prevAltAssets = -1;
 
 // The archive of the 3DS mod, or nullptr without it
 static std::shared_ptr<Ship::Archive> Get3DSGraphics() {
@@ -131,18 +140,38 @@ static std::shared_ptr<Ship::Archive> Get3DSGraphics() {
     return archives->HasFile(file) ? archives->GetArchiveFromFile(file) : nullptr;
 }
 
-// The Tab key switches the 3DS graphics, the alternate assets option only what other mods and texture packs replace
+// The 3DS graphics only use their own texture pack. The alternate assets option is for the N64 graphics
 static bool ApplyAltAssets() {
+    static std::vector<std::shared_ptr<Ship::Archive>> sArchives[ALT_ASSETS_MAX];
     auto resourceManager = Ship::Context::GetRawInstance()->GetResourceManager();
     auto graphics = Get3DSGraphics();
-    bool custom = CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0);
-    bool enabled = graphics != nullptr ? CVarGetInteger("gEnhancements.Graphics.3DSGraphics", 1) : custom;
-    int altAssets = enabled ? 1 + custom : 0;
+    int altAssets = CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0) ? ALT_ASSETS_ON : ALT_ASSETS_OFF;
+    if (graphics != nullptr) {
+        if (CVarGetInteger("gEnhancements.Graphics.3DSGraphics", 1)) {
+            altAssets =
+                CVarGetInteger("gEnhancements.Graphics.TexturePack", 1) ? ALT_ASSETS_3DS_PACK : ALT_ASSETS_3DS;
+        } else if (altAssets == ALT_ASSETS_ON) {
+            altAssets = ALT_ASSETS_N64;
+        }
+    }
     if (altAssets == prevAltAssets) {
         return false;
     }
     prevAltAssets = altAssets;
-    resourceManager->SetAltAssetsEnabled(enabled, custom ? nullptr : graphics);
+
+    auto& archives = sArchives[altAssets];
+    if (altAssets > ALT_ASSETS_ON && archives.empty()) {
+        auto loaded = resourceManager->GetArchiveManager()->GetArchives();
+        for (const auto& archive : *loaded) {
+            bool isPack = std::filesystem::path(archive->GetPath()).stem() == "mm3d_textures";
+            bool is3DS = archive == graphics || isPack;
+            if (altAssets == ALT_ASSETS_N64 ? !is3DS : is3DS && (!isPack || altAssets == ALT_ASSETS_3DS_PACK)) {
+                // Later archives are stronger, and the texture pack is stronger than the 3DS graphics
+                archives.insert(archive == graphics ? archives.end() : archives.begin(), archive);
+            }
+        }
+    }
+    resourceManager->SetAltAssetsEnabled(altAssets != ALT_ASSETS_OFF, archives.empty() ? nullptr : &archives);
     return true;
 }
 std::vector<std::shared_ptr<std::string>> cameraStdStrings;
@@ -662,9 +691,6 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                     if (!convertError.empty()) {
                         BenGui::RegisterPopup("3DS Graphics Error", convertError);
                         convertError.clear();
-                    } else if (extractStep == ES_3DS_GRAPHICS) {
-                        CVarSetInteger("gEnhancements.Mods.AlternateAssets", 1);
-                        CVarSave();
                     }
 #endif
                 } catch (const std::exception& e) {
@@ -1093,6 +1119,7 @@ extern "C" void InitOTR(int argc, char* argv[]) {
     OTRMessage_Init();
     OTRAudio_Init();
     OTRExtScanner();
+    ApplyAltAssets(); // after the messages, because those of the 3DS game must also load in the N64 look
     PlayerCustomFlipbooks_Patch();
 
     // Just came up with arbitrary numbers that seemed to work, this is
@@ -1408,6 +1435,15 @@ extern "C" bool ResourceMgr_IsAltAssetsEnabled() {
     return Ship::Context::GetRawInstance()->GetResourceManager()->IsAltAssetsEnabled();
 }
 
+// Changes with every switch between the looks and their custom textures
+extern "C" int ResourceMgr_GetAltAssets() {
+    return prevAltAssets;
+}
+
+extern "C" bool ResourceMgr_Is3DSGraphics() {
+    return prevAltAssets >= ALT_ASSETS_3DS;
+}
+
 extern "C" uint32_t ResourceMgr_GetNumGameVersions() {
     return Ship::Context::GetRawInstance()->GetResourceManager()->GetArchiveManager()->GetGameVersions().size();
 }
@@ -1487,6 +1523,10 @@ extern "C" uint8_t ResourceMgr_FileExists(const char* filePath) {
     std::string path = filePath;
     if (path.substr(0, 7) == "__OTR__") {
         path = path.substr(7);
+    }
+
+    if (path.starts_with(Ship::IResource::gAltAssetPrefix)) {
+        return Ship::Context::GetRawInstance()->GetResourceManager()->GetAltAssetsArchive(path) != nullptr;
     }
 
     return ExtensionCache.contains(path);

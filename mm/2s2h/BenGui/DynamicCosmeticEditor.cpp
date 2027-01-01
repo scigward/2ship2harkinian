@@ -19,6 +19,7 @@
 
 extern "C" {
 #include "macros.h"
+int ResourceMgr_GetAltAssets();
 }
 
 static constexpr const char* CUSTOM_COSMETIC_GROUP = "Custom";
@@ -127,7 +128,8 @@ static bool IsSkeletonOverriddenByCustomArchive(Ship::ArchiveManager* archiveMan
     }
 
     if (Ship::Context::GetRawInstance()->GetResourceManager()->IsAltAssetsEnabled() &&
-        IsCustomArchive(archiveManager->GetArchiveFromFile("alt/" + std::string(path)))) {
+        IsCustomArchive(Ship::Context::GetRawInstance()->GetResourceManager()->GetAltAssetsArchive(
+            "alt/" + std::string(path)))) {
         return true;
     }
 
@@ -756,7 +758,7 @@ void RefreshDynamicCosmeticsStateIfNeeded() {
         archiveCount = archives->size();
     }
 
-    const int altAssets = resourceManager->IsAltAssetsEnabled();
+    const int altAssets = ResourceMgr_GetAltAssets();
     if (altAssets == sLastAltAssets && archiveCount == sLastArchiveCount) {
         return;
     }

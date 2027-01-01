@@ -9,6 +9,7 @@ extern "C" {
 uint8_t ResourceMgr_FileExists(const char* resName);
 Gfx* ResourceMgr_LoadGfxByName(const char* path);
 bool ResourceMgr_IsAltAssetsEnabled();
+int ResourceMgr_GetAltAssets();
 }
 
 static const char* sFierceDeitySwordInSheathDLPath = "__OTR__objects/object_link_boy/gLinkFierceDeitySwordInSheathDL";
@@ -35,7 +36,7 @@ static bool ResourceMgr_DListExistsForCurrentAltState(const char* basePath) {
 }
 
 static bool CustomFDSheath_LoadAssets() {
-    const s32 altState = ResourceMgr_IsAltAssetsEnabled() ? 1 : 0;
+    const s32 altState = ResourceMgr_GetAltAssets();
     if (sFierceDeitySheathAltState != altState) {
         sFierceDeitySheathAltState = altState;
         sFierceDeitySwordInSheathDLs[0] = sFierceDeitySwordInSheathDLs[1] = nullptr;
