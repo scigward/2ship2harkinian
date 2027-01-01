@@ -3306,6 +3306,11 @@ s32 func_80127438(PlayState* play, Player* player, s32 currentMask) {
 }
 
 void func_80127488(PlayState* play, Player* player, u8 alpha) {
+    // mm3d: the 3DS game draws only the trail of the punch
+    if (EffectBlure_HasPictures()) {
+        return;
+    }
+
     OPEN_DISPS(play->state.gfxCtx);
 
     MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);

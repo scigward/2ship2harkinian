@@ -163,6 +163,13 @@ def sheet(i, get=mfl.texture):
     if i == 22:
         for x, y, w, h, *color in LABELS: q = p[at(y, y + h, x, x + w)][..., :3]; q[:] = color + (255. - np.array(color)) * (q / 255)
     return p
+def wipes():
+    """the holes that close the screen, each made from its lower right quarter"""
+    import mm3d
+    from effsheet import ctxb
+    A = mm3d.Dump().archive('zelda2_keep'); q = [ctxb(A['wipe/tex/wipe%d.ctxb' % i])[0] for i in (1, 2, 3, 4)]
+    q = [np.pad(x, ((128, 0), (128, 0), (0, 0)), 'symmetric') for x in q]
+    return np.vstack([np.hstack(q[:2]), np.hstack(q[2:])])
 def world():
     F = pickle.load(open('../out/wmap/f.pkl', 'rb')); raw = F['model/world.cmb']; c = cmb.load(raw); files = {}
     for i, ids in enumerate(MAP):
@@ -264,7 +271,7 @@ def main(out):
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for i, s in SHEETS.items(): z.writestr('mm3d/ui/' + s, picture(sheet(i)))
         for p, b in {**world(), **logo(), **mapfiles}.items(): z.writestr(p, b)
-        z.writestr(*stone_texts(t.M)); z.writestr('mm3d/ui/letters', picture(im)); z.writestr('mm3d/ui/boss_names', picture(boss_names())); z.writestr('mm3d/ui/dawns', picture(dawns())); z.writestr('mm3d/ui/notebook', n64.header(b'OBLB') + struct.pack('<I', len(head + body)) + head + body)
+        z.writestr(*stone_texts(t.M)); z.writestr('mm3d/ui/letters', picture(im)); z.writestr('mm3d/ui/boss_names', picture(boss_names())); z.writestr('mm3d/ui/dawns', picture(dawns())); z.writestr('mm3d/ui/wipes', picture(wipes())); z.writestr('mm3d/ui/notebook', n64.header(b'OBLB') + struct.pack('<I', len(head + body)) + head + body)
     H = '../2ship-src/mm/2s2h/Enhancements/Graphics/NotebookGroups.h'
     if os.path.exists(H): open(H, 'w', newline='\n').write('// Written by nbconv.py: the picture groups of mm3d/ui/notebook, in file order\nenum NotebookGroup {\n' + ''.join('    NB_%s,\n' % k for k in G) + '};\n')
     print(len(G), 'groups', n, 'pictures', len(t.chars), 'letters', len(t.pool), 'text bytes', len(R), 'rules; codes not used:', sorted({hex(a) for a, b in NEW}))

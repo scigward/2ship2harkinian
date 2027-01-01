@@ -150,6 +150,7 @@ typedef struct EnKnight {
     /* 0x6C2 */ u16 voiceSfx;
     /* 0x6C4 */ u8 seenCaptainsHat;
     /* 0x6C8 */ Vec3f projectedPos;
+    s32 blureIndex; // 2S2H [3DS]
 } EnKnight; // size = 0x6D4
 
 #endif // Z_EN_KNIGHT_H

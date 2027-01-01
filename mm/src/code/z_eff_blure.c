@@ -45,6 +45,8 @@ static const TrailPicture sTrailPictures[] = {
     TRAIL(22, 32, 32), // Kafei
     TRAIL(23, 32, 32), // Goron roll
     TRAIL(24, 32, 32), // Goron punch
+    TRAIL(25, 32, 64), // Igos du Ikana
+    TRAIL(26, 32, 64), // his knights
 };
 
 // The picture of the trail that is drawn now, NULL for the N64 look

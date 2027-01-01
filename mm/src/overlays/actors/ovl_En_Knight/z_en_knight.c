@@ -552,6 +552,7 @@ void EnKnight_Init(Actor* thisx, PlayState* play) {
     EnKnight* this = (EnKnight*)thisx;
     s32 pad;
     s32 sfxIndex;
+    EffectBlureInit1 blureInit = { 0 };
 
     // Common init
 
@@ -633,6 +634,16 @@ void EnKnight_Init(Actor* thisx, PlayState* play) {
         this->igosCurtainReaction = Rand_ZeroFloat(1.9999f); // random 0 or 1
     }
 
+    for (sfxIndex = 0; sfxIndex < 4; sfxIndex++) {
+        blureInit.p1StartColor[sfxIndex] = blureInit.p2StartColor[sfxIndex] = 255;
+        blureInit.p1EndColor[sfxIndex] = blureInit.p2EndColor[sfxIndex] = (sfxIndex < 3) ? 255 : 0;
+    }
+    blureInit.p2StartColor[3] = 64;
+    blureInit.elemDuration = 12;
+    blureInit.calcMode = 2;
+    blureInit.picture = (this->actor.params == EN_KNIGHT_PARAM_OTHERS) ? 26 : 25;
+    Effect_Add(play, &this->blureIndex, EFFECT_BLURE1, 0, 0, &blureInit);
+
     this->neckRotationStepScale = 3;
     this->shadowAlphaFactor = 180.0f;
     sfxIndex = sSpawnIndex & 3;
@@ -696,6 +707,10 @@ void EnKnight_Init(Actor* thisx, PlayState* play) {
 }
 
 void EnKnight_Destroy(Actor* thisx, PlayState* play) {
+    // 2S2H [3DS] The flying head and the afterimages have no trail
+    if (thisx->params < EN_KNIGHT_PARAM_IGOS_HEAD) {
+        Effect_Destroy(play, ((EnKnight*)thisx)->blureIndex);
+    }
 }
 
 void EnKnight_CheckRetreat(EnKnight* this, PlayState* play) {
@@ -4117,6 +4132,23 @@ void EnKnight_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s* r
     if (limbIndex == KNIGHT_LIMB_SWORD) {
         Matrix_MultVec3f(&sSwordColliderModelOffset, &colliderPos);
         EnKnight_SetColliderSphere(this, 0, &this->swordCollider, &colliderPos);
+
+        // 2S2H [3DS] The trail follows the sword here, instead of a fixed shape in the air
+        if ((this->blureAlpha > 0.0f) && EffectBlure_HasPictures()) {
+            Vec3f tipOffset = { 3500.0f, 500.0f, 0.0f };
+            Vec3f hiltOffset = { 0.0f, 500.0f, 0.0f };
+            Vec3f tip;
+            Vec3f hilt;
+
+            if (this == sIgosInstance) {
+                tipOffset.x = 4200.0f;
+                tipOffset.y = 250.0f;
+                hiltOffset.y = 0.0f;
+            }
+            Matrix_MultVec3f(&tipOffset, &tip);
+            Matrix_MultVec3f(&hiltOffset, &hilt);
+            EffectBlure_AddVertex(Effect_GetByIndex(this->blureIndex), &tip, &hilt);
+        }
     }
 
     if (limbIndex == KNIGHT_LIMB_RIGHT_FOOT) {
@@ -4215,7 +4247,9 @@ void EnKnight_Draw(Actor* thisx, PlayState* play) {
         }
 
         if (this->blureAlpha > 0.0f) {
-            EnKnight_DrawEffectBlure(this, play);
+            if (!EffectBlure_HasPictures()) {
+                EnKnight_DrawEffectBlure(this, play);
+            }
             Math_ApproachZeroF(&this->blureAlpha, 1.0f, 40.0f);
             this->blureState++;
             if (this->blureState >= 3) {

@@ -36,7 +36,9 @@ def lst(name, *a, turn=False, tint=2, **k):
     files['alt/%s%s%s' % (K, name, '' if '_DL_' in name else 'DL')] = n64.dl_xml(m + ['<EndDisplayList/>'])
 def pics(fmt, n, s, cols, rows, pick):
     for i in range(n): files['alt/%s%s' % (K, fmt % (i + 1))] = n64.otex(cell(s, pick(i), cols, rows), 'rgba32')
-def ring(n, half=False): q = sheet(n)[::-1]; q = q if half else np.concatenate([q, q[::-1]]); return np.concatenate([q, q[:, ::-1]], 1)
+def ring(n):
+    """the whole picture of a quarter, or of the half in soft_ripple"""
+    q = sheet(n)[::-1]; q = np.concatenate([q, q[::-1]]); return q if q.shape[0] == q.shape[1] else np.concatenate([q, q[:, ::-1]], 1)
 
 
 odd = lambda i: 2 * i + 1      # 16 pictures at 30 steps a second, the N64 code counts 8 at 20
@@ -49,6 +51,12 @@ pics('gEffFireFootprint%dTex', 8, sheet('soft_magma_fire'), 4, 2, int); lst('gEf
 pics('gEffLightning%dTex', 8, gray(sheet('soft_thunder')), 8, 1, int); lst('gEffLightning', 'glow', 32, 96, -48, colors=((1, 1, 1), (200 / 255, 1, 1)))
 pics('gEffBubble%dTex', 2, gray(sheet('soft_w_bubble')), 2, 1, int); lst('gEffBubble', 'glow', 16, 16, turn=True)
 lst('gEffShockwave', 'glow', 64, 64, tex=ring('soft_blast'), flat=True); lst('gEffWaterRipple', 'glow', 64, 64, tex=ring('soft_ripple'), flat=True)
+# lists of other actors that keep their N64 shape and only need the 3DS picture
+OT = mm3d.Dump(); load = lambda o, k: ctxb(OT.archive(o)[k])[0][::-1]; puff = lambda a: np.dstack([a] * 4); cloud = gray(load('zelda2_tru', 'tex/tru_smoke.ctxb')); blob = puff(cell(sheet('soft_smoke'), 1, 4, 4)[..., 3]); drop = gray(cell(sheet('soft_w_bubble'), 0, 2, 1))
+water = puff(cmb.load(OT.archive('zelda_fishing')['Model/fs_smoke_modelT.cmb']).textures[0]['rgba'][::-1, :, 3])
+for n, a in {'gameplay_keep/gEffShockwave': gray(ring('soft_ripple')), 'object_zo/gZoraBubble': drop, 'object_fish/gFishingBubble': drop, 'object_zo/gZoraSplash': blob, 'object_fish/gFishingDustSplash': blob, 'object_fish/gFishingWaterDust': water,
+             'object_fish/gFishingRainSplash': gray(load('zelda_fishing', 'tex/fs_rain_sibuki_txt.ctxb')), 'object_boss07/gMajorasMaskFireMask': cloud, 'object_boss02/gTwinmoldDustMask': cloud, 'object_oF1d_map/gGoronSteam': cloud, 'object_boss04/gWartShadow': sheet('shadow_txt')}.items():
+    files['alt/objects/%sTex' % n] = n64.otex(np.ascontiguousarray(a), 'rgba32')
 at = lambda i: (i % 4 * -.25, i // 4 * -.25)      # a texture matrix moves the picture, not the window
 for i in (1, 2, 3): card('mm3d/effects/hit%d' % i, 'hit', 17, 17, tex=sheet('soft_hit%d' % i), uv=(.25, .25), steps=[at(i) for i in range(16)])
 card('mm3d/effects/bomb', 'plain', 64, 64, 16, tex=sheet('soft_bomb'), uv=(.25, .125), steps=[at(i) for i in range(16)])      # the 3DS code skips every second row
@@ -72,9 +80,10 @@ for d, w in (('', 'fine'), ('_dull', 'cloud')):      # the dark weather has the 
     card('mm3d/effects/sun' + d, 'plain', 100, 100, tex=sun[::-1])
     for i, (x, y, n) in enumerate(((0, 0, 64), (96, 32, 32), (96, 0, 32), (64, 0, 32), (64, 32, 32))): card('mm3d/effects/flare%d' % i + d, 'plain', 100, 100, tex=flare[y:y + n, x:x + n][::-1])
     card('mm3d/effects/flare5' + d, 'plain', 100, 100, tex=np.concatenate([flare[:63:-1], flare[64:]]))      # the ring is one half and its mirror
-for i, n in enumerate('kokirisword feathersword kongousword daiyouseisword demonsword dekustick kokirisword arrow dodongo ironnuck garo bossgaro geld hiprope staltula rezsulfos firearrow icearrow ligntarrow bombchu gomes kafai gr gr'.split()): files['mm3d/trails/%d' % (i + 1)] = n64.otex(ctxb(find('comm_%s_blure.ctxb' % n if n != 'gr' else 'gr_blure.ctxb'))[0], 'rgba32')      # weapon trails, numbers of the 3DS table
+for i, n in enumerate('kokirisword feathersword kongousword daiyouseisword demonsword dekustick kokirisword arrow dodongo ironnuck garo bossgaro geld hiprope staltula rezsulfos firearrow icearrow ligntarrow bombchu gomes kafai gr gr ikana_king ikana_aide'.split()): files['mm3d/trails/%d' % (i + 1)] = n64.otex(ctxb(find('comm_%s_blure.ctxb' % n if n != 'gr' else 'gr_blure.ctxb'))[0], 'rgba32')      # weapon trails, numbers of the 3DS table
 for d, w in (('', 'fn'), ('_dull', 'cl')): raw = SKY['t00_%s_sun.cmb' % w]; c = cmb.load(raw); c.materials[0]['cols'][5] = [255] * 4; model3.shader = SHADER; files['mm3d/effects/suncap' + d] = model3.model(c, raw, range(len(c.mesh_data)), [], files)
 
+N = 'objects/gameplay_keep/gameplay_keep_Tex_014570'; old = zipfile.ZipFile('../testbed/mm.o2r').read(N); files['alt/' + N] = old[:-2048] + sheet('comm_tire_mark')[..., 0].astype('uint8').tobytes()      # track of a rolling Goron, 64 x 32 bytes of brightness
 
 if __name__ == '__main__':
     with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:

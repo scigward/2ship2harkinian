@@ -58,6 +58,7 @@ enum {
     BOSS_NAMES,
     DAWNS,
     RADAR,
+    WIPES,
     MINIMAP
 };
 enum {

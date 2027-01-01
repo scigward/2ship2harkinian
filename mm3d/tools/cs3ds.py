@@ -15,7 +15,7 @@ def parse(b, o, W=8):
         c, k = struct.unpack_from('<2I', b, o); o += 8
         if c == 0xFFFFFFFF: break
         if c == 0x5A: out.append((c, cams(b, o, o + k, W))); o += k; continue
-        s = 48 if c in (200, 201) or 100 <= c <= 149 or 450 <= c <= 600 else 12 if c in (10, 0x9B, 0x9C, 0x9D, 400) else 8
+        s = 48 if c in (200, 201) or 100 <= c <= 149 or 450 <= c < 600 else 12 if c in (10, 0x9B, 0x9C, 0x9D, 400) else 8
         out.append((c, [b[o + s * i:o + s * (i + 1)] for i in range(k)])); o += s * k
     return frames, out, o
 def scripts3(scene):

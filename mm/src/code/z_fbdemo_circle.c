@@ -26,6 +26,9 @@ Gfx sTransCircleSetupDL[] = {
     gsSPEndDisplayList(),
 };
 
+bool Title3DS_IsOn(void);
+void Wipe3DS_Draw(Gfx** gfx, s32 picture, f32 scale, u32 color);
+
 void TransitionCircle_Start(void* thisx);
 void* TransitionCircle_Init(void* thisx);
 void TransitionCircle_Destroy(void* thisx);
@@ -151,6 +154,11 @@ void TransitionCircle_LoadAndSetTexture(Gfx** gfxP, void const* texture, s32 fmt
 void TransitionCircle_Draw(void* thisx, Gfx** gfxP) {
     Gfx* gfx = *gfxP;
     TransitionCircle* this = (TransitionCircle*)thisx;
+
+    if (Title3DS_IsOn()) {
+        Wipe3DS_Draw(gfxP, 0, this->referenceRadius, this->color.rgba);
+        return;
+    }
 
     gDPPipeSync(gfx++);
     gSPDisplayList(gfx++, sTransCircleSetupDL);

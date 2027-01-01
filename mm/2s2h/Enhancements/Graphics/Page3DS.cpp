@@ -42,7 +42,7 @@ static struct {
     { "__OTR__mm3d/ui/saving", 128, 64 },    { "__OTR__mm3d/ui/movie", 400, 240 },
     { "__OTR__mm3d/ui/letters", 320, 320 },  { "__OTR__mm3d/ui/boss_names", 512, 448 },
     { "__OTR__mm3d/ui/dawns", 256, 352 },
-    { "__OTR__mm3d/ui/radar", 128, 64 },
+    { "__OTR__mm3d/ui/radar", 128, 64 },     { "__OTR__mm3d/ui/wipes", 512, 512 },
     { nullptr, 0, 0 },
 };
 
@@ -61,7 +61,7 @@ bool LoadPages() {
         sTried = true;
         auto resources = Ship::Context::GetRawInstance()->GetResourceManager();
         // The newest file of the pages. A mod from an older converter shows the N64 pages
-        if (resources->GetArchiveManager()->HasFile("mm3d/ui/radar")) {
+        if (resources->GetArchiveManager()->HasFile("mm3d/ui/wipes")) {
             sBlob = std::static_pointer_cast<Ship::Blob>(resources->LoadResource("mm3d/ui/notebook"));
         }
     }
@@ -189,6 +189,24 @@ void PutTurned(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 
 
 void Fill(f32 x, f32 y, f32 w, f32 h, Color color) {
     Quad(SCHEDULE, x, y, w, h, 503, 243, 0, 0, color);
+}
+
+// Hides the screen outside of a round hole. At scale 1 its picture is as high as the screen
+extern "C" void Wipe3DS_Draw(Gfx** gfx, s32 picture, f32 scale, u32 color) {
+    f32 side = BeginPage(*gfx), half = gPageHeight / 2 * scale;
+    f32 left = PAGE_W / 2 - half, top = gPageHeight / 2 - half;
+    if (half > 0) {
+        Quad(WIPES, left, top, half * 2, half * 2, picture % 2 * 256, picture / 2 * 256, 256, 256, color);
+    }
+    if (left > -side) {
+        Fill(-side, 0, side + left, gPageHeight, color);
+        Fill(left + half * 2, 0, side + left, gPageHeight, color);
+    }
+    if (top > 0) {
+        Fill(left, 0, half * 2, top, color);
+        Fill(left, top + half * 2, half * 2, top, color);
+    }
+    *gfx = EndPage();
 }
 
 void DrawGroup(s32 group, f32 x, f32 y, Color tint, f32 shiftU, f32 shiftV) {

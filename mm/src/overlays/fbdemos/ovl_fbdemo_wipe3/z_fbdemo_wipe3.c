@@ -36,6 +36,13 @@ TransitionProfile TransitionWipe3_Profile = {
 #define TRANS3_GET_TEX_INDEX(type) (((type) >> 1) & 7)
 #define TRANS3_GET_COLOR(type) (((type) >> 4) & 3)
 
+// 2S2H [3DS] The 3DS game draws a picture with a hole instead, and has one bit less for its number
+bool Title3DS_IsOn(void);
+void Wipe3DS_Draw(Gfx** gfx, s32 picture, f32 scale, u32 color);
+#define TRANS3_GET_TEX_INDEX_3DS(type) (((type) >> 1) & 3)
+#define TRANS3_GET_COLOR_3DS(type) (((type) >> 3) & 3)
+#define WIPE_SCALE_3DS 2.5f
+
 typedef enum {
     /* 0 */ TRANS_WIPE3_DIR_IN,
     /* 1 */ TRANS_WIPE3_DIR_OUT
@@ -56,6 +63,7 @@ void TransitionWipe3_Start(void* thisx) {
     TransitionWipe3* this = (TransitionWipe3*)thisx;
 
     this->isDone = false;
+    this->is3DS = Title3DS_IsOn();
     this->curTexture = sTransWipe3Textures[this->texIndex % ARRAY_COUNTU(sTransWipe3Textures)];
     if (this->speedType == TRANS_WIPE3_SPEED_SLOW) {
         this->wipeSpeed = 20;
@@ -77,6 +85,13 @@ void TransitionWipe3_Start(void* thisx) {
             Audio_PlaySfx_2(NA_SE_OC_SECRET_WARP_OUT);
         }
     }
+    // 2S2H [3DS] Other colors, and the hole grows or shrinks
+    if (this->is3DS) {
+        static const u32 sColors[] = { RGBA8(0, 0, 0, 255), RGBA8(255, 255, 255, 255), RGBA8(100, 100, 100, 255) };
+        this->color.rgba = sColors[MIN(TRANS3_GET_COLOR_3DS(this->type), 2)];
+        this->scale = this->dir != TRANS_WIPE3_DIR_IN ? 0.0f : WIPE_SCALE_3DS;
+    }
+
     guPerspective(&this->projection, &this->normal, 60.0f, 4.0f / 3.0f, 10.0f, 12800.0f, 1.0f);
     guLookAt(&this->lookAt, 0.0f, 0.0f, 400.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f);
 }
@@ -99,6 +114,17 @@ void TransitionWipe3_UpdateScrollY(void* thisx, f32 scroll) {
 
 void TransitionWipe3_Update(void* thisx, s32 updateRate) {
     TransitionWipe3* this = (TransitionWipe3*)thisx;
+
+    if (this->is3DS) {
+        f32 step = (this->speedType == TRANS_WIPE3_SPEED_SLOW ? 0.3125f : 0.15625f) / updateRate;
+        bool isOpening = this->dir != TRANS_WIPE3_DIR_IN;
+
+        if (isOpening && (this->scale == 0.0f) && (this->texIndex == 2)) {
+            Audio_PlaySfx_2(NA_SE_OC_SECRET_WARP_IN);
+        }
+        this->isDone = Math_StepToF(&this->scale, isOpening ? WIPE_SCALE_3DS : 0.0f, step);
+        return;
+    }
 
     if (this->dir != TRANS_WIPE3_DIR_IN) {
         if ((this->scrollY == 0) && (this->texIndex == 2)) {
@@ -123,6 +149,12 @@ void TransitionWipe3_Draw(void* thisx, Gfx** gfxP) {
     Mtx* modelView = &((TransitionWipe3*)thisx)->modelView[((TransitionWipe3*)thisx)->frame];
     f32 scale = 14.8f;
     Gfx* texScroll;
+
+    if (((TransitionWipe3*)thisx)->is3DS) {
+        Wipe3DS_Draw(gfxP, TRANS3_GET_TEX_INDEX_3DS(((TransitionWipe3*)thisx)->type),
+                     ((TransitionWipe3*)thisx)->scale, ((TransitionWipe3*)thisx)->color.rgba);
+        return;
+    }
 
     // #region 2S2H [Widescreen] Ocarina Effects
     s32 x = OTRGetRectDimensionFromLeftEdge(0) << 2;
@@ -166,6 +198,7 @@ void TransitionWipe3_SetType(void* thisx, s32 type) {
         this->speedType = TRANS3_GET_SPEED(type);
         this->texIndex = TRANS3_GET_TEX_INDEX(type);
         this->colorType = TRANS3_GET_COLOR(type);
+        this->type = type;
     } else if (type == TRANS_INSTANCE_TYPE_FILL_OUT) {
         this->dir = TRANS_WIPE3_DIR_OUT;
     } else {

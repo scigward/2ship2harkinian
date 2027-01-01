@@ -21,6 +21,10 @@ typedef struct {
     /* 0x020 */ Mtx projection;
     /* 0x060 */ Mtx lookAt;
     /* 0x0A0 */ Mtx modelView[2];
+    // 2S2H [3DS]
+    f32 scale;
+    u8 type;
+    u8 is3DS;
 } TransitionWipe3; // size = 0x120
 
 #endif
