@@ -8,6 +8,7 @@
 #include "objects/object_dy_obj/object_dy_obj.h"
 
 #include "2s2h/BenPort.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 
 #define FLAGS (ACTOR_FLAG_UPDATE_CULLING_DISABLED | ACTOR_FLAG_DRAW_CULLING_DISABLED)
 
