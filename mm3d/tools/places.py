@@ -60,6 +60,10 @@ def owl(files, M):
         b = get(A1); E = next(A.lists(b)); at = b.index(struct.pack('<II', 1, len(E)) + pack(E)); keep = [e for e in E if not gone(e)]; take = [e for e in E if gone(e)]; assert len(take) == 3; files[A1] = b[:at] + struct.pack('<II', 1, len(keep)) + pack(keep) + b[at + 8 + 16 * len(E):]
         Q = {(M.get(q[0] & 0xFFF), q[7]): q for x in L.lists3(s, 0) for q in x}; take = [(e[0], *Q[e[0] & 0xFFF, e[7]][1:4], e[4], Q[e[0] & 0xFFF, e[7]][5] & ~0x7F | e[5] & 0x7F, *e[6:]) for e in take]
         b = get(A0); E = next(A.lists(b)); at = b.index(struct.pack('<II', 1, len(E)) + pack(E)); files[A0], O, O2 = objects(b[:at] + struct.pack('<II', 1, len(E) + 3) + pack(E + take) + b[at + 8 + 16 * len(E):], OWL); print('owl moved', take, O, '->', O2)
+def aligned(C, C3):
+    """the 3DS cameras in the order of the N64 ones. The towers have them in another order, so a changed camera needs the only partner of its kind"""
+    rest = [c for c in C3 if c not in C]; kind = lambda c: (c[0], c[1], c[2][2][1:]); R = [kind(c) for c in rest]
+    return [c if c in C3 or R.count(kind(c)) != 1 else rest[R.index(kind(c))] for c in C]
 def cameras(b, C3):
     """the points of the fixed cameras, for each camera with the same setting"""
     for at, C in cscams.cams64(b):
@@ -110,7 +114,7 @@ if __name__ == '__main__':
                         if (e[0], e[2]) != (q[0], q[2]): log['room doors differ'] += 1; notes.append((n, 'door', i, e, q)); continue
                         if e[5:9] != q[5:9]: log['room doors moved'] += 1; nb = nb[:at + 16 * i + 6] + struct.pack('<4h', *q[5:9]) + nb[at + 16 * i + 14:]
                     break
-            if not s.startswith('Z2_INISIE'): nb = cameras(nb, [x for h in heads for x in cscams.cams3(b3, h)])      # the towers have their cameras in another order
+            C3 = [x for h in heads for x in cscams.cams3(b3, h)]; nb = cameras(nb, [aligned(C, C3[0]) for _, C in cscams.cams64(nb)[:1]] if s.startswith('Z2_INISIE') else C3)
             files['alt/' + n] = nb                         # always there, so that scene and floor switch together
             if not S3: log['no start list'] += 1
         # walking paths

@@ -883,10 +883,10 @@ index bf29f83..931929c 100644
      FramebufferDX11& fb_src = mFrameBuffers[fb_id_source];
 diff --git a/src/fast/backends/gfx_direct3d11_model.cpp b/src/fast/backends/gfx_direct3d11_model.cpp
 new file mode 100644
-index 0000000..6eae466
+index 0000000..fa2cf09
 --- /dev/null
 +++ b/src/fast/backends/gfx_direct3d11_model.cpp
-@@ -0,0 +1,682 @@
+@@ -0,0 +1,687 @@
 +#ifdef ENABLE_DX11
 +
 +#include <algorithm>
@@ -1323,8 +1323,13 @@ index 0000000..6eae466
 +        }
 +    }
 +    cb[16 + 3] *= frame.day[1]; // the alpha of the first constant color
-+    if (frame.flame[3] > 0.0f && index == 0) {
-+        std::copy_n(frame.flame, 3, cb + (frame.flame[3] > 1.0f ? 32 : 16));
++    if (frame.flame[3] > 1.0f && index == 0) {
++        std::copy_n(frame.flame, 3, cb + 32);
++    } else if (frame.flame[3] > 0.0f && index == 0) {
++        const float torch[3] = { 1.0f, 0.6f, 0.3f }; // the track moves around this color
++        for (int i = 0; i < 3; i++) {
++            cb[16 + i] += frame.flame[i] - torch[i];
++        }
 +    }
 +    for (int i = 0; i < 3; i++) {
 +        const uint32_t own = moved >> (i * 5) & 31;

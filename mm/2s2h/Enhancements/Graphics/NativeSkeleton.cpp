@@ -576,6 +576,14 @@ s32 NativeSkel_IsActive(void) {
     return CurrentDraw() != nullptr;
 }
 
+s32 NativeSkel_GetBone(s32 bone, MtxF* out) {
+    NativeDraw* draw = CurrentDraw();
+    if (draw != nullptr) {
+        *out = BoneWorld(*draw, bone);
+    }
+    return draw != nullptr;
+}
+
 // For a post callback that draws the limb's list itself, with the current matrix. True: the 3DS model has that part.
 s32 NativeSkel_DrawPart(s32 limbIndex, Gfx* dList, s32 withChildren) {
     NativeDraw* draw = CurrentDraw();

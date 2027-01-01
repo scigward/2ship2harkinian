@@ -1313,6 +1313,13 @@
 0
 ]
 ],
+"objects/mm3d_tex/rdaff52056e8e19": [
+[
+"35A8101DD8AACB5D",
+"0F5B3AB0FB571921",
+0
+]
+],
 "objects/mm3d_tex/rf0720e21386857": [
 [
 "B40DDB63BD992B1E",
@@ -1701,6 +1708,20 @@
 [
 "B6FA5295DFB13FD8",
 "BB8861153FD31E29",
+0
+]
+],
+"objects/mm3d_tex/re3be01370e20e4": [
+[
+"F7ECC8B99A8C31BF",
+"BBE3F1AA19AD91C5",
+0
+]
+],
+"objects/mm3d_tex/r9e1c27b1ed3b7b": [
+[
+"3ED654B331AD2C38",
+"507B8AF35351F657",
 0
 ]
 ],
@@ -7560,6 +7581,20 @@
 0
 ]
 ],
+"mm3d/trails/25": [
+[
+"A8A1C2B6306207CD",
+"1A79B6221225CAD5",
+0
+]
+],
+"mm3d/trails/26": [
+[
+"D0028FBCAC981A2F",
+"96EC32AF4E1BDC26",
+0
+]
+],
 "objects/mm3d_tex/rd7d3df8aedc3c3": [
 [
 "0FE7049C55CC410C",
@@ -7676,6 +7711,20 @@
 [
 "5803B2AA7F49F914",
 "E52D9D642B484150",
+0
+]
+],
+"objects/mm3d_tex/rc53765c28a32a2": [
+[
+"7A144F51DAD7B85B",
+"47E77B69B42B8F3E",
+0
+]
+],
+"objects/mm3d_tex/rb869839bb3a696": [
+[
+"4D52160CDA3DB185",
+"0F9FDA27820BD818",
 0
 ]
 ],
@@ -8578,6 +8627,13 @@
 "5699BA0A0C4993DF",
 "F7A8794AB8D91F7B",
 0
+]
+],
+"alt/objects/object_boss04/gWartShadowTex": [
+[
+"0B23BBA92ACCEC90",
+"425C30DC7825B2B9",
+1
 ]
 ],
 "objects/mm3d_tex/r406952b2e072aa": [
@@ -15302,17 +15358,17 @@
 0
 ]
 ],
-"objects/mm3d_tex/rfc9b02f5629984": [
+"objects/mm3d_tex/r320b7576f47a6b": [
 [
-"F558394AD8B3A449",
-"3E4D82D000926999",
+"CEF8AA2A7F1D905D",
+"C59E47D2F46B9993",
 0
 ]
 ],
-"objects/mm3d_tex/r404682c3e8f29c": [
+"objects/mm3d_tex/rf92b735087ba64": [
 [
-"848642AA4124DFB9",
-"CA60B7EB920B5EBB",
+"33D80B34B6AC0737",
+"F449618B970BE2FF",
 0
 ]
 ],
@@ -15584,6 +15640,13 @@
 [
 "9703B3C889DF570F",
 "81939206D505868E",
+1
+]
+],
+"mm3d/ui/radar": [
+[
+"DE56C3834F3DBCA6",
+"337888C1F7BB9DF5",
 1
 ]
 ],
@@ -16344,6 +16407,20 @@
 0
 ]
 ],
+"objects/mm3d_tex/rd3e316a2ddef6e": [
+[
+"1C1F1CB93FE754B9",
+"C9A9102BEF8B8D58",
+0
+]
+],
+"objects/mm3d_tex/r41c4271e3e95cb": [
+[
+"0102E5E006F24E02",
+"C3183F00642E8148",
+0
+]
+],
 "objects/mm3d_tex/r0fc648f74697e1": [
 [
 "1A7713929E3EF9F3",
@@ -16694,6 +16771,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_2d": [
+[
+"EC287DDAB5BE348A",
+"BA3091C603B30FF4",
+1
+]
+],
 "objects/mm3d_tex/r9531b27bd94c5f": [
 [
 "EE0158D5D2E53BDC",
@@ -16923,6 +17007,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_5a": [
+[
+"25A95C86BD473DDC",
+"EEAFA697D7BADC9A",
+1
+]
+],
 "objects/mm3d_tex/reaa3daa68259ff": [
 [
 "13824A63B53C85BF",
@@ -17066,6 +17157,13 @@
 "2A1E479329E3965C",
 "431A74D3C82228DF",
 0
+]
+],
+"mm3d/ui/minimap_50": [
+[
+"7DB9289018E9AE7D",
+"E5579CEE837E60BE",
+1
 ]
 ],
 "objects/mm3d_tex/raae7282366b2da": [
@@ -17278,6 +17376,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_48": [
+[
+"3A86EB2ABC68A849",
+"7A4B96E3841757BC",
+1
+]
+],
 "objects/mm3d_tex/r43a42ca88b5362": [
 [
 "4FA35A0E47D86D08",
@@ -17446,6 +17551,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_4d": [
+[
+"507716B82906159D",
+"E7BF8D269BBCAA34",
+1
+]
+],
 "objects/mm3d_tex/r113eb5283a0a0f": [
 [
 "883C0EAE39BF71E7",
@@ -17593,6 +17705,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_5c": [
+[
+"ED863D9F887DF1DA",
+"CF7AC313CC397708",
+1
+]
+],
 "objects/mm3d_tex/re00af6c7cb34f7": [
 [
 "3AFF69781AA3ED1E",
@@ -17633,6 +17752,13 @@
 "F2C5F6AB6531032B",
 "E58638F85AAC15C2",
 0
+]
+],
+"mm3d/ui/minimap_1c": [
+[
+"5D2ADD2569AD054C",
+"787B4A351FB02F1C",
+1
 ]
 ],
 "objects/mm3d_tex/r106933da48f951": [
@@ -17687,6 +17813,13 @@
 "722E444B2E8C7BF4",
 "62B98A49D1DF30C1",
 0
+]
+],
+"mm3d/ui/minimap_5b": [
+[
+"7B0507551C0DF52E",
+"9ABEE1320E105273",
+1
 ]
 ],
 "objects/mm3d_tex/r600d02291906d8": [
@@ -17892,6 +18025,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_32": [
+[
+"0CDB17D049B6BAB9",
+"5D5FAEFC27F8149D",
+1
+]
+],
 "objects/mm3d_tex/r84bd1af5a554d7": [
 [
 "FF4184482E97B1D9",
@@ -18004,6 +18144,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_5e": [
+[
+"34D2ADB3527800B9",
+"77346B71FDEDAA1A",
+1
+]
+],
 "objects/mm3d_tex/r93870616020f3b": [
 [
 "BE46EC8038F8BED5",
@@ -18072,6 +18219,13 @@
 "F82662DF38A5902C",
 "9769FB97A6CDD5AD",
 0
+]
+],
+"mm3d/ui/minimap_5d": [
+[
+"1DDB52151400D340",
+"98B67A296990A099",
+1
 ]
 ],
 "objects/mm3d_tex/r8dcf2f6a489153": [
@@ -18427,6 +18581,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_00": [
+[
+"983F9620A6F70ADE",
+"824DB58E97561416",
+1
+]
+],
 "objects/mm3d_tex/r0430a79bd9490b": [
 [
 "DC29180237E2AD95",
@@ -18495,6 +18656,13 @@
 "1B157D48A281F595",
 "FDC9541AC085279B",
 0
+]
+],
+"mm3d/ui/minimap_45": [
+[
+"C33A122A8E151C77",
+"3844793FA4B5D831",
+1
 ]
 ],
 "objects/mm3d_tex/r5911d09f9bb018": [
@@ -18570,6 +18738,13 @@
 "AF43CC3E7DBC6C2F",
 "12A225A214904D18",
 0
+]
+],
+"mm3d/ui/minimap_46": [
+[
+"974F59AC4C0CB9F9",
+"15BADBFAA4ECDA3C",
+1
 ]
 ],
 "objects/mm3d_tex/r9db1b7625665a1": [
@@ -18808,6 +18983,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_2b": [
+[
+"53109C74AC74A458",
+"45D04F4D8FC96A9E",
+1
+]
+],
 "objects/mm3d_tex/re45bf47d2c0dda": [
 [
 "A41AB440777E17BB",
@@ -18904,6 +19086,13 @@
 "D79C2621524F6FAD",
 "8B9A03D5C69BACF8",
 0
+]
+],
+"mm3d/ui/minimap_40": [
+[
+"CA8BC087177B5595",
+"6F88AD81046C9F59",
+1
 ]
 ],
 "objects/mm3d_tex/r5a8b47f24933ab": [
@@ -19235,6 +19424,20 @@
 0
 ]
 ],
+"mm3d/ui/minimap_2f": [
+[
+"BAA168583F27C413",
+"09F20DD7353D0084",
+1
+]
+],
+"mm3d/ui/minimap_37": [
+[
+"BAA168583F27C413",
+"09F20DD7353D0084",
+1
+]
+],
 "objects/mm3d_tex/r87df4b9a1b1e3b": [
 [
 "006E136798A32F02",
@@ -19403,6 +19606,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_38": [
+[
+"A91B3666E2E4F8A1",
+"5A0BD552FAD82DD2",
+1
+]
+],
 "objects/mm3d_tex/r5d74857b5cd479": [
 [
 "8DA977D850571E77",
@@ -19557,6 +19767,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_33": [
+[
+"F313CFDA6DE9C120",
+"A2C6FEC6FACAD99D",
+1
+]
+],
 "objects/mm3d_tex/re8ee0dadd56e32": [
 [
 "E54FDF1B284B308E",
@@ -19660,6 +19877,13 @@
 "EC55BAAC63E867A1",
 "9831BEA289F4714B",
 0
+]
+],
+"mm3d/ui/minimap_4a": [
+[
+"2813A80928F4F666",
+"A29D324094553F61",
+1
 ]
 ],
 "objects/mm3d_tex/r2c5461e4e093a7": [
@@ -19849,6 +20073,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_34": [
+[
+"D814D865C76ACF8A",
+"F8FB9FB85AD14681",
+1
+]
+],
 "objects/mm3d_tex/r616d4df97f071c": [
 [
 "DB46E4C7EAD67EA9",
@@ -20015,6 +20246,13 @@
 "FD0188102C5F69A4",
 "AA01353891EB1DC6",
 0
+]
+],
+"mm3d/ui/minimap_70": [
+[
+"B8D868BA9DD76738",
+"8F56E221844D6028",
+1
 ]
 ],
 "objects/mm3d_tex/ra8ad714f57ae94": [
@@ -20204,6 +20442,13 @@
 "38F02F2B0EBD60BB",
 "A6C16DCFC3DEC833",
 0
+]
+],
+"mm3d/ui/minimap_0d": [
+[
+"FFAE344370571318",
+"E217C7EAB26CB662",
+1
 ]
 ],
 "objects/mm3d_tex/r27e76812ccdb87": [
@@ -20510,6 +20755,13 @@
 "5DB6E82749C4B4B5",
 "D7BC5F598A8174CB",
 0
+]
+],
+"mm3d/ui/minimap_6e": [
+[
+"AB0F5645BE4009E2",
+"7F459CEE6DC5FC84",
+1
 ]
 ],
 "objects/mm3d_tex/r018da6bc02b360": [
@@ -20883,6 +21135,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_4c": [
+[
+"1E7B01B263D8BD12",
+"BCF3FFD8D135D5BA",
+1
+]
+],
 "objects/mm3d_tex/rf47758afd408d8": [
 [
 "829AEA9F5EDB718C",
@@ -21056,6 +21315,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_68": [
+[
+"83AEECE5FA278299",
+"312651C65CAE15CB",
+1
+]
+],
 "objects/mm3d_tex/r782715985c5ad3": [
 [
 "906F4A4F6E8B0667",
@@ -21196,6 +21462,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_43": [
+[
+"C42CD70BA41B68DD",
+"06FF7C27A03877F4",
+1
+]
+],
 "objects/mm3d_tex/rcd96bb994eee2e": [
 [
 "D6BE9B2FC7A5DEDC",
@@ -21278,6 +21551,13 @@
 "7A262CA21876C5C5",
 "D4578690DCC9C760",
 0
+]
+],
+"mm3d/ui/minimap_11": [
+[
+"8DF087D4514DEB4E",
+"585BEBB5D08D80D1",
+1
 ]
 ],
 "objects/mm3d_tex/r59cbd3c8288016": [
@@ -21777,6 +22057,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_1d": [
+[
+"78FAF35CEAB740C5",
+"3DE149DDCB7A59B0",
+1
+]
+],
 "objects/mm3d_tex/r3069bdf4d30802": [
 [
 "BABB72CB0AF40C70",
@@ -21999,6 +22286,13 @@
 "19FD271EC2F9DC91",
 "69A6967B5941E317",
 0
+]
+],
+"mm3d/ui/minimap_6f": [
+[
+"C2CAF2B39BFB5C22",
+"05853B8651FEEE49",
+1
 ]
 ],
 "objects/mm3d_tex/r3b7a3ac15a7f01": [
@@ -22237,6 +22531,13 @@
 "101A97F50353C991",
 "55B47A57025E0350",
 0
+]
+],
+"mm3d/ui/minimap_30": [
+[
+"78B32634F21126A7",
+"50C212EB7E03BE2D",
+1
 ]
 ],
 "objects/mm3d_tex/r32214ae50eebbd": [
@@ -22547,6 +22848,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_52": [
+[
+"CF3D4FC92312A941",
+"D830078474A107CC",
+1
+]
+],
 "objects/mm3d_tex/r551c44c36113c8": [
 [
 "BDD94AD67E743E77",
@@ -22771,6 +23079,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_1e": [
+[
+"351756D45E57CF92",
+"DBE372754A2FFAB6",
+1
+]
+],
 "objects/mm3d_tex/rbaa97df45e6bdf": [
 [
 "356BA556C2D66C33",
@@ -22923,6 +23238,13 @@
 "E7F3F9A3A5F9DA59",
 "8A417089022E0761",
 0
+]
+],
+"mm3d/ui/minimap_3e": [
+[
+"B4B1A08E02A573B8",
+"3F326D2E6E1034E6",
+1
 ]
 ],
 "objects/mm3d_tex/r2e126bb6f90464": [
@@ -23098,6 +23420,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_54": [
+[
+"A2CB2F52144B020D",
+"141C99CB03552A42",
+1
+]
+],
 "objects/mm3d_tex/rb119666cbe289e": [
 [
 "78F6B8A33B471010",
@@ -23201,6 +23530,20 @@
 "E92730089913B2A6",
 "1C56E9BB5ED855A3",
 0
+]
+],
+"mm3d/ui/minimap_41": [
+[
+"24D215F057806720",
+"393F1B19512C8C39",
+1
+]
+],
+"mm3d/ui/minimap_42": [
+[
+"24D215F057806720",
+"393F1B19512C8C39",
+1
 ]
 ],
 "objects/mm3d_tex/r1c0018fbe529b7": [
@@ -23476,6 +23819,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_35": [
+[
+"4FACD5984DE4A546",
+"4FB57698CE023992",
+1
+]
+],
 "objects/mm3d_tex/rc7705a2d8beb73": [
 [
 "19F2707CD3BC335E",
@@ -23558,6 +23908,20 @@
 "614046210633A703",
 "EF3E38A1DE4FBD14",
 0
+]
+],
+"mm3d/ui/minimap_58": [
+[
+"05086435B709CC4A",
+"054B04CAAD4DCD3F",
+1
+]
+],
+"mm3d/ui/minimap_59": [
+[
+"00DCE36F2F45CDBF",
+"1CA2532659D9F87A",
+1
 ]
 ],
 "objects/mm3d_tex/rc5b26f016448f8": [
@@ -23812,6 +24176,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_3c": [
+[
+"6CC630806B70ED81",
+"310C56A2B28CE161",
+1
+]
+],
 "objects/mm3d_tex/ra482e1f7e0375f": [
 [
 "4914FB0E6BFF8761",
@@ -23964,6 +24335,13 @@
 "62910C663BA90666",
 "8939975D8B8D507B",
 0
+]
+],
+"mm3d/ui/minimap_6b": [
+[
+"0BFC3F395FB6BBCF",
+"02F66C8F1F63E7A9",
+1
 ]
 ],
 "objects/mm3d_tex/rce3891a2325790": [
@@ -24127,6 +24505,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_3d": [
+[
+"B63EA3831BA9B823",
+"F3AAF686F8AFC1D0",
+1
+]
+],
 "objects/mm3d_tex/r985f7b9bd463cd": [
 [
 "F8C182A9073E3F0C",
@@ -24216,6 +24601,13 @@
 "DC5B545CBC87B0EE",
 "943CE669E1964BDF",
 0
+]
+],
+"mm3d/ui/minimap_4e": [
+[
+"7FCB4535368E1E57",
+"A3A513408DC71098",
+1
 ]
 ],
 "objects/mm3d_tex/r58a47078e0fd5d": [
@@ -24580,6 +24972,13 @@
 "FF4C7927A418A9D0",
 "E1C48DF54C33F30F",
 0
+]
+],
+"mm3d/ui/minimap_0c": [
+[
+"6D35B694A4436793",
+"4538AEFD39AF111F",
+1
 ]
 ],
 "objects/mm3d_tex/ra12a3efee55cfa": [
@@ -25749,6 +26148,20 @@
 0
 ]
 ],
+"mm3d/ui/minimap_44": [
+[
+"F67B9F0EE57CC4B0",
+"6A2F46E21622683E",
+1
+]
+],
+"mm3d/ui/minimap_21": [
+[
+"3495A308EAABEA21",
+"50F29E2AE03B8126",
+1
+]
+],
 "objects/mm3d_tex/r57b011bd077da7": [
 [
 "419E67332058B535",
@@ -25980,6 +26393,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_6d": [
+[
+"B46D5693938D3673",
+"020B7868819F35D2",
+1
+]
+],
 "objects/mm3d_tex/r33a4a397e1fecd": [
 [
 "4AE1C832B24AE17A",
@@ -26048,6 +26468,13 @@
 "54477A47172F39CA",
 "EAFF1DB6785DC578",
 0
+]
+],
+"mm3d/ui/minimap_53": [
+[
+"4383F04D6E85F762",
+"0D450D8B0FD6C508",
+1
 ]
 ],
 "objects/mm3d_tex/ra1dd565d2fb433": [
@@ -26309,6 +26736,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_13": [
+[
+"2987EB2F2E40AC7F",
+"7B935CBC13D2836B",
+1
+]
+],
 "objects/mm3d_tex/re09ba6b3fed3b9": [
 [
 "DD670A81BEF16778",
@@ -26440,6 +26874,20 @@
 "4DA182CDE8428F2A",
 "8364DFA7BA2B72D6",
 0
+]
+],
+"mm3d/ui/minimap_56": [
+[
+"67884D7D9DFE92CC",
+"34CA9AF579A5554B",
+1
+]
+],
+"mm3d/ui/minimap_36": [
+[
+"8AE3E3456C85F76A",
+"17127435579C1EE6",
+1
 ]
 ],
 "objects/mm3d_tex/r1e84df4098e908": [
@@ -27072,6 +27520,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_16": [
+[
+"33CB6F93A58497CF",
+"942C24942F5AEF72",
+1
+]
+],
 "objects/mm3d_tex/r8ffb357038643a": [
 [
 "5EC5B133A7FC1744",
@@ -27254,6 +27709,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_18": [
+[
+"94ACC8487638DF4A",
+"4436EA3E83B02E8F",
+1
+]
+],
 "objects/mm3d_tex/r9df845e4f0aad4": [
 [
 "650E338E2AA3C051",
@@ -27406,6 +27868,13 @@
 "52169F7484D66EA6",
 "B3E4802B12E37770",
 0
+]
+],
+"mm3d/ui/minimap_63": [
+[
+"96CA9FB779622552",
+"E0695DEA801767A1",
+1
 ]
 ],
 "objects/mm3d_tex/rb76438956f5688": [
@@ -27618,6 +28087,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_14": [
+[
+"2F1BA1B216B1205D",
+"C266FA995E048264",
+1
+]
+],
 "objects/mm3d_tex/r302a1b5bba750b": [
 [
 "BBEE64421412DF12",
@@ -27812,6 +28288,13 @@
 "DB8EA458A48B0DCB",
 "0E0690C276A4B8CF",
 0
+]
+],
+"mm3d/ui/minimap_2c": [
+[
+"6F9C3DB98D8D7666",
+"B80E366CF3B365E7",
+1
 ]
 ],
 "objects/mm3d_tex/r54efe5c3b5e198": [
@@ -28246,6 +28729,13 @@
 "8E6D7185E5E403D9",
 "E0AB774F8F186EB9",
 0
+]
+],
+"mm3d/ui/minimap_28": [
+[
+"7A00883737291C08",
+"EBD7C80039530DC0",
+1
 ]
 ],
 "objects/mm3d_tex/re189e86bb8c8dc": [
@@ -28731,6 +29221,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_27": [
+[
+"24173D96066804F0",
+"E3A14357586A7571",
+1
+]
+],
 "objects/mm3d_tex/r5ddbb286c397c0": [
 [
 "CEE1E516B48CEEA3",
@@ -28806,6 +29303,13 @@
 "694406A65ABBEC89",
 "DE1819D499F2D6F1",
 0
+]
+],
+"mm3d/ui/minimap_6a": [
+[
+"1D194CF8A3EE177B",
+"1F2D00C488FD4AC6",
+1
 ]
 ],
 "objects/mm3d_tex/r6eb60508f56c57": [
@@ -30281,6 +30785,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_57": [
+[
+"F7B93D2B1627E257",
+"12C6CFF0E002C6AA",
+1
+]
+],
 "objects/mm3d_tex/r3c71416f7bd416": [
 [
 "F10AC3F13769A5AC",
@@ -30440,6 +30951,13 @@
 "DBF47F620F75CCA6",
 "DCF6282DAD9DC4A2",
 0
+]
+],
+"mm3d/ui/minimap_15": [
+[
+"39D9005EAE4EDD69",
+"03FA1762EB97C105",
+1
 ]
 ],
 "objects/mm3d_tex/r1be03ad1d70089": [
@@ -31009,6 +31527,20 @@
 0
 ]
 ],
+"mm3d/ui/minimap_1f": [
+[
+"72038E9C679C7112",
+"07A8E534CF8FAA76",
+1
+]
+],
+"mm3d/ui/minimap_1b": [
+[
+"7D4B75503A523047",
+"91092CC11784C17A",
+1
+]
+],
 "objects/mm3d_tex/r3a5c85a8f8e293": [
 [
 "A2A16B4B0B107D85",
@@ -31184,6 +31716,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_55": [
+[
+"F81035BB91E6DB24",
+"1ED0C8A69F1F77F5",
+1
+]
+],
 "objects/mm3d_tex/r09be8ca06ab736": [
 [
 "0CFC3BB4C54027CB",
@@ -31196,6 +31735,13 @@
 "15B0F84CA068B651",
 "E268130F6DF8FA20",
 0
+]
+],
+"mm3d/ui/minimap_19": [
+[
+"9FB9000A2C3E24F4",
+"E77CE2EDAC962254",
+1
 ]
 ],
 "objects/mm3d_tex/re8d8038bfefd16": [
@@ -31546,6 +32092,13 @@
 "B09241000A6F303F",
 "053A964642C31626",
 0
+]
+],
+"mm3d/ui/minimap_10": [
+[
+"DB04508AFDA65B3A",
+"EA124D0FF0B72702",
+1
 ]
 ],
 "objects/mm3d_tex/r1a5dcdbd8b0bf5": [
@@ -32731,6 +33284,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_23": [
+[
+"BF8E17BF8AAE4895",
+"2308E4F6CE5C8FA9",
+1
+]
+],
 "objects/mm3d_tex/r4f07e1e09aa916": [
 [
 "9D2582F2068F10A8",
@@ -32911,6 +33471,13 @@
 "16769F5F8E23E9A5",
 "F0D239BAA91F946C",
 0
+]
+],
+"mm3d/ui/minimap_2e": [
+[
+"10BE7D3A85A3BC8B",
+"68BA930F05B2D8ED",
+1
 ]
 ],
 "objects/mm3d_tex/rf9055ba54ca17e": [
@@ -33186,6 +33753,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_60": [
+[
+"382C8B74D0970D75",
+"C66EB641F0016CED",
+1
+]
+],
 "objects/mm3d_tex/r89fb225e917dbf": [
 [
 "2CBA3942B4E5494E",
@@ -33340,6 +33914,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_4b": [
+[
+"B5792E9237669F55",
+"53C61D5E62A41C26",
+1
+]
+],
 "objects/mm3d_tex/rfbd2f239529f91": [
 [
 "427F6D7FE3A29133",
@@ -33422,6 +34003,13 @@
 "92F9B37BE7B0C579",
 "454236A0699EAE4A",
 0
+]
+],
+"mm3d/ui/minimap_22": [
+[
+"D1BE338F7920E4FB",
+"59787733E168249D",
+1
 ]
 ],
 "objects/mm3d_tex/rfc283e779602e6": [
@@ -34446,6 +35034,20 @@
 0
 ]
 ],
+"mm3d/ui/minimap_5f": [
+[
+"CE68EAEBE4D4A0A4",
+"065F713F2427DEA8",
+1
+]
+],
+"mm3d/ui/minimap_49": [
+[
+"6C8F0A7B2C4DF318",
+"0CE30EEF471BC2F9",
+1
+]
+],
 "objects/mm3d_tex/rafe78a23dea86c": [
 [
 "99943FA3C35276EE",
@@ -34705,6 +35307,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_4f": [
+[
+"4AFF6A61525120F6",
+"E205A09FCB20EC61",
+1
+]
+],
 "objects/mm3d_tex/rcacb7ff3c9225d": [
 [
 "72DD8293281D2487",
@@ -34794,6 +35403,13 @@
 "7D3AC71245C12C8B",
 "CC6BBCD4C87ABE09",
 0
+]
+],
+"mm3d/ui/minimap_25": [
+[
+"744A45BE59653CC3",
+"FC6D0CFCCF9F1727",
+1
 ]
 ],
 "objects/mm3d_tex/r695d97288c64a1": [
@@ -35032,6 +35648,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_12": [
+[
+"018032A32EF0F618",
+"DBB379229654A37B",
+1
+]
+],
 "objects/mm3d_tex/r6b74f15b7c71e4": [
 [
 "D2CC1C5866171C7B",
@@ -35235,6 +35858,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_20": [
+[
+"AEF05D1338CF450B",
+"1941D4180023404D",
+1
+]
+],
 "objects/mm3d_tex/r69b9fcee5b95b9": [
 [
 "55A9E16107680D68",
@@ -35347,6 +35977,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_24": [
+[
+"79C79D4ED7A50033",
+"C181C8384E0D470D",
+1
+]
+],
 "objects/mm3d_tex/r453a2ba327f2a3": [
 [
 "7350D06EDC7DA4D1",
@@ -35415,6 +36052,13 @@
 "DCC03FEA61177AE1",
 "E5031FE62174BD63",
 0
+]
+],
+"mm3d/ui/minimap_39": [
+[
+"4C12909557E53D1B",
+"0FDB36061EA31DDE",
+1
 ]
 ],
 "objects/mm3d_tex/r2a1f8aea8a374b": [
@@ -35583,6 +36227,13 @@
 "C58CA060409E7428",
 "3566DDF561540FE4",
 0
+]
+],
+"mm3d/ui/minimap_17": [
+[
+"64F740F43707C885",
+"4B713EDB6BB3FED6",
+1
 ]
 ],
 "objects/mm3d_tex/r0d8f0d78f362bf": [
@@ -35823,6 +36474,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_29": [
+[
+"1EAA3A73F56AEF82",
+"17298E8AD0478E2D",
+1
+]
+],
 "objects/mm3d_tex/r313ddf22e172e9": [
 [
 "65ECBC3540627C0A",
@@ -36026,6 +36684,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_3b": [
+[
+"19295AEBDDA70A2F",
+"32861439F1FB173B",
+1
+]
+],
 "objects/mm3d_tex/r7a969ce4f8be69": [
 [
 "893E5470149C7FFE",
@@ -36108,6 +36773,13 @@
 "45DE434053508D68",
 "196918052DB99310",
 0
+]
+],
+"mm3d/ui/minimap_51": [
+[
+"D7911638447FEB15",
+"A696761C837C6EDE",
+1
 ]
 ],
 "objects/mm3d_tex/r48d1ad526a235f": [
@@ -36304,6 +36976,13 @@
 "FC561665E22BF38C",
 "85195E67E4021CCB",
 0
+]
+],
+"mm3d/ui/minimap_6c": [
+[
+"1E5CC4244E7CAAA4",
+"38FD7D8D1AF5BCCF",
+1
 ]
 ],
 "objects/mm3d_tex/r2bf064dbff0b4a": [
@@ -36815,6 +37494,13 @@
 0
 ]
 ],
+"mm3d/ui/minimap_0a": [
+[
+"E18375A07353E49D",
+"F8D20AAF08F17139",
+1
+]
+],
 "objects/mm3d_tex/r1d716916fb9622": [
 [
 "6943391B65C42053",
@@ -37016,6 +37702,13 @@
 "B5B26864A4874759",
 "E3E9766877E70E95",
 0
+]
+],
+"mm3d/ui/minimap_61": [
+[
+"48E2FFC65AFC22AD",
+"62EC2E2BAE8583C2",
+1
 ]
 ],
 "objects/mm3d_tex/r8f0ea52c2e4e05": [
@@ -37296,629 +37989,6 @@
 "85012A4348755153",
 "0CB5429EDAD713D4",
 0
-]
-],
-"mm3d/ui/minimap_00": [
-[
-"983F9620A6F70ADE",
-"824DB58E97561416",
-1
-]
-],
-"mm3d/ui/minimap_0a": [
-[
-"E18375A07353E49D",
-"F8D20AAF08F17139",
-1
-]
-],
-"mm3d/ui/minimap_0c": [
-[
-"6D35B694A4436793",
-"4538AEFD39AF111F",
-1
-]
-],
-"mm3d/ui/minimap_0d": [
-[
-"FFAE344370571318",
-"E217C7EAB26CB662",
-1
-]
-],
-"mm3d/ui/minimap_10": [
-[
-"DB04508AFDA65B3A",
-"EA124D0FF0B72702",
-1
-]
-],
-"mm3d/ui/minimap_11": [
-[
-"8DF087D4514DEB4E",
-"585BEBB5D08D80D1",
-1
-]
-],
-"mm3d/ui/minimap_12": [
-[
-"018032A32EF0F618",
-"DBB379229654A37B",
-1
-]
-],
-"mm3d/ui/minimap_13": [
-[
-"2987EB2F2E40AC7F",
-"7B935CBC13D2836B",
-1
-]
-],
-"mm3d/ui/minimap_14": [
-[
-"2F1BA1B216B1205D",
-"C266FA995E048264",
-1
-]
-],
-"mm3d/ui/minimap_15": [
-[
-"39D9005EAE4EDD69",
-"03FA1762EB97C105",
-1
-]
-],
-"mm3d/ui/minimap_16": [
-[
-"33CB6F93A58497CF",
-"942C24942F5AEF72",
-1
-]
-],
-"mm3d/ui/minimap_17": [
-[
-"64F740F43707C885",
-"4B713EDB6BB3FED6",
-1
-]
-],
-"mm3d/ui/minimap_18": [
-[
-"94ACC8487638DF4A",
-"4436EA3E83B02E8F",
-1
-]
-],
-"mm3d/ui/minimap_19": [
-[
-"9FB9000A2C3E24F4",
-"E77CE2EDAC962254",
-1
-]
-],
-"mm3d/ui/minimap_1b": [
-[
-"7D4B75503A523047",
-"91092CC11784C17A",
-1
-]
-],
-"mm3d/ui/minimap_1c": [
-[
-"5D2ADD2569AD054C",
-"787B4A351FB02F1C",
-1
-]
-],
-"mm3d/ui/minimap_1d": [
-[
-"78FAF35CEAB740C5",
-"3DE149DDCB7A59B0",
-1
-]
-],
-"mm3d/ui/minimap_1e": [
-[
-"351756D45E57CF92",
-"DBE372754A2FFAB6",
-1
-]
-],
-"mm3d/ui/minimap_1f": [
-[
-"72038E9C679C7112",
-"07A8E534CF8FAA76",
-1
-]
-],
-"mm3d/ui/minimap_20": [
-[
-"AEF05D1338CF450B",
-"1941D4180023404D",
-1
-]
-],
-"mm3d/ui/minimap_21": [
-[
-"3495A308EAABEA21",
-"50F29E2AE03B8126",
-1
-]
-],
-"mm3d/ui/minimap_22": [
-[
-"D1BE338F7920E4FB",
-"59787733E168249D",
-1
-]
-],
-"mm3d/ui/minimap_23": [
-[
-"BF8E17BF8AAE4895",
-"2308E4F6CE5C8FA9",
-1
-]
-],
-"mm3d/ui/minimap_24": [
-[
-"79C79D4ED7A50033",
-"C181C8384E0D470D",
-1
-]
-],
-"mm3d/ui/minimap_25": [
-[
-"744A45BE59653CC3",
-"FC6D0CFCCF9F1727",
-1
-]
-],
-"mm3d/ui/minimap_27": [
-[
-"24173D96066804F0",
-"E3A14357586A7571",
-1
-]
-],
-"mm3d/ui/minimap_28": [
-[
-"7A00883737291C08",
-"EBD7C80039530DC0",
-1
-]
-],
-"mm3d/ui/minimap_29": [
-[
-"1EAA3A73F56AEF82",
-"17298E8AD0478E2D",
-1
-]
-],
-"mm3d/ui/minimap_2b": [
-[
-"53109C74AC74A458",
-"45D04F4D8FC96A9E",
-1
-]
-],
-"mm3d/ui/minimap_2c": [
-[
-"6F9C3DB98D8D7666",
-"B80E366CF3B365E7",
-1
-]
-],
-"mm3d/ui/minimap_2d": [
-[
-"EC287DDAB5BE348A",
-"BA3091C603B30FF4",
-1
-]
-],
-"mm3d/ui/minimap_2e": [
-[
-"10BE7D3A85A3BC8B",
-"68BA930F05B2D8ED",
-1
-]
-],
-"mm3d/ui/minimap_2f": [
-[
-"BAA168583F27C413",
-"09F20DD7353D0084",
-1
-]
-],
-"mm3d/ui/minimap_30": [
-[
-"78B32634F21126A7",
-"50C212EB7E03BE2D",
-1
-]
-],
-"mm3d/ui/minimap_32": [
-[
-"0CDB17D049B6BAB9",
-"5D5FAEFC27F8149D",
-1
-]
-],
-"mm3d/ui/minimap_33": [
-[
-"F313CFDA6DE9C120",
-"A2C6FEC6FACAD99D",
-1
-]
-],
-"mm3d/ui/minimap_34": [
-[
-"D814D865C76ACF8A",
-"F8FB9FB85AD14681",
-1
-]
-],
-"mm3d/ui/minimap_35": [
-[
-"4FACD5984DE4A546",
-"4FB57698CE023992",
-1
-]
-],
-"mm3d/ui/minimap_36": [
-[
-"8AE3E3456C85F76A",
-"17127435579C1EE6",
-1
-]
-],
-"mm3d/ui/minimap_37": [
-[
-"BAA168583F27C413",
-"09F20DD7353D0084",
-1
-]
-],
-"mm3d/ui/minimap_38": [
-[
-"A91B3666E2E4F8A1",
-"5A0BD552FAD82DD2",
-1
-]
-],
-"mm3d/ui/minimap_39": [
-[
-"4C12909557E53D1B",
-"0FDB36061EA31DDE",
-1
-]
-],
-"mm3d/ui/minimap_3b": [
-[
-"19295AEBDDA70A2F",
-"32861439F1FB173B",
-1
-]
-],
-"mm3d/ui/minimap_3c": [
-[
-"6CC630806B70ED81",
-"310C56A2B28CE161",
-1
-]
-],
-"mm3d/ui/minimap_3d": [
-[
-"B63EA3831BA9B823",
-"F3AAF686F8AFC1D0",
-1
-]
-],
-"mm3d/ui/minimap_3e": [
-[
-"B4B1A08E02A573B8",
-"3F326D2E6E1034E6",
-1
-]
-],
-"mm3d/ui/minimap_40": [
-[
-"CA8BC087177B5595",
-"6F88AD81046C9F59",
-1
-]
-],
-"mm3d/ui/minimap_41": [
-[
-"24D215F057806720",
-"393F1B19512C8C39",
-1
-]
-],
-"mm3d/ui/minimap_42": [
-[
-"24D215F057806720",
-"393F1B19512C8C39",
-1
-]
-],
-"mm3d/ui/minimap_43": [
-[
-"C42CD70BA41B68DD",
-"06FF7C27A03877F4",
-1
-]
-],
-"mm3d/ui/minimap_44": [
-[
-"F67B9F0EE57CC4B0",
-"6A2F46E21622683E",
-1
-]
-],
-"mm3d/ui/minimap_45": [
-[
-"C33A122A8E151C77",
-"3844793FA4B5D831",
-1
-]
-],
-"mm3d/ui/minimap_46": [
-[
-"974F59AC4C0CB9F9",
-"15BADBFAA4ECDA3C",
-1
-]
-],
-"mm3d/ui/minimap_48": [
-[
-"3A86EB2ABC68A849",
-"7A4B96E3841757BC",
-1
-]
-],
-"mm3d/ui/minimap_49": [
-[
-"6C8F0A7B2C4DF318",
-"0CE30EEF471BC2F9",
-1
-]
-],
-"mm3d/ui/minimap_4a": [
-[
-"2813A80928F4F666",
-"A29D324094553F61",
-1
-]
-],
-"mm3d/ui/minimap_4b": [
-[
-"B5792E9237669F55",
-"53C61D5E62A41C26",
-1
-]
-],
-"mm3d/ui/minimap_4c": [
-[
-"1E7B01B263D8BD12",
-"BCF3FFD8D135D5BA",
-1
-]
-],
-"mm3d/ui/minimap_4d": [
-[
-"507716B82906159D",
-"E7BF8D269BBCAA34",
-1
-]
-],
-"mm3d/ui/minimap_4e": [
-[
-"7FCB4535368E1E57",
-"A3A513408DC71098",
-1
-]
-],
-"mm3d/ui/minimap_4f": [
-[
-"4AFF6A61525120F6",
-"E205A09FCB20EC61",
-1
-]
-],
-"mm3d/ui/minimap_50": [
-[
-"7DB9289018E9AE7D",
-"E5579CEE837E60BE",
-1
-]
-],
-"mm3d/ui/minimap_51": [
-[
-"D7911638447FEB15",
-"A696761C837C6EDE",
-1
-]
-],
-"mm3d/ui/minimap_52": [
-[
-"CF3D4FC92312A941",
-"D830078474A107CC",
-1
-]
-],
-"mm3d/ui/minimap_53": [
-[
-"4383F04D6E85F762",
-"0D450D8B0FD6C508",
-1
-]
-],
-"mm3d/ui/minimap_54": [
-[
-"A2CB2F52144B020D",
-"141C99CB03552A42",
-1
-]
-],
-"mm3d/ui/minimap_55": [
-[
-"F81035BB91E6DB24",
-"1ED0C8A69F1F77F5",
-1
-]
-],
-"mm3d/ui/minimap_56": [
-[
-"67884D7D9DFE92CC",
-"34CA9AF579A5554B",
-1
-]
-],
-"mm3d/ui/minimap_57": [
-[
-"F7B93D2B1627E257",
-"12C6CFF0E002C6AA",
-1
-]
-],
-"mm3d/ui/minimap_58": [
-[
-"05086435B709CC4A",
-"054B04CAAD4DCD3F",
-1
-]
-],
-"mm3d/ui/minimap_59": [
-[
-"00DCE36F2F45CDBF",
-"1CA2532659D9F87A",
-1
-]
-],
-"mm3d/ui/minimap_5a": [
-[
-"25A95C86BD473DDC",
-"EEAFA697D7BADC9A",
-1
-]
-],
-"mm3d/ui/minimap_5b": [
-[
-"7B0507551C0DF52E",
-"9ABEE1320E105273",
-1
-]
-],
-"mm3d/ui/minimap_5c": [
-[
-"ED863D9F887DF1DA",
-"CF7AC313CC397708",
-1
-]
-],
-"mm3d/ui/minimap_5d": [
-[
-"1DDB52151400D340",
-"98B67A296990A099",
-1
-]
-],
-"mm3d/ui/minimap_5e": [
-[
-"34D2ADB3527800B9",
-"77346B71FDEDAA1A",
-1
-]
-],
-"mm3d/ui/minimap_5f": [
-[
-"CE68EAEBE4D4A0A4",
-"065F713F2427DEA8",
-1
-]
-],
-"mm3d/ui/minimap_60": [
-[
-"382C8B74D0970D75",
-"C66EB641F0016CED",
-1
-]
-],
-"mm3d/ui/minimap_61": [
-[
-"48E2FFC65AFC22AD",
-"62EC2E2BAE8583C2",
-1
-]
-],
-"mm3d/ui/minimap_63": [
-[
-"96CA9FB779622552",
-"E0695DEA801767A1",
-1
-]
-],
-"mm3d/ui/minimap_68": [
-[
-"83AEECE5FA278299",
-"312651C65CAE15CB",
-1
-]
-],
-"mm3d/ui/minimap_6a": [
-[
-"1D194CF8A3EE177B",
-"1F2D00C488FD4AC6",
-1
-]
-],
-"mm3d/ui/minimap_6b": [
-[
-"0BFC3F395FB6BBCF",
-"02F66C8F1F63E7A9",
-1
-]
-],
-"mm3d/ui/minimap_6c": [
-[
-"1E5CC4244E7CAAA4",
-"38FD7D8D1AF5BCCF",
-1
-]
-],
-"mm3d/ui/minimap_6d": [
-[
-"B46D5693938D3673",
-"020B7868819F35D2",
-1
-]
-],
-"mm3d/ui/minimap_6e": [
-[
-"AB0F5645BE4009E2",
-"7F459CEE6DC5FC84",
-1
-]
-],
-"mm3d/ui/minimap_6f": [
-[
-"C2CAF2B39BFB5C22",
-"05853B8651FEEE49",
-1
-]
-],
-"mm3d/ui/minimap_70": [
-[
-"B8D868BA9DD76738",
-"8F56E221844D6028",
-1
-]
-],
-"mm3d/ui/radar": [
-[
-"DE56C3834F3DBCA6",
-"337888C1F7BB9DF5",
-1
 ]
 ]
 }

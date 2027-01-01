@@ -20,6 +20,7 @@
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/Enhancements/Graphics/Graphics.h"
+#include "2s2h/Enhancements/Graphics/NativeSkeleton.h"
 
 #include "objects/gameplay_keep/gameplay_keep.h"
 
@@ -617,6 +618,7 @@ void BossHakugin_Init(Actor* thisx, PlayState* play2) {
 
     for (i = 0; i < GOHT_ROCK_EFFECT_COUNT; i++) {
         this->rockEffects[i].timer = -1;
+        this->rockEffects[i].iceModel = GOHT_ICE_MODEL_NONE;
     }
 
     CollisionCheck_SetInfo(&this->actor.colChkInfo, &sDamageTable, &sColChkInfoInit);
@@ -1105,6 +1107,10 @@ void BossHakugin_SpawnGravel(BossHakugin* this, Vec3f* pos) {
             rockEffect->scale = (Rand_ZeroFloat(6.0f) + 15.0f) * 0.0001f;
             rockEffect->timer = 40;
             rockEffect->type = GOHT_ROCK_EFFECT_TYPE_BOULDER;
+            rockEffect->iceScale = 1.0f;
+            if (rockEffect->iceModel == GOHT_ICE_MODEL_NONE) {
+                rockEffect->iceModel = GOHT_ICE_MODEL_LARGE;
+            }
             break;
         }
     }
@@ -2822,6 +2828,7 @@ void BossHakugin_UpdateRockEffects(BossHakugin* this) {
 
             if (rockEffect->pos.y < -500.0f) {
                 rockEffect->timer = -1;
+                rockEffect->iceModel = GOHT_ICE_MODEL_NONE;
             } else {
                 rockEffect->rot.x += (s16)(0x700 + (Rand_Next() >> 0x17));
                 rockEffect->rot.y += (s16)(0x900 + (Rand_Next() >> 0x17));
@@ -3065,6 +3072,13 @@ void BossHakugin_Update(Actor* thisx, PlayState* play) {
     BossHakugin_ApplyGoronSpikeBoost(this, player);
     BossHakugin_UpdateLight(this);
 
+    // 2S2H [3DS] The back hooves glow during the charge
+    if (this->actionFunc == BossHakugin_Charge) {
+        Math_StepToF(&this->hoofGlow, 1.0f, 0.0375f);
+    } else {
+        Math_SmoothStepToF(&this->hoofGlow, 0.0f, 0.15f, 0.15f, 0.01f);
+    }
+
     if ((this->bodyCollider.base.atFlags & AT_ON) && (this->actor.colorFilterTimer == 0)) {
         CollisionCheck_SetAT(play, &play->colChkCtx, &this->bodyCollider.base);
     } else {
@@ -3230,6 +3244,65 @@ void BossHakugin_PostLimbDraw(PlayState* play, s32 limbIndex, Gfx** dList, Vec3s
                 this->actor.focus.pos.z - (Math_CosS(this->actor.shape.rot.y) * (60.0f * cos));
         }
     }
+
+    // 2S2H [3DS] 22 and 28 are the bones of the back hooves
+    if (limbIndex == GOHT_LIMB_BACK_RIGHT_HOOF) {
+        NativeSkel_GetBone(22, &this->hoofMtxF[0]);
+        this->hoofMtxF[0].xx *= -1.0f; // the 3DS game mirrors only this value
+    } else if (limbIndex == GOHT_LIMB_BACK_LEFT_HOOF) {
+        NativeSkel_GetBone(28, &this->hoofMtxF[1]);
+    }
+}
+
+// 2S2H [3DS]
+static void BossHakugin_DrawHoofGlow(BossHakugin* this, PlayState* play) {
+    s32 i;
+
+    if ((this->hoofGlow <= 0.0f) || !RoomMesh_HasModel("mm3d/extra/goht_kick")) {
+        return;
+    }
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    Gfx_SetupDL25_Xlu(play->state.gfxCtx);
+    gDPSetPrimColor(POLY_XLU_DISP++, 0, 0, 255, 255, 255, (u8)(this->hoofGlow * 255.0f));
+    for (i = 0; i < 2; i++) {
+        FrameInterpolation_RecordOpenChild(&this->hoofMtxF[i], 0);
+        Matrix_Put(&this->hoofMtxF[i]);
+        // The 3DS game turns by 8192 and 24576 radians
+        Matrix_RotateYS(-0x33E5, MTXMODE_APPLY);
+        Matrix_RotateXS(0x6452, MTXMODE_APPLY);
+        MATRIX_FINALIZE_AND_LOAD(POLY_XLU_DISP++, play->state.gfxCtx);
+        gSPModel(POLY_XLU_DISP++, "mm3d/extra/goht_kick", G_MODEL_PLAIN);
+        FrameInterpolation_RecordCloseChild();
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
+}
+
+// 2S2H [3DS] All flying pieces are broken ice
+static void BossHakugin_DrawIcePieces(BossHakugin* this, PlayState* play) {
+    static const char* sIceModels[] = { "mm3d/extra/goht_ice_3", "mm3d/extra/goht_ice_2", "mm3d/extra/goht_ice_1" };
+    GohtRockEffect* rockEffect;
+    s32 i;
+    f32 scale;
+
+    OPEN_DISPS(play->state.gfxCtx);
+
+    for (i = 0; i < GOHT_ROCK_EFFECT_COUNT; i++) {
+        rockEffect = &this->rockEffects[i];
+        if (rockEffect->timer >= 0) {
+            scale = rockEffect->scale * rockEffect->iceScale * 6.0f;
+            FrameInterpolation_RecordOpenChild(rockEffect, rockEffect->type);
+            Matrix_SetTranslateRotateYXZ(rockEffect->pos.x, rockEffect->pos.y, rockEffect->pos.z, &rockEffect->rot);
+            Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
+            MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
+            gSPModel(POLY_OPA_DISP++, sIceModels[rockEffect->iceModel - GOHT_ICE_MODEL_SMALL], 0);
+            FrameInterpolation_RecordCloseChild();
+        }
+    }
+
+    CLOSE_DISPS(play->state.gfxCtx);
 }
 
 /**
@@ -3519,10 +3592,13 @@ void BossHakugin_Draw(Actor* thisx, PlayState* play) {
 
     if (this->actionFunc == BossHakugin_DeathCutsceneCrushedByRocks) {
         BossHakugin_DrawCrushingRocks(&this->actor, play);
+    } else if (RoomMesh_HasModel("mm3d/extra/goht_ice_1")) {
+        BossHakugin_DrawIcePieces(this, play);
     } else {
         BossHakugin_DrawRockEffects(this, play);
     }
 
+    BossHakugin_DrawHoofGlow(this, play);
     BossHakugin_DrawMalfunctionEffects(this, play);
     BossHakugin_DrawChargingLightning(this, play);
     BossHakugin_DrawLightningSegments(this, play);
@@ -3862,6 +3938,8 @@ void BossHakugin_DrawCrushingRocks(Actor* thisx, PlayState* play) {
     BossHakugin* this = (BossHakugin*)thisx;
     s32 i;
     GohtCrushingRock* crushingRock;
+    s32 hasIce = RoomMesh_HasModel("mm3d/extra/goht_ice_1"); // 2S2H [3DS]
+    f32 scale;
 
     OPEN_DISPS(play->state.gfxCtx);
 
@@ -3873,10 +3951,15 @@ void BossHakugin_DrawCrushingRocks(Actor* thisx, PlayState* play) {
 
         FrameInterpolation_RecordOpenChild(crushingRock, i);
         Matrix_SetTranslateRotateYXZ(crushingRock->pos.x, crushingRock->pos.y, crushingRock->pos.z, &crushingRock->rot);
-        Matrix_Scale(crushingRock->scale, crushingRock->scale, crushingRock->scale, MTXMODE_APPLY);
+        scale = hasIce ? crushingRock->scale * 6.0f : crushingRock->scale;
+        Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
 
         MATRIX_FINALIZE_AND_LOAD(POLY_OPA_DISP++, play->state.gfxCtx);
-        gSPDisplayList(POLY_OPA_DISP++, gGohtRockModelDL);
+        if (hasIce) {
+            gSPModel(POLY_OPA_DISP++, "mm3d/extra/goht_ice_1", 0);
+        } else {
+            gSPDisplayList(POLY_OPA_DISP++, gGohtRockModelDL);
+        }
         FrameInterpolation_RecordCloseChild();
     }
 

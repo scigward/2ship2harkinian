@@ -58,9 +58,6 @@ nlohmann::json defaultsPresetJ = R"(
                     "Enabled": 1
                 },
                 "DisableBlackBars": 1,
-                "Glow": {
-                    "Enabled": 1
-                },
                 "IncreaseActorDrawDistance": 3,
                 "MotionBlur": {
                     "Mode": 1

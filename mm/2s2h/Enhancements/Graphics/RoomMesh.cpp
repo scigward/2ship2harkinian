@@ -326,11 +326,13 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
     static Vec3f sZero = { 0.0f, 0.0f, 0.0f };
     const u32 time = play->gameplayFrames * 3;
 
-    if (sLightReady) {
+    auto bindLights = [&](LightContext* light, bool inside) {
         const Vec3f& at = play->view.at;
-        BindLights(play, &sRoomLight, HasFile(path + "_inside" + std::to_string(gSaveContext.sceneLayer)),
-                   { at.x * 0.8f, at.y * 0.8f, at.z * 0.8f }, 0.0f);
-    }
+        if (sLightReady) {
+            BindLights(play, light, inside, { at.x * 0.8f, at.y * 0.8f, at.z * 0.8f }, 0.0f);
+        }
+    };
+    bindLights(&sRoomLight, HasFile(path + "_inside" + std::to_string(gSaveContext.sceneLayer)));
     OPEN_DISPS(play->state.gfxCtx);
     if ((flags & ROOM_DRAW_OPA) && (hasOpa || hasMore)) {
         func_800BCBF4(&sZero, play);
@@ -349,6 +351,10 @@ extern "C" s32 RoomMesh_Draw(PlayState* play, Room* room, u32 flags) {
         Gfx_SetupDL25_Xlu(play->state.gfxCtx);
         gSPMatrix(POLY_XLU_DISP++, &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gSPModel(POLY_XLU_DISP++, model("_xlu"), time);
+        if (HasFile(path + "_water")) {
+            bindLights(&play->lightCtx, false); // the 3DS lights the water like an actor
+            gSPModel(POLY_XLU_DISP++, model("_water"), time);
+        }
     }
     CLOSE_DISPS(play->state.gfxCtx);
     if (sLightReady) {

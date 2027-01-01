@@ -25,6 +25,7 @@
 
 #include "z_en_hakurock.h"
 #include "overlays/actors/ovl_Boss_Hakugin/z_boss_hakugin.h"
+#include "2s2h/Enhancements/Graphics/Graphics.h"
 #include "objects/gameplay_keep/gameplay_keep.h"
 #include "objects/object_boss_hakugin/object_boss_hakugin.h"
 
@@ -34,7 +35,7 @@ void EnHakurock_Init(Actor* thisx, PlayState* play);
 void EnHakurock_Destroy(Actor* thisx, PlayState* play);
 void EnHakurock_Update(Actor* thisx, PlayState* play);
 
-void EnHakurock_AddRockEffect(BossHakugin* parent, Vec3f* pos, s32 type);
+void EnHakurock_AddRockEffect(BossHakugin* parent, Vec3f* pos, s32 type, f32 iceScale, s32 iceModel);
 void EnHakurock_SpawnEffect(EnHakurock* this, s32 type);
 void EnHakurock_SetupWaitForSignal(EnHakurock* this);
 void EnHakurock_WaitForSignal(EnHakurock* this, PlayState* play);
@@ -119,7 +120,7 @@ void EnHakurock_Destroy(Actor* thisx, PlayState* play) {
  * only intended to be called by EnHakurock_SpawnEffect, which calls this function numerous times (and, sometimes, with
  * a variety of different positions) to create a more complex-looking effect.
  */
-void EnHakurock_AddRockEffect(BossHakugin* parent, Vec3f* pos, s32 type) {
+void EnHakurock_AddRockEffect(BossHakugin* parent, Vec3f* pos, s32 type, f32 iceScale, s32 iceModel) {
     s32 i;
 
     for (i = 0; i < GOHT_ROCK_EFFECT_COUNT; i++) {
@@ -156,6 +157,10 @@ void EnHakurock_AddRockEffect(BossHakugin* parent, Vec3f* pos, s32 type) {
             rockEffect->rot.y = (s32)Rand_Next() >> 0x10;
             rockEffect->rot.z = (s32)Rand_Next() >> 0x10;
             rockEffect->timer = 40;
+            rockEffect->iceScale = iceScale;
+            if (rockEffect->iceModel == GOHT_ICE_MODEL_NONE) {
+                rockEffect->iceModel = iceModel;
+            }
             return;
         }
     }
@@ -174,15 +179,31 @@ void EnHakurock_SpawnEffect(EnHakurock* this, s32 type) {
 
     if (type == EN_HAKUROCK_EFFECT_TYPE_BOULDER_DESTROYED) {
         for (i = 0; i < 20; i++) {
-            EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &this->actor.world.pos, type);
+            EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &this->actor.world.pos, type,
+                                     this->actor.scale.x * 50.0f, GOHT_ICE_MODEL_LARGE);
         }
     } else if (type == EN_HAKUROCK_EFFECT_TYPE_STALACTITE_STUCK) {
         for (i = 0; i < 10; i++) {
-            EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &this->actor.world.pos, type);
+            EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &this->actor.world.pos, type,
+                                     this->actor.scale.x * 10.0f, GOHT_ICE_MODEL_LARGE);
         }
     } else {
         Math_Vec3f_Copy(&pos, &this->actor.world.pos);
         offset = this->actor.scale.x * 600.0f;
+
+        // 2S2H [3DS] A standing stalactite breaks into a few pieces, the small ones at the bottom
+        if ((type == EN_HAKUROCK_EFFECT_TYPE_STALACTITE_DESTROYED) && RoomMesh_HasModel("mm3d/extra/goht_ice_1")) {
+            for (i = 0; i < 3; i++) {
+                count = (i < 2) ? i + 1 : 3 + (s32)Rand_ZeroFloat(2.0f);
+                for (j = 0; j < count; j++) {
+                    EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &pos, type, this->actor.scale.x * 3.0f,
+                                             GOHT_ICE_MODEL_SMALL + i);
+                }
+                pos.y += offset;
+            }
+            return;
+        }
+
         if (type == EN_HAKUROCK_EFFECT_TYPE_FALLING_STALACTITE_DESTROYED) {
             pos.y -= offset;
             i = 0;
@@ -193,7 +214,8 @@ void EnHakurock_SpawnEffect(EnHakurock* this, s32 type) {
         for (; i < 3; i++) {
             count = (i * 5) + 5;
             for (j = 0; j < count; j++) {
-                EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &pos, type);
+                EnHakurock_AddRockEffect((BossHakugin*)this->actor.parent, &pos, type, this->actor.scale.x * 3.0f,
+                                         GOHT_ICE_MODEL_LARGE);
             }
 
             pos.y += offset;

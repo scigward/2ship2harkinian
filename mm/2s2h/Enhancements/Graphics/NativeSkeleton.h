@@ -20,6 +20,7 @@ void NativeSkel_Transform(s32 limbIndex);
 void NativeSkel_PushLimb(PlayState* play, s32 limbIndex, Gfx** dList, Gfx** gfx);
 void NativeSkel_PopLimb(void);
 s32 NativeSkel_IsActive(void);
+s32 NativeSkel_GetBone(s32 bone, MtxF* out); // in the world, false without the 3DS model
 void NativeSkel_DrawLast(PlayState* play, const char* list);
 s32 NativeSkel_DrawPart(s32 limbIndex, Gfx* dList, s32 withChildren);
 void NativeSkel_End(PlayState* play, Gfx** gfx);

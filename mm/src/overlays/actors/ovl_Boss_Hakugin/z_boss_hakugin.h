@@ -26,7 +26,17 @@ typedef struct GohtRockEffect {
     /* 0x1A */ s16 type; // See GohtRockEffectType
     /* 0x1C */ Vec3s rot;
     /* 0x24 */ f32 scale;
+    f32 iceScale; // 2S2H [3DS] multiplies scale
+    s16 iceModel; // 2S2H [3DS] GohtIceModel, kept until a piece falls out of the arena
 } GohtRockEffect; // size = 0x28
+
+// 2S2H [3DS]
+typedef enum GohtIceModel {
+    GOHT_ICE_MODEL_NONE,
+    GOHT_ICE_MODEL_SMALL,
+    GOHT_ICE_MODEL_MEDIUM,
+    GOHT_ICE_MODEL_LARGE
+} GohtIceModel;
 
 typedef struct GohtCrushingRock {
     /* 0x00 */ Vec3f pos;
@@ -173,6 +183,8 @@ typedef struct BossHakugin {
     /* 0x3734 */ Vec3f electricBallPos[GOHT_ELECTRIC_BALL_COUNT_MAX];
     /* 0x37AC */ Vec3f electricBallRot;
     /* 0x37B8 */ ColliderSphere electricBallCollider;
+    f32 hoofGlow;     // 2S2H [3DS]
+    MtxF hoofMtxF[2]; // 2S2H [3DS]
 } BossHakugin; // size = 0x3810
 
 #endif // Z_BOSS_HAKUGIN_H
