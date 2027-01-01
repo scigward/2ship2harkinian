@@ -22,17 +22,17 @@ def ids():
     return [x.split('.')[-1] for x in s]
 def textures():
     import glob, cmb; T = {}
-    for p in glob.glob(U + '**/*.mfpk', recursive=True):
+    for p in sorted(glob.glob(U + '**/*.mfpk', recursive=True)):
         b = open(p, 'rb').read(); o = 16; k = struct.unpack_from('<H', b, 8)[0]
         for _ in range(k):
             i = struct.unpack_from('<H', b, o + 2)[0]; e = b.index(b'\0', o + 4); T[i & 0x7FFF] = b[o + 4:e].decode(); o = (e + 4) & ~3
     return T
 def texture(name):
     import glob, cmb
-    b = open(max(glob.glob(U + '**/' + name, recursive=True), key=lambda p: '_en' in p), 'rb').read(); w, h, f, t = struct.unpack_from('<4H', b, 0x2C)
+    b = open(max(sorted(glob.glob(U + '**/' + name, recursive=True)), key=lambda p: '_en' in p), 'rb').read(); w, h, f, t = struct.unpack_from('<4H', b, 0x2C)
     return cmb.decode_tex(b[0x48:], w, h, cmb.FMT[t << 16 | f])[::-1]
 def find(name):
-    import glob; return load(glob.glob(U + '**/' + name + '.mfl', recursive=True)[0])
+    import glob; return load(min(glob.glob(U + '**/' + name + '.mfl', recursive=True)))
 def flat(L, x=0, y=0, sx=1, sy=1, col=(255,) * 4, hide=lambda name, node: node[0] & 1 == 0, path=''):
     """the pictures of a layout in drawing order: (path, type, x, y, w, h, u, v, du, dv, texture, color)"""
     out = []; N = L['nodes']; I = ids()

@@ -202,6 +202,12 @@ jobs:
 
         mv _packages/*.dmg 2Ship.dmg
         mv README.md readme.txt
+    - name: Test package
+      run: |
+        hdiutil attach 2Ship.dmg -mountpoint /tmp/2ship
+        cd /tmp/2ship/*.app/Contents/Resources/mm3d
+        python-arm64/bin/python3 -c "import av, numpy, PIL.Image"
+        arch -x86_64 python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
@@ -308,6 +314,10 @@ jobs:
       env:
         CC: gcc-12
         CXX: g++-12
+    - name: Test package
+      run: |
+        ./2ship.appimage --appimage-extract > /dev/null
+        squashfs-root/usr/bin/mm3d/python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:

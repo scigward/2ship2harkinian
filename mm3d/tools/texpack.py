@@ -9,7 +9,7 @@ Image.MAX_IMAGE_PIXELS = None
 class Pack:
     """the pictures of a pack by number, found like the 3DS emulators do it: file names, pack.json, new and old numbers"""
     def __init__(self, folder):
-        self.at, self.flip = {}, True; files = [os.path.join(d, f) for d, _, fs in os.walk(folder) for f in fs]; plain = {}; more = {}
+        self.at, self.flip = {}, True; files = sorted(os.path.join(d, f) for d, _, fs in os.walk(folder) for f in fs); plain = {}; more = {}
         for p in files:
             f = os.path.basename(p)
             if f.lower() == 'pack.json': c = json.load(open(p, encoding='utf-8-sig')); self.flip = c.get('options', {}).get('flip_png_files', True); more.update(c.get('textures', {}))
@@ -50,7 +50,7 @@ def sheets(pack):
     def big(b, w, h, fmt, old):      # the raw 3DS picture -> its larger one, or the old one stretched
         p = pack.find(b, w, h, fmt); hits.append(p); im = pack.open(p) if p else Image.fromarray(np.ascontiguousarray(old)); return np.asarray(im.resize((w * 4, h * 4), Image.BOX if p else Image.BICUBIC))
     def get(name):
-        b = open(max(glob.glob(mfl.U + '**/' + name, recursive=True), key=lambda p: '_en' in p), 'rb').read(); a = mfl.texture(name); n = struct.unpack_from('<I', b, 0x24)[0]; f, t = struct.unpack_from('<2H', b, 0x30); return big(b[0x48:0x48 + n], a.shape[1], a.shape[0], cmb.FMT[t << 16 | f], a)
+        b = open(max(sorted(glob.glob(mfl.U + '**/' + name, recursive=True)), key=lambda p: '_en' in p), 'rb').read(); a = mfl.texture(name); n = struct.unpack_from('<I', b, 0x24)[0]; f, t = struct.unpack_from('<2H', b, 0x30); return big(b[0x48:0x48 + n], a.shape[1], a.shape[0], cmb.FMT[t << 16 | f], a)
     out = {}
     for i in (15, 19, 20, 22):
         hits.clear(); a = nbconv.sheet(i, get)

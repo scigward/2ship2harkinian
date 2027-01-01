@@ -30,13 +30,25 @@ The people there make the original project, not this fork. If you're having trou
 ### 1. Verify your ROM dump
 You can verify you have dumped a supported copy of the game by using the compatibility checker at https://2ship.equipment/. If you'd prefer to manually validate your ROM dump, you can cross-reference its `sha1` hash with the hashes [here](docs/supportedHashes.json).
 
-### 2. Download the latest [Windows build](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-windows.zip)
-This fork is only built for Windows. For Linux and macOS, use the original [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian/releases).
+### 2. Download the latest build
+* [Windows](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-windows.zip)
+* [Linux](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-linux.zip)
+* [macOS](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-mac.zip) (macOS 14 or newer on Apple Silicon)
 
 ### 3. Launch the Game!
+#### Windows
 * Extract the zip
 * Launch `2ship.exe`
-* When prompted, select your supported copy of the game.
+
+#### Linux
+* Extract the zip
+* Execute `2ship.appimage`. You may have to `chmod +x` the appimage via terminal.
+
+#### macOS
+* Extract the zip, open `2Ship.dmg` and drag the app into the Applications folder
+* Open the app. If macOS blocks it, allow it in `System Settings` > `Privacy & Security`.
+
+When prompted, select your supported copy of the game.
 
 ### 4. Majora's Mask 3D graphics
 * When the game asks, select your own decrypted copy of Majora's Mask 3D (USA, revision 1). The game makes the 3DS graphics from it, which takes a few minutes.
@@ -64,13 +76,12 @@ Congratulations, you are now sailing with 2 Ship 2 Harkinian! Have fun!
 | Ctrl+R | Reset |
 
 ### Graphics Backends
-Currently, there are three rendering APIs supported: DirectX 11 (Windows), OpenGL (all platforms), and Metal (macOS). You can change which API to use in the `Settings` menu of the menubar, which requires a restart.
+Currently, there are two rendering APIs supported: DirectX 11 (Windows) and OpenGL (all platforms). You can change which API to use in the `Settings` menu of the menubar, which requires a restart.
 
 If you're having an issue with crashing, you can also change the API manually in the `2ship2harkinian.json` file by finding the `"Backend": {` section and updating the backend ID and name. Be sure to use one of the valid values:
 
-- `0` = DirectX 11 (default on Windows)
-- `1` = OpenGL
-- `2` = Metal (default on macOS)
+- `1` = DirectX 11 (default on Windows)
+- `2` = OpenGL (default on Linux and macOS)
 
 # Custom Assets
 
