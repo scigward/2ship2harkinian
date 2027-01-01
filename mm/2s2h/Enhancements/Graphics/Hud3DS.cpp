@@ -3,6 +3,7 @@
 
 #include <libultraship/bridge.h>
 #include "Page3DS.h"
+#include "2s2h/BenGui/HudEditor.h"
 #include "2s2h/Rando/Rando.h"
 #include "2s2h/GameInteractor/GameInteractor.h"
 #include "2s2h/Enhancements/FrameInterpolation/FrameInterpolation.h"
@@ -15,6 +16,11 @@ extern "C" {
 extern s16 sPictoState;
 extern const char* doActionTbl[];
 extern u16 sMinigameScoreDigits[];
+#include "overlays/actors/ovl_Bg_Hakugin_Post/z_bg_hakugin_post.h"
+#include "overlays/actors/ovl_Door_Shutter/z_door_shutter.h"
+#include "overlays/actors/ovl_En_Door/z_en_door.h"
+extern BgHakuginPostUnkStruct D_80A9E028;
+f32 MapDisp_GetStoreyY(f32 checkY);
 }
 
 // The HUD keeps the places of the N64 game and takes the pictures of the 3DS game.
@@ -490,6 +496,267 @@ extern "C" bool Hud3DS_DrawClock(PlayState* play, s32 alpha) {
         PutClock(116 + x, 218, 8, 11, 91 + 11 * (minutes % 60 / 10), 80, digits);
         PutClock(123 + x, 218, 8, 11, 91 + 11 * (minutes % 10), 80, digits);
     }
+    End(play);
+    return true;
+}
+
+// The small map
+
+// A picture of a floor of a room and its place in the scene, sorted by scene, room and floor
+struct MapPicture {
+    u8 scene, room, floor, layer;
+    f32 minY, x, z, w, h;
+    u16 u, v, du, dv, sheetW, sheetH;
+};
+
+// The visible layers of a floor that changes with the story, as bits. The rules come from the code of the 3DS game
+static u32 GetMapLayers(PlayState* play, s32 room, s32 floor) {
+    auto isSet = [play](s32 flag) { return Flags_GetSwitch(play, flag) != 0; };
+    bool isSwampClean = CHECK_WEEKEVENTREG(WEEKEVENTREG_CLEARED_WOODFALL_TEMPLE);
+    s32 day = CURRENT_DAY, time = CURRENT_TIME;
+
+    switch (play->sceneId) {
+        case SCENE_22DEKUCITY:
+            return isSwampClean ? 2 : 1;
+
+        case SCENE_21MITURINMAE:
+            return isSwampClean ? 4 : CHECK_WEEKEVENTREG(WEEKEVENTREG_20_01) ? 3 : 1;
+
+        case SCENE_MITURIN:
+            return CHECK_WEEKEVENTREG(WEEKEVENTREG_12_01) ? 2 : 1;
+
+        case SCENE_31MISAKI:
+            return CHECK_WEEKEVENTREG(WEEKEVENTREG_53_20) ? 0xB : 7;
+
+        case SCENE_35TAKI:
+            return day == 2 ? 0x15 : day == 3 ? 0xD : 0xB;
+
+        case SCENE_CASTLE:
+            return isSet(0x25) ? 3 : 1;
+
+        case SCENE_BOTI:
+            return isSet(0xA) ? 1 : 3;
+
+        case SCENE_INISIE_N:
+            return isSet(8) ? 3 : 1;
+
+        case SCENE_INISIE_R:
+            return isSet(room == 5 ? 0x78 : 0x79) ? 2 : 1;
+
+        case SCENE_IKANA:
+            return CHECK_WEEKEVENTREG(WEEKEVENTREG_14_04) ? 3 : 1;
+
+        case SCENE_SINKAI:
+            // The way through the fog, which the N64 map never shows
+            return 1;
+
+        case SCENE_ROMANYMAE:
+        case SCENE_KOEPONARACE: {
+            bool isRanch = play->sceneId == SCENE_ROMANYMAE;
+            bool isNight = time >= CLOCK_TIME(18, 0) || time < CLOCK_TIME(6, 0);
+            if (day != 2 || !isNight) {
+                return isRanch && day <= 2 ? 3 : 1;
+            }
+            if (!CHECK_WEEKEVENTREG(WEEKEVENTREG_DEFENDED_AGAINST_ALIENS)) {
+                return isRanch ? 3 : 6;
+            }
+            if (time >= CLOCK_TIME(5, 30) && time < CLOCK_TIME(6, 0)) {
+                return isRanch ? 7 : 6;
+            }
+            return isRanch ? 5 : 2;
+        }
+
+        case SCENE_HAKUGIN: {
+            if (room != 4 || !isSet(0x34)) {
+                return 1;
+            }
+            if (floor < 3) {
+                return 3;
+            }
+            s32 parts = 0;
+            for (s32 i = 0; i < D_80A9E028.count; i++) {
+                auto& part = D_80A9E028.unk_0000[i];
+                parts += part.collider != nullptr && !isSet(part.switchFlag);
+            }
+            static const u8 LAYERS[][2] = { { 3, 3 }, { 5, 3 }, { 5, 5 }, { 9, 5 }, { 9, 9 } };
+            return LAYERS[std::min(parts, 4)][floor - 3];
+        }
+
+        case SCENE_SEA: {
+            // The water in the green, red and yellow pipes
+            bool green = isSet(0x34), green2 = green && isSet(0x35), green3 = green2 && isSet(0x36);
+            bool red = isSet(0x37), red2 = red && isSet(0x38), red3 = red2 && isSet(0x39);
+            if (room == 8) {
+                red = !isSet(0x33);
+                red2 = isSet(0x3A);
+            }
+            return 0x81 | red << 1 | red2 << 2 | red3 << 3 | green << 4 | green2 << 5 | green3 << 6;
+        }
+    }
+    return 0xFF;
+}
+
+// The middle of the screen place of a world position is x * scale + left, z * scale + top
+struct MapPlace {
+    f32 scale, left, top;
+};
+
+static void DrawMapRoom(PlayState* play, const MapPicture* pic, s32 room, const MapPlace& place, f32 mirror,
+                        f32 alpha, s32 light = 255) {
+    f32 y = GET_PLAYER(play)->actor.world.pos.y;
+    s32 floor = -1;
+    for (const MapPicture* p = pic; p->scene == pic->scene; p++) {
+        if (p->room == room && (floor < 0 || p->minY <= y)) {
+            floor = p->floor;
+        }
+    }
+    u32 layers = 0;
+    for (const MapPicture* p = pic; p->scene == pic->scene; p++) {
+        if (p->room == room && p->floor == floor) {
+            layers |= 1 << p->layer;
+        }
+    }
+    if (layers != 1) {
+        layers &= GetMapLayers(play, room, floor);
+    }
+    Color color = RGBA(light, light, light, (u8)(alpha * 255));
+    for (const MapPicture* p = pic; p->scene == pic->scene; p++) {
+        if (p->room == room && p->floor == floor && (layers >> p->layer & 1) && p->du != 0) {
+            PutMiddle(MINIMAP, p->x * place.scale * mirror + place.left, p->z * place.scale + place.top,
+                      p->w * place.scale, p->h * place.scale, mirror < 0 ? p->u + p->du : p->u, p->v, p->du * mirror,
+                      p->dv, color);
+        }
+    }
+}
+
+static void DrawMapIcons(PlayState* play, const MinimapView* view, const MapPlace& place, f32 mirror, f32 size) {
+    auto getX = [&](f32 x) { return x * place.scale * mirror + place.left; };
+    auto getY = [&](f32 z) { return z * place.scale + place.top; };
+    auto isHere = [&](Actor* actor) {
+        return actor->update != nullptr && actor->init == nullptr &&
+               Object_IsLoaded(&play->objectCtx, actor->objectSlot) && (actor->room == view->room || actor->room == -1);
+    };
+    auto putIcon = [&](Actor* actor, f32 u) {
+        PutMiddle(RADAR, getX(actor->world.pos.x), getY(actor->world.pos.z), 9 * size, 9 * size, u, 0, 16, 16);
+    };
+    // An arrow of the sheet points up, and the angle 0 is down on the map
+    auto getAngle = [mirror](s16 yaw) { return (M_PIf - BINANG_TO_RAD(yaw)) * mirror; };
+    Player* player = GET_PLAYER(play);
+    f32 storey = MapDisp_GetStoreyY(player->actor.world.pos.y);
+
+    if (view->hasRooms) {
+        for (Actor* door = play->actorCtx.actorLists[ACTORCAT_DOOR].first; door != nullptr; door = door->next) {
+            if (!isHere(door) || MapDisp_GetStoreyY(door->world.pos.y) != storey) {
+                continue;
+            }
+            s32 type = door->params >> 7 & 7;
+            bool isShutter = door->id == ACTOR_DOOR_SHUTTER;
+            if (isShutter && type == DOORSHUTTER_TYPE_BOSS_DOOR) {
+                putIcon(door, 32);
+                continue;
+            }
+            bool hasLock =
+                isShutter ? type == DOORSHUTTER_TYPE_4 : door->id == ACTOR_EN_DOOR && type == ENDOOR_TYPE_LOCKED;
+            if (hasLock && !Flags_GetSwitch(play, door->params & 0x7F)) {
+                putIcon(door, 48);
+            }
+        }
+    }
+    if (!view->hasIcons) {
+        return;
+    }
+    if (view->hasStart) {
+        PutTurned(RADAR, getX(view->startX), getY(view->startZ), 12 * size, 12 * size, 64, 0, 16, 16,
+                  getAngle(view->startYaw));
+    }
+    for (s32 i = 0; i < ACTORCAT_MAX; i++) {
+        for (Actor* actor = play->actorCtx.actorLists[i].first; actor != nullptr; actor = actor->next) {
+            if (!isHere(actor) || i == ACTORCAT_PLAYER) {
+                continue;
+            }
+            if (actor->id == ACTOR_EN_BOX && !Flags_GetTreasure(play, actor->params & 0x1F) &&
+                MapDisp_GetStoreyY(actor->world.pos.y) == storey) {
+                putIcon(actor, 16);
+            } else if (actor->flags & ACTOR_FLAG_MINIMAP_ICON_ENABLED) {
+                Color color = i == ACTORCAT_ENEMY || i == ACTORCAT_BOSS ? 0xFF0000FF : WHITE;
+                PutMiddle(RADAR, getX(actor->world.pos.x), getY(actor->world.pos.z), 2 * size, 2 * size, 62, 62, 0, 0,
+                          color);
+            }
+        }
+    }
+    if (player->actor.flags & ACTOR_FLAG_MINIMAP_ICON_ENABLED) {
+        f32 x = getX(player->actor.world.pos.x), y = getY(player->actor.world.pos.z);
+        f32 angle = getAngle(player->actor.focus.rot.y);
+        // The light around the arrow comes and goes within two seconds
+        u8 light = std::abs((s32)(play->gameplayFrames % 40) - 20) * 255 / 20;
+        PutTurned(RADAR, x, y, 14 * size, 14 * size, 81, 41, 22, 22, angle);
+        PutTurned(RADAR, x, y, 14 * size, 14 * size, 105, 41, 22, 22, angle, RGBA(255, 255, 255, light));
+    }
+}
+
+extern "C" bool Hud3DS_DrawMinimap(PlayState* play, const MinimapView* view) {
+    if (!IsOn()) {
+        return false;
+    }
+    if (view->room < 0) {
+        return true;
+    }
+
+    const MapPicture* pic = (const MapPicture*)GetPart(PART_MAPS);
+    while (pic->scene != 0xFF && pic->scene != play->sceneId) {
+        pic++;
+    }
+    // Each area of the town has the rest of the town as room 1, and Pinnacle Rock has the open sea there
+    bool isTown = play->sceneId >= SCENE_TOWN && play->sceneId <= SCENE_ALLEY;
+    bool hasRest = isTown || play->sceneId == SCENE_SINKAI;
+
+    f32 left = INFINITY, top = INFINITY, right = -INFINITY, bottom = -INFINITY;
+    f32 mirror = view->isMirrored ? -1 : 1;
+    for (const MapPicture* p = pic; pic->scene != 0xFF && p->scene == pic->scene; p++) {
+        if ((p->room == view->room || hasRest) && p->du != 0) {
+            left = std::min(left, p->x * mirror - p->w / 2);
+            right = std::max(right, p->x * mirror + p->w / 2);
+            top = std::min(top, p->z - p->h / 2);
+            bottom = std::max(bottom, p->z + p->h / 2);
+        }
+    }
+    if (left > right) {
+        return true;
+    }
+
+    // The map ends above the clock and has the scale of the N64 one, unless it is too large for that
+    static const f32 MOST_W = 100, MOST_H = 110;
+    s16 cornerX = 295, cornerY = 211;
+    f32 size = 1;
+    if (HudEditor_ShouldOverrideDraw()) {
+        HudEditor_ModifyRectPosValues(&cornerX, &cornerY);
+        size = HudEditor_GetActiveElementScale();
+    }
+    f32 scale = std::min({ 1.0f / view->scale, MOST_W / (right - left), MOST_H / (bottom - top) }) * size;
+    MapPlace goal = { scale, cornerX - right * scale, cornerY - bottom * scale };
+
+    static MapPlace sPlace, sOldPlace;
+    static s32 sScene = -1, sRoom = -1;
+    if (sScene != play->sceneId || sRoom != view->room) {
+        sOldPlace = sScene == play->sceneId && view->prevRoom == sRoom ? sPlace : goal;
+        sScene = play->sceneId;
+        sRoom = view->room;
+    }
+    auto mix = [view](f32 a, f32 b) { return a + (b - a) * view->swap; };
+    sPlace = { mix(goal.scale, sOldPlace.scale), mix(goal.left, sOldPlace.left), mix(goal.top, sOldPlace.top) };
+
+    SetMinimapSheet(play->sceneId, pic->sheetW, pic->sheetH);
+    Begin(play, play->interfaceCtx.minimapAlpha);
+    if (view->hasRooms) {
+        if (hasRest) {
+            DrawMapRoom(play, pic, 1, sPlace, mirror, 1, isTown ? 128 : 255);
+        }
+        DrawMapRoom(play, pic, view->room, sPlace, mirror, 1 - view->swap);
+        if (view->prevRoom >= 0) {
+            DrawMapRoom(play, pic, view->prevRoom, sPlace, mirror, view->swap);
+        }
+    }
+    DrawMapIcons(play, view, sPlace, mirror, size);
     End(play);
     return true;
 }

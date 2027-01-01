@@ -1378,6 +1378,40 @@ s32 MapDisp_AreRoomsSameStorey(s32 curRoom, s32 prevRoom) {
     return false;
 }
 
+// 2S2H [Port] The small map with the pictures of the 3DS game
+static s32 MapDisp_DrawMinimap3DS(PlayState* play, s32 playerInitX, s32 playerInitZ, s32 playerInitDir) {
+    MinimapView view;
+    MapDataRoom* mapDataRoom;
+
+    if ((sMapDisp.curRoom < 0) || (sMapDisp.curRoom >= sSceneNumRooms)) {
+        return false;
+    }
+    mapDataRoom = &sMapDisp.mapDataScene->rooms[sMapDisp.curRoom];
+
+    view.room = (mapDataRoom->mapId != MAP_DATA_NO_MAP) ? sMapDisp.curRoom : -1;
+    view.prevRoom = ((sMapDisp.curRoom != sMapDisp.prevRoom) &&
+                     MapDisp_AreRoomsSameStorey(sMapDisp.curRoom, sMapDisp.prevRoom) &&
+                     (sMapDisp.mapDataScene->rooms[sMapDisp.prevRoom].mapId != MAP_DATA_NO_MAP))
+                        ? sMapDisp.prevRoom
+                        : -1;
+    view.swap = sMapDisp.swapAnimTimer * 0.05f;
+    view.scale = sMapDisp.mapDataScene->scale;
+    if (view.scale == 0) {
+        view.scale = 20;
+    } else if ((view.scale == -1) && (view.room >= 0)) {
+        MapDisp_GetMapScale(mapDataRoom, &view.scale);
+    }
+    view.startX = playerInitX;
+    view.startZ = playerInitZ;
+    view.startYaw = 0x7FFF - playerInitDir * 0x400;
+    view.hasRooms = MapDisp_CanDisplayMinimap(play);
+    view.hasIcons = (!Map_CurRoomHasMapI(play) || CHECK_DUNGEON_ITEM(DUNGEON_COMPASS, gSaveContext.mapIndex)) &&
+                    (Map_CurRoomHasMapI(play) || Inventory_IsMapVisible(play->sceneId));
+    view.hasStart = play->interfaceCtx.minigameState == MINIGAME_STATE_NONE;
+    view.isMirrored = sMirrorWorldActive;
+    return Hud3DS_DrawMinimap(play, &view);
+}
+
 void MapDisp_DrawMinimap(PlayState* play, s32 playerInitX, s32 playerInitZ, s32 playerInitDir) {
     PauseContext* pauseCtx = &play->pauseCtx;
 
@@ -1393,7 +1427,8 @@ void MapDisp_DrawMinimap(PlayState* play, s32 playerInitX, s32 playerInitZ, s32 
 
     if ((sMapDisp.mapDataScene != NULL) && ((s32)pauseCtx->state <= PAUSE_STATE_OPENING_2) && !R_MINIMAP_DISABLED &&
         (play->interfaceCtx.minimapAlpha != 0)) {
-        if (!MapDisp_IsLocationMinimapBlocked(play) && (sSceneNumRooms != 0)) {
+        if (!MapDisp_IsLocationMinimapBlocked(play) && (sSceneNumRooms != 0) &&
+            !MapDisp_DrawMinimap3DS(play, playerInitX, playerInitZ, playerInitDir)) {
             if (MapDisp_CanDisplayMinimap(play)) {
                 MapDisp_DrawMinimapRoom(play, sMapDisp.minimapCurTex, sMapDisp.minimapCurX, sMapDisp.minimapCurY,
                                         sMapDisp.curRoom, 1.0f - (sMapDisp.swapAnimTimer * 0.05f));

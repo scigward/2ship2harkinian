@@ -101,7 +101,7 @@ def convert(job):
     im = pack.open(src); plain = a[..., 3].min() == 255
     if plain: im.putalpha(255)
     if not flip: im = im.transpose(Image.FLIP_TOP_BOTTOM)
-    s = max(max(im.size) / side, im.width / a.shape[1] / 4 if path.startswith('mm3d/ui/') else 0)      # the screens have no smaller sizes, more than 4 times gets rough
+    s = max(max(im.size) / side, im.width / a.shape[1] / (2 if 'minimap' in path else 4) if path.startswith('mm3d/ui/') else 0)      # the screens have no smaller sizes, more than 4 times gets rough. The small maps are seen smaller
     if s > 1: im = im.resize((round(im.width / s), round(im.height / s)), Image.BOX)
     if path.startswith('objects/mm3d_tex/r'): body = dds(im, 'DXT1' if plain else 'DXT5'); data = n64.header(b'OTEX') + struct.pack('<IIII', 1, a.shape[1], a.shape[0], len(body)) + body
     else: data = plain_file(im)      # also read by the N64 drawing code, so not compressed

@@ -2,7 +2,7 @@
 import os, re, struct, sys, zipfile, numpy as np
 import pickle
 from PIL import Image
-import cmb, mfl, model3, n64, sched3ds, text3ds as T, textmod
+import cmb, lzs, mfl, mm3d, model3, n64, sched3ds, text3ds as T, textmod
 SHEETS = {3: 'icons', 4: 'numbers', 5: 'bg_low', 7: 'buttons', 8: 'menu', 9: 'day', 0xB: 'parts', 0x10: 'bg_up', 0x17: 'quests', 0x18: 'schedule', 17: 'masks', 19: 'gear', 20: 'items', 22: 'world', 21: 'dungeon', 10: 'popup', 15: 'hud', 14: 'touch', 35: 'hints', 36: 'got', 12: 'plate', 2: 'ascii', 37: 'files', 38: 'startup', 30: 'options', 29: 'volume', 1: 'saving'}
 IDS = list(SHEETS)
 # How an entry shows in the N64 save when it has no flag of its own: w = flag in weekEventReg, t = a text opens (in a scene, on a day),
@@ -227,6 +227,29 @@ def dawns(K=1, get=lambda b, w, h: np.asarray(cmb.decode_tex(b[72:], w, h, 'ETC1
     import mm3d
     r = mm3d.Dump().r; F = {p[len('/menu/daytelop/us-en/daytelop_'):-5]: r.read(o, s) for p, o, s in r.walk() if p.startswith('/menu/daytelop/us-en/')}
     return np.concatenate([get(F[n], 256, h) for n, h in (('first', 64), ('scound', 64), ('last', 64), ('new', 64), ('72', 32), ('48', 32), ('24', 32))])
+def maps():
+    """the small maps: a record for each picture of a floor of a room, with its place in the scene, and one sheet for each scene"""
+    S = scenes(); r = mm3d.Dump().r; at = {p: q for p, *q in r.walk()}; unpack = lambda b: lzs.decompress(b) if b[:3] == b'LzS' else b; read = lambda p: unpack(r.read(*at[p])); files = {}; out = b''
+    pic = lambda b: np.asarray(cmb.decode_tex(b[72:], *struct.unpack_from('<2H', b, 44), cmb.FMT[struct.unpack_from('<I', b, 48)[0]]))[::-1]
+    for n, i in S.items():
+        p = '/scenes/z2_%s_info' % n.lower()
+        if p + '.zsi' not in at: continue
+        b = read(p + '.zsi'); o = 16
+        while b[o] not in (0x1C, 0x14): o += 8
+        if b[o] == 0x14: continue
+        h = struct.unpack_from('<I', b, o + 4)[0] + 16; rooms = struct.unpack_from('<I', b, h)[0] + 16; size = struct.unpack_from('<f', b, h + 20)[0]; recs = b''
+        if rooms <= 16: continue
+        im = pic(read(p + '.ctxb')); H, W = im.shape[:2]
+        for room in range(b[h + 4]):
+            for f in range(8):
+                q = rooms + room * 1832 + 8 + f * 228; y = struct.unpack_from('<f', b, q)[0]
+                for l in range(8):
+                    x, z, _, _, u, v, w, k = struct.unpack_from('<8h', b, q + 4 + l * 28)
+                    # A floor without a picture has a record too, because it ends the floor below
+                    if w > 0 or l == 0 and 0 != y < 1e30: recs += struct.pack('<4B5f6H', i, room, f, l, y, x, z, w * size, k * size, u, v, w, k, W, H)
+        if any(recs[j + 28] or recs[j + 29] for j in range(0, len(recs), 36)): out += recs; files['mm3d/ui/minimap_%02x' % i] = picture(im)
+    files['mm3d/ui/radar'] = picture(pic(read('/menu/map/radar_icon.ctxb')))
+    return out + b'\xff' * 36, files
 def main(out):
     F = T.files(); t = Text(T.messages(F['/message/us/use.gmsg']), T.letters(F['/message/ltn16.gzf'])); Q, E, P = sched3ds.load(); G = groups()
     u = lambda b, o: struct.unpack_from('<I', b, o)[0]
@@ -243,11 +266,11 @@ def main(out):
         ev += struct.pack('<2B', face(e[0]) if e[0] else 0x46, e[20]) + e[22:40] + bytes([s[2] if s else e[50], e[51], *flag(e, 72), *flag(e, 74), e[44] & 1, 0]) + struct.pack('<3H', t.add(u(e, 4)), t.add(u(e, 16)), t.add(u(e, 40), s))
     pp = b''.join(struct.pack('<4B', face(p['seal']), *(p['reg'], p['bit']) if p['reg'] < 100 else (0, 0), len(p['slots'])) + bytes(x for q in (p['slots'] + [(255,) * 5] * 6)[:6] for x in (q[0], q[3], q[4])) + struct.pack('<2H', t.add(p['name']), t.add(p['desc'])) for p in P)
     R = rules(); rr = b''.join(struct.pack('<4B2H', *r) for r in R); cat = struct.pack('<10H', t.add(20994), t.add(20996), t.add(20999), len(R), *map(t.add, (287, 299, 317, 324)), t.n64(b'Do you want to \x01save\x00?'), t.add(22313))
-    items_ = items(t); hint, hintwords = hints(t); menu_ = menu(t); im, W = letters(t); parts = [span, pics, quests, ev, pp, rr, cat, W, bytes(t.pool), items_, hint, hintwords, font(t.L), menu_]; o = 4 * len(parts); head = b''; body = b''
+    items_ = items(t); hint, hintwords = hints(t); menu_ = menu(t); mapinfo, mapfiles = maps(); im, W = letters(t); parts = [span, pics, quests, ev, pp, rr, cat, W, bytes(t.pool), items_, hint, hintwords, font(t.L), menu_, mapinfo]; o = 4 * len(parts); head = b''; body = b''
     for p in parts: body += b'\0' * (-len(body) % 4); head += struct.pack('<I', o + len(body)); body += p
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for i, s in SHEETS.items(): z.writestr('mm3d/ui/' + s, picture(sheet(i)))
-        for p, b in {**world(), **logo()}.items(): z.writestr(p, b)
+        for p, b in {**world(), **logo(), **mapfiles}.items(): z.writestr(p, b)
         z.writestr(*stone_texts(t.M)); z.writestr('mm3d/ui/letters', picture(im)); z.writestr('mm3d/ui/boss_names', picture(boss_names())); z.writestr('mm3d/ui/dawns', picture(dawns())); z.writestr('mm3d/ui/notebook', n64.header(b'OBLB') + struct.pack('<I', len(head + body)) + head + body)
     H = '../2ship-src/mm/2s2h/Enhancements/Graphics/NotebookGroups.h'
     if os.path.exists(H): open(H, 'w', newline='\n').write('// Written by nbconv.py: the picture groups of mm3d/ui/notebook, in file order\nenum NotebookGroup {\n' + ''.join('    NB_%s,\n' % k for k in G) + '};\n')

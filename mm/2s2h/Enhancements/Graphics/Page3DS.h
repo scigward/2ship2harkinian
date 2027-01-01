@@ -56,7 +56,9 @@ enum {
     MOVIE,
     LETTERS,
     BOSS_NAMES,
-    DAWNS
+    DAWNS,
+    RADAR,
+    MINIMAP
 };
 enum {
     PART_GROUPS,
@@ -72,7 +74,8 @@ enum {
     PART_HINTS,
     PART_HINT_WORDS,
     PART_FONT,
-    PART_MENU
+    PART_MENU,
+    PART_MAPS
 };
 
 // The page is this large in 3DS pixels. A window that is wider or higher shows more at the edges
@@ -83,6 +86,8 @@ extern f32 gPageHeight;
 bool LoadPages();
 void SwitchPages(bool isOn);
 const u8* GetPart(s32 part);
+// Each scene has its own picture for the sheet MINIMAP
+void SetMinimapSheet(s32 scene, s32 w, s32 h);
 
 // Returns the width that the window shows at each side of the page
 f32 BeginPage(Gfx* gfx, s32 alpha = 255);
@@ -93,6 +98,8 @@ void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, C
 f32 PageX(f32 x);
 void Put(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
 void PutMiddle(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color = WHITE);
+// A picture around its middle, turned clockwise in radians. Only during the game
+void PutTurned(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, f32 angle, Color color = WHITE);
 void Fill(f32 x, f32 y, f32 w, f32 h, Color color);
 void DrawGroup(s32 group, f32 x, f32 y, Color tint = WHITE, f32 shiftU = 0, f32 shiftV = 0);
 void DrawIcon(s32 icon, f32 x, f32 y, Color color = WHITE, f32 size = 42);

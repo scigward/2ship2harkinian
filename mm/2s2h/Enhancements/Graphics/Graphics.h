@@ -55,6 +55,16 @@ bool Hud3DS_DrawBAction(PlayState* play);
 bool Hud3DS_DrawAButton(PlayState* play);
 bool Hud3DS_DrawClock(PlayState* play, s32 alpha);
 bool Hud3DS_DrawMinigame(PlayState* play);
+// What the small map shows. A room is -1 for none
+typedef struct {
+    s32 room;
+    s32 prevRoom;
+    f32 swap; // From 1 to 0 while the map moves to a new room
+    s32 scale;
+    s32 startX, startZ, startYaw;
+    bool hasRooms, hasIcons, hasStart, isMirrored;
+} MinimapView;
+bool Hud3DS_DrawMinimap(PlayState* play, const MinimapView* view);
 bool Hud3DS_DrawTimerIcon(PlayState* play, s32 timer);
 bool Hud3DS_DrawBossName(PlayState* play, TitleCardContext* titleCtx);
 bool Hud3DS_DrawTimerDigits(PlayState* play, s32 timer, const s16* digits, s32 count, u32 color);

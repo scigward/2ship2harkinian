@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 #include <memory>
+#include <unordered_map>
 
 #include <libultraship/bridge/resourcebridge.h>
 #include <ship/Context.h>
@@ -21,7 +22,7 @@ float OTRGetAspectRatio();
 uint32_t OTRGetCurrentHeight();
 }
 
-static const struct {
+static struct {
     const char* path;
     s32 w, h;
 } sSheets[] = {
@@ -41,6 +42,8 @@ static const struct {
     { "__OTR__mm3d/ui/saving", 128, 64 },    { "__OTR__mm3d/ui/movie", 400, 240 },
     { "__OTR__mm3d/ui/letters", 320, 320 },  { "__OTR__mm3d/ui/boss_names", 512, 448 },
     { "__OTR__mm3d/ui/dawns", 256, 352 },
+    { "__OTR__mm3d/ui/radar", 128, 64 },
+    { nullptr, 0, 0 },
 };
 
 f32 gPageHeight;
@@ -58,7 +61,7 @@ bool LoadPages() {
         sTried = true;
         auto resources = Ship::Context::GetRawInstance()->GetResourceManager();
         // The newest file of the pages. A mod from an older converter shows the N64 pages
-        if (resources->GetArchiveManager()->HasFile("mm3d/ui/dawns")) {
+        if (resources->GetArchiveManager()->HasFile("mm3d/ui/radar")) {
             sBlob = std::static_pointer_cast<Ship::Blob>(resources->LoadResource("mm3d/ui/notebook"));
         }
     }
@@ -68,6 +71,18 @@ bool LoadPages() {
 const u8* GetPart(s32 part) {
     const u8* base = sBlob->Data.data();
     return base + ((const u32*)base)[part];
+}
+
+void SetMinimapSheet(s32 scene, s32 w, s32 h) {
+    // The renderer reads the path later, so it must stay
+    static std::unordered_map<s32, std::string> sPaths;
+    std::string& path = sPaths[scene];
+    if (path.empty()) {
+        char name[32];
+        snprintf(name, sizeof(name), "__OTR__mm3d/ui/minimap_%02x", scene);
+        path = name;
+    }
+    sSheets[MINIMAP] = { path.c_str(), w, h };
 }
 
 static Gfx* sGfx;
@@ -99,9 +114,7 @@ Gfx* EndPage() {
     return sGfx;
 }
 
-// u, v, du and dv are pixels of the sheet. The edges take the middle of the outer pixels, so that
-// the neighbors in the sheet do not shine through
-void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {
+static void SetPicture(s32 sheet, Color color) {
     s32 sheetW = sSheets[sheet].w, sheetH = sSheets[sheet].h;
     if (sheet != sSheet) {
         sSheet = sheet;
@@ -117,13 +130,20 @@ void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, C
         sColor = color;
         gDPSetPrimColor(sGfx++, 0, 0, color >> 24, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF);
     }
+}
+
+// u, v, du and dv are pixels of the sheet. The edges take the middle of the outer pixels, so that
+// the neighbors in the sheet do not shine through
+void Quad(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {
+    SetPicture(sheet, color);
     s32 x0 = lroundf((sLeft + x * sScaleX) * 4), x1 = lroundf((sLeft + (x + w) * sScaleX) * 4);
     s32 y0 = lroundf(y * sScaleY * 4), y1 = lroundf((y + h) * sScaleY * 4);
     f32 inX = du > 0 ? sEdge : du < 0 ? -sEdge : 0, inY = dv > 0 ? sEdge : 0;
     static const s32 FINE = 16;
     s32 s0 = lroundf((u + inX) * FINE), s1 = lroundf((u + du - inX) * FINE);
     s32 t0 = lroundf((v + inY) * FINE), t1 = lroundf((v + dv - inY) * FINE);
-    gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sheetW * FINE, sheetH * FINE);
+    gDPImageRectangle(sGfx++, x0, y0, s0, t0, x1, y1, s1, t1, G_TX_RENDERTILE, sSheets[sheet].w * FINE,
+                      sSheets[sheet].h * FINE);
 }
 
 f32 PageX(f32 x) {
@@ -137,6 +157,29 @@ void Put(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Co
 
 void PutMiddle(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, Color color) {
     Put(sheet, x - w / 2, y - h / 2, w, h, u, v, du, dv, color);
+}
+
+void PutTurned(s32 sheet, f32 x, f32 y, f32 w, f32 h, f32 u, f32 v, f32 du, f32 dv, f32 angle, Color color) {
+    SetPicture(sheet, color);
+    // Loading counts only 4096 pixels of a sheet, but this empty rectangle sets the full size
+    gDPImageRectangle(sGfx++, 0, 0, 0, 0, 0, 0, 0, 0, G_TX_RENDERTILE, sSheets[sheet].w, sSheets[sheet].h);
+    // Parts of a pixel, because the places of the corners are whole numbers
+    static const s32 FINE = 32;
+    GraphicsContext* gfxCtx = gPlayState->state.gfxCtx;
+    Vtx* vtx = (Vtx*)GRAPH_ALLOC(gfxCtx, 4 * sizeof(Vtx));
+    for (s32 i = 0; i < 4; i++) {
+        f32 right = i & 1, down = i >> 1;
+        f32 dx = (right - 0.5f) * w, dy = (down - 0.5f) * h;
+        f32 cornerX = x + dx * cosf(angle) - dy * sinf(angle), cornerY = y + dx * sinf(angle) + dy * cosf(angle);
+        s16 placeX = lroundf((cornerX - SCREEN_WIDTH / 2) * FINE);
+        s16 placeY = lroundf((SCREEN_HEIGHT / 2 - cornerY) * FINE);
+        s16 s = lroundf((u + right * du) * 32), t = lroundf((v + down * dv) * 32);
+        vtx[i] = VTX(placeX, placeY, 0, s, t, 255, 255, 255, 255);
+    }
+    Matrix_Scale(1.0f / FINE, 1.0f / FINE, 1.0f, MTXMODE_NEW);
+    MATRIX_FINALIZE_AND_LOAD(sGfx++, gfxCtx);
+    gSPVertex(sGfx++, (uintptr_t)vtx, 4, 0);
+    gSP2Triangles(sGfx++, 0, 1, 2, 0, 1, 3, 2, 0);
 }
 
 void Fill(f32 x, f32 y, f32 w, f32 h, Color color) {
