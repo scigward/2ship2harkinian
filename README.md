@@ -1,9 +1,9 @@
 [comment]: <> (Todo: Make Light Mode Image)
 [comment]: <> (Todo: Make Dark Mode Image)
 
-# 2 Ship 2 Harkinian with Majora's Mask 3D graphics
+# 2ship3D
 
-This is a fork of [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian) for players who want to experience the original N64 game with the graphics of Majora's Mask 3D. The gameplay is still the N64 one. The models, textures, animations, places, lighting, menus and text come from the 3DS version.
+2ship3D is an unofficial fork of [2 Ship 2 Harkinian](https://github.com/HarbourMasters/2Ship2Harkinian) for players who want to experience the original N64 game with the graphics of Majora's Mask 3D. The gameplay is still the N64 one. The models, textures, animations, places, lighting, menus and text come from the 3DS version.
 
 Press Tab to go back to the look of the original 2 Ship 2 Harkinian, and press it again to return. The place around Link reloads for this, so during cutscenes, boss fights and minigames it changes afterwards. The option "Texture Pack" switches the texture pack of the 3DS graphics. The option "Use Alternate Assets" switches other texture mods, and works only in the original look.
 
@@ -31,9 +31,9 @@ The people there make the original project, not this fork. If you're having trou
 You can verify you have dumped a supported copy of the game by using the compatibility checker at https://2ship.equipment/. If you'd prefer to manually validate your ROM dump, you can cross-reference its `sha1` hash with the hashes [here](docs/supportedHashes.json).
 
 ### 2. Download the latest build
-* [Windows](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-windows.zip)
-* [Linux](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-linux.zip)
-* [macOS](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-mac.zip) (macOS 15 or newer)
+* [Windows](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship3D-windows.zip)
+* [Linux](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship3D-linux.zip)
+* [macOS](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship3D-mac.zip) (macOS 15 or newer)
 
 ### 3. Launch the Game!
 #### Windows
@@ -42,10 +42,10 @@ You can verify you have dumped a supported copy of the game by using the compati
 
 #### Linux
 * Extract the zip
-* Execute `2ship.appimage`. You may have to `chmod +x` the appimage via terminal.
+* Execute `2ship3D.appimage`. You may have to `chmod +x` the appimage via terminal.
 
 #### macOS
-* Extract the zip, open `2Ship.dmg` and drag the app into the Applications folder
+* Extract the zip and the `2ship3D-mac.zip` inside it, then drag the app into the Applications folder
 * Open the app. If macOS blocks it, allow it in `System Settings` > `Privacy & Security`.
 
 When prompted, select your supported copy of the game.
@@ -58,7 +58,7 @@ When prompted, select your supported copy of the game.
 
 The options already fit the 3DS graphics, so you don't need to change anything. If you want to, press F1 to open the menu.
 
-Congratulations, you are now sailing with 2 Ship 2 Harkinian! Have fun!
+Congratulations, you are now sailing with 2ship3D! Have fun!
 
 # Configuration
 

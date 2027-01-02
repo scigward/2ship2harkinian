@@ -21,7 +21,7 @@ set(CPACK_PACKAGING_INSTALL_PREFIX "/usr/bin")
 endif()
 
 if (CPACK_GENERATOR MATCHES "Bundle")
-    set(CPACK_BUNDLE_NAME "2s2h")
+    set(CPACK_BUNDLE_NAME "2ship3D")
     set(CPACK_BUNDLE_PLIST "macosx/Info.plist")
     set(CPACK_BUNDLE_ICON "macosx/2s2h.icns")
     set(CPACK_BUNDLE_APPLE_CERT_APP "-")

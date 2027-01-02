@@ -138,14 +138,14 @@ jobs:
 
         (cd build-windows && cpack)
         cd ..
-        mv _packages/*.zip _packages/2ship-windows.zip
+        mv _packages/*.zip _packages/2ship3D-windows.zip
     - name: Unzip package
-      run: Expand-Archive -Path _packages/2ship-windows.zip -DestinationPath 2ship-windows
+      run: Expand-Archive -Path _packages/2ship3D-windows.zip -DestinationPath 2ship3D-windows
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
-        name: 2ship-windows
-        path: 2ship-windows
+        name: 2ship3D-windows
+        path: 2ship3D-windows
     - name: Save Cache VCPKG folder
       if: always()
       uses: actions/cache/save@v5
@@ -202,19 +202,21 @@ jobs:
         cmake --build build-cmake -j
         (cd build-cmake && cpack)
 
-        mv _packages/*.dmg 2Ship.dmg
+        hdiutil attach _packages/*.dmg -mountpoint /tmp/2ship
+        ditto -c -k --keepParent /tmp/2ship/2ship3D.app 2ship3D-mac.zip
         mv README.md readme.txt
     - name: Test package
       run: |
-        hdiutil attach 2Ship.dmg -mountpoint /tmp/2ship
-        cd /tmp/2ship/*.app/Contents/Resources/mm3d
+        ditto -x -k 2ship3D-mac.zip /tmp/unzipped
+        codesign --verify --deep --strict /tmp/unzipped/2ship3D.app
+        cd /tmp/unzipped/2ship3D.app/Contents/Resources/mm3d
         python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
-        name: 2ship-mac
+        name: 2ship3D-mac
         path: |
-          2Ship.dmg
+          2ship3D-mac.zip
           readme.txt
 
   build-linux:
@@ -311,20 +313,20 @@ jobs:
         (cd build-cmake && cpack -G External)
 
         mv README.md readme.txt
-        mv build-cmake/*.appimage 2ship.appimage
+        mv build-cmake/*.appimage 2ship3D.appimage
       env:
         CC: gcc-12
         CXX: g++-12
     - name: Test package
       run: |
-        ./2ship.appimage --appimage-extract > /dev/null
+        ./2ship3D.appimage --appimage-extract > /dev/null
         squashfs-root/usr/bin/mm3d/python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
-        name: 2ship-linux
+        name: 2ship3D-linux
         path: |
-          2ship.appimage
+          2ship3D.appimage
           readme.txt
     - name: Save Cache deps folder
       if: ${{ github.ref_name == github.event.repository.default_branch }}
@@ -340,24 +342,26 @@ jobs:
     - name: Download build
       uses: actions/download-artifact@v8
       with:
-        name: 2ship-linux
+        name: 2ship3D-linux
     - name: Install virtual display
       run: |
         sudo apt-get update -qq
         sudo apt-get install -y -qq xvfb imagemagick libgl1 libgl1-mesa-dri
     - name: Start game
       run: |
-        chmod +x 2ship.appimage
+        chmod +x 2ship3D.appimage
         Xvfb :9 -screen 0 1280x720x24 &
         sleep 2
         export DISPLAY=:9 SDL_AUDIODRIVER=dummy
-        ./2ship.appimage --appimage-extract-and-run &
+        ./2ship3D.appimage --appimage-extract > /dev/null
+        cd /tmp
+        $OLDPWD/squashfs-root/AppRun &
         sleep 30
-        import -window root window.png
+        import -window root $OLDPWD/window.png
         kill -0 $!
     - name: Upload picture
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: 2ship-linux-window
+        name: 2ship3D-linux-window
         path: window.png

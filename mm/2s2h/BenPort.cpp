@@ -196,7 +196,7 @@ std::string portArchivePath = "";
 static bool shipArchiveVersionMatch = false;
 
 OTRGlobals::OTRGlobals() {
-    context = Ship::Context::CreateUninitializedInstance("2 Ship 2 Harkinian", appShortName, "2ship2harkinian.json");
+    context = Ship::Context::CreateUninitializedInstance("2ship3D", appShortName, "2ship2harkinian.json");
 
     portArchivePath = Ship::Context::LocateFileAcrossAppDirs("2ship.o2r");
     ArchiveVersion portArchiveVersion = DetectArchiveVersion("2ship.o2r", true);
@@ -424,11 +424,11 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                     msg = "\x1b[4;2HPlease re-extract it from the download.\n"
                           "\x1b[6;2HPress the Home button to exit...";
 #elif defined(__WIIU__)
-                    msg = "Please extract the 2ship.o2r from the 2 Ship 2 Harkinian download\nto your folder.\n\nPress "
+                    msg = "Please extract the 2ship.o2r from the 2ship3D download\nto your folder.\n\nPress "
                           "and hold the power\n"
                           "button to shutdown...";
 #else
-                    msg = "Please extract the 2ship.o2r from the 2 Ship 2 Harkinian download to your "
+                    msg = "Please extract the 2ship.o2r from the 2ship3D download to your "
                           "folder.\n\nExiting...";
 #endif
                     std::string title =
@@ -759,7 +759,7 @@ void OTRGlobals::Initialize() {
 
     context->InitAudio({ .SampleRate = 32000, .SampleLength = 1024, .DesiredBuffered = 1680 });
 
-    SPDLOG_INFO("Starting 2 Ship 2 Harkinian version {} (Branch: {} | Commit: {})", (char*)gBuildVersion,
+    SPDLOG_INFO("Starting 2ship3D version {} (Branch: {} | Commit: {})", (char*)gBuildVersion,
                 (char*)gGitBranch, (char*)gGitCommitHash);
 
     auto loader = context->GetResourceManager()->GetResourceLoader();
