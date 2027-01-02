@@ -31,9 +31,9 @@ The people there make the original project, not this fork. If you're having trou
 You can verify you have dumped a supported copy of the game by using the compatibility checker at https://2ship.equipment/. If you'd prefer to manually validate your ROM dump, you can cross-reference its `sha1` hash with the hashes [here](docs/supportedHashes.json).
 
 ### 2. Download the latest build
-* [Windows](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship3D-windows.zip)
-* [Linux](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship3D-linux.zip)
-* [macOS](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship3D-mac.zip) (macOS 15 or newer)
+* [Windows](https://nightly.link/scigward/2ship3D/workflows/main/mm3d/2ship3D-windows.zip)
+* [Linux](https://nightly.link/scigward/2ship3D/workflows/main/mm3d/2ship3D-linux.zip)
+* [macOS](https://nightly.link/scigward/2ship3D/workflows/main/mm3d/2ship3D-mac.zip) (macOS 15 or newer)
 
 ### 3. Launch the Game!
 #### Windows
