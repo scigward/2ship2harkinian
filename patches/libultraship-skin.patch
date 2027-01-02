@@ -1,5 +1,5 @@
 diff --git a/cmake/dependencies/linux.cmake b/cmake/dependencies/linux.cmake
-index 02301f1..a305e93 100644
+index 02301f1..cdbd87f 100644
 --- a/cmake/dependencies/linux.cmake
 +++ b/cmake/dependencies/linux.cmake
 @@ -6,5 +6,5 @@ if (USE_OPENGLES)
@@ -7,7 +7,7 @@ index 02301f1..a305e93 100644
      add_compile_definitions(IMGUI_IMPL_OPENGL_ES3)
  else()
 -    target_link_libraries(ImGui PUBLIC ${OPENGL_opengl_LIBRARY})
-+    target_link_libraries(ImGui PUBLIC ${OPENGL_gl_LIBRARY})
++    target_link_libraries(ImGui PUBLIC GL)
  endif()
 diff --git a/include/fast/backends/gfx_direct3d_common.h b/include/fast/backends/gfx_direct3d_common.h
 index d5215c2..d2cd34c 100644
