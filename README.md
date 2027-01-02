@@ -33,7 +33,7 @@ You can verify you have dumped a supported copy of the game by using the compati
 ### 2. Download the latest build
 * [Windows](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-windows.zip)
 * [Linux](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-linux.zip)
-* [macOS](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-mac.zip) (macOS 14 or newer on Apple Silicon)
+* [macOS](https://nightly.link/scigward/2ship2harkinian/workflows/main/mm3d/2ship-mac.zip) (macOS 15 or newer)
 
 ### 3. Launch the Game!
 #### Windows
