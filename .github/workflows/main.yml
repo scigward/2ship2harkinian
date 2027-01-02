@@ -344,7 +344,7 @@ jobs:
     - name: Install virtual display
       run: |
         sudo apt-get update -qq
-        sudo apt-get install -y -qq xvfb imagemagick
+        sudo apt-get install -y -qq xvfb imagemagick libgl1 libgl1-mesa-dri
     - name: Start game
       run: |
         chmod +x 2ship.appimage
