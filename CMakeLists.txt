@@ -286,6 +286,12 @@ install(FILES mm/include/tables/actor_table.h mm/include/tables/scene_table.h DE
 install(FILES mm/src/code/z_message_nes.c DESTINATION ./mm3d/2ship-src/mm/src/code COMPONENT 2s2h)
 endif()
 
+if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+install(FILES recomplauncher.json DESTINATION . COMPONENT 2s2h)
+elseif(CMAKE_SYSTEM_NAME MATCHES "Linux")
+install(FILES recomplauncher.json DESTINATION ../.. COMPONENT 2s2h)
+endif()
+
 if(CMAKE_SYSTEM_NAME MATCHES "Windows|NintendoSwitch|CafeOS")
 install(FILES ${CMAKE_SOURCE_DIR}/README.md DESTINATION . COMPONENT 2s2h RENAME readme.txt )
 install(CODE "file(MAKE_DIRECTORY \"\${CMAKE_INSTALL_PREFIX}/mods\")" COMPONENT 2s2h)

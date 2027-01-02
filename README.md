@@ -42,7 +42,7 @@ You can verify you have dumped a supported copy of the game by using the compati
 
 #### Linux
 * Extract the zip
-* Execute `2ship3D.appimage`. You may have to `chmod +x` the appimage via terminal.
+* Execute `2ship3D.AppImage`. You may have to `chmod +x` the appimage via terminal.
 
 #### macOS
 * Extract the zip and the `2ship3D-mac.zip` inside it, then drag the app into the Applications folder

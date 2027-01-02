@@ -337,14 +337,20 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
 
     std::filesystem::path ownPath;
     std::vector<std::string> args;
-    if (argc > 1) {
-        for (int i = 1; i < argc; i++) {
-            args.push_back(argv[i]);
+    std::string rom3ds, texturePack;
+    for (int i = 1; i < argc; i++) {
+        std::string arg = argv[i];
+        if (arg.starts_with("--3ds=")) {
+            rom3ds = arg.substr(6);
+        } else if (arg.starts_with("--textures=")) {
+            texturePack = arg.substr(11);
+        } else {
+            args.push_back(arg);
         }
     }
+    const bool skipTextureQuestion = !rom3ds.empty();
     Extractor extract;
     PromptSteps promptStep = PS_FILE_CHECK;
-    bool romsFromSearch = false;
     std::atomic<size_t> extractCount = 0, totalExtract = 0;
 
     std::string installPath = std::filesystem::absolute(Ship::Context::GetAppBundlePath()).string();
@@ -521,9 +527,7 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                     }
                     continue;
                 }
-                if (romsFromSearch &&
-                    std::filesystem::exists(Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName))) {
-                    SPDLOG_INFO("mm.o2r generated, skipping {} other ROM(s) found in the app folder", args.size());
+                if (std::filesystem::exists(Ship::Context::LocateFileAcrossAppDirs("mm.o2r", appShortName))) {
                     args.clear();
                     continue;
                 }
@@ -566,7 +570,6 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                             extract.SetSearchPath(dataPath);
                             extract.GetRoms(args);
                         }
-                        romsFromSearch = !args.empty();
                         if (!args.empty()) {
                             promptStep = PS_WAIT;
                             BenGui::RegisterPopup(
@@ -613,9 +616,14 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
                     extractStep = ES_3DS_TEXTURES;
                     continue;
                 }
+                if (!rom3ds.empty()) {
+                    file = std::exchange(rom3ds, "");
+                    convert({ file, mmPath, graphicsPath });
+                    continue;
+                }
                 BenGui::RegisterPopup(
                     "3DS Graphics",
-                    "2 Ship can use the models, animations and pictures of Majora's Mask 3D.\n"
+                    "2ship3D can use the models, animations and pictures of Majora's Mask 3D.\n"
                     "It needs your own decrypted copy of the game (USA, revision 1).\n"
                     "This takes about 5 minutes on a fast PC and happens only once.\n\nMake the 3DS graphics now?",
                     "Yes", "No",
@@ -631,8 +639,16 @@ void OTRGlobals::RunExtract(int argc, char* argv[]) {
             case ES_3DS_TEXTURES: {
                 if (!std::filesystem::exists(graphicsPath) || std::filesystem::exists(texturesPath) ||
                     !std::filesystem::exists(installPath + "/mm3d/tools/make_mod.py") ||
-                    !CVarGetInteger("gEnhancements.Graphics.TexturePack", 1)) {
+                    (texturePack.empty() &&
+                     (skipTextureQuestion || !CVarGetInteger("gEnhancements.Graphics.TexturePack", 1)))) {
                     extractDone = true;
+                    continue;
+                }
+                if (!texturePack.empty()) {
+                    file = std::exchange(texturePack, "");
+                    CVarSetInteger("gEnhancements.Graphics.TexturePack", 1);
+                    CVarSave();
+                    convert({ file, mmPath, texturesPath, graphicsPath });
                     continue;
                 }
                 BenGui::RegisterPopup(

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "2ship3D",
+  "repo": "scigward/2ship3D",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Majora's Mask for the Nintendo 64 (USA)",
+      "help": "The N64 version or the GameCube version.",
+      "formats": [{ "type": "file", "extensions": ["z64", "n64", "v64"] }],
+      "check": { "ids": ["NZSE"] }
+    },
+    {
+      "id": "game3ds",
+      "label": "Majora's Mask 3D (USA, revision 1, decrypted)",
+      "formats": [{ "type": "file", "extensions": ["3ds", "cci", "cia"] }],
+      "check": { "ids": ["0004000000125500"] }
+    },
+    {
+      "id": "textures",
+      "label": "Texture pack for Majora's Mask 3D",
+      "help": "Choose the folder of the pack. Any size works.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "folder" }]
+    }
+  ],
+  "start": {
+    "program": ["2ship.exe", "2ship3D.AppImage", "2ship3D.app"],
+    "args": ["{input:game}", "--3ds={input:game3ds}", "--textures={input:textures}"],
+    "env": { "SHIP_HOME": "{data}" },
+    "opens": "game"
+  },
+  "saves": ["{data}/saves"],
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.35" },
+    "macos": { "version": "15" }
+  }
+}

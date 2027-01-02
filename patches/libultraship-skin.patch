@@ -3421,6 +3421,28 @@ index 4dc7da6..a2cf5e0 100644
          } else if (childName == "SetTextureImage") {
              std::string fName = child->Attribute("Path");
              // fName = ">" + fName;
+diff --git a/src/ship/Context.cpp b/src/ship/Context.cpp
+index 361a1f7..800ad50 100644
+--- a/src/ship/Context.cpp
++++ b/src/ship/Context.cpp
+@@ -553,7 +553,7 @@ std::string Context::GetAppDirectoryPath(const std::string& appName) {
+     FolderManager foldermanager;
+     if (char* fpath = std::getenv("SHIP_HOME")) {
+         const char* appBundleID = strrchr(fpath, '/');
+-        if (appBundleID != nullptr) {
++        if (appBundleID != nullptr && fpath[0] == '~') {
+             foldermanager.CreateAppSupportDirectory(appBundleID + 1);
+         }
+         if (fpath[0] == '~') {
+@@ -564,7 +564,7 @@ std::string Context::GetAppDirectoryPath(const std::string& appName) {
+     }
+ #endif
+ 
+-#if defined(__linux__)
++#if defined(__linux__) || defined(_WIN32)
+     char* fpath = std::getenv("SHIP_HOME");
+     if (fpath != NULL) {
+         return std::string(fpath);
 diff --git a/src/ship/resource/ResourceManager.cpp b/src/ship/resource/ResourceManager.cpp
 index c62ee72..246fff5 100644
 --- a/src/ship/resource/ResourceManager.cpp

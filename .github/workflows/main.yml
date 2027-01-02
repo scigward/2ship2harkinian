@@ -203,12 +203,15 @@ jobs:
         (cd build-cmake && cpack)
 
         hdiutil attach _packages/*.dmg -mountpoint /tmp/2ship
-        ditto -c -k --keepParent /tmp/2ship/2ship3D.app 2ship3D-mac.zip
+        ditto /tmp/2ship/2ship3D.app package/2ship3D.app
+        cp recomplauncher.json package
+        ditto -c -k package 2ship3D-mac.zip
         mv README.md readme.txt
     - name: Test package
       run: |
         ditto -x -k 2ship3D-mac.zip /tmp/unzipped
         codesign --verify --deep --strict /tmp/unzipped/2ship3D.app
+        ls /tmp/unzipped/recomplauncher.json
         cd /tmp/unzipped/2ship3D.app/Contents/Resources/mm3d
         python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
@@ -313,20 +316,21 @@ jobs:
         (cd build-cmake && cpack -G External)
 
         mv README.md readme.txt
-        mv build-cmake/*.appimage 2ship3D.appimage
+        mv build-cmake/*.appimage 2ship3D.AppImage
       env:
         CC: gcc-12
         CXX: g++-12
     - name: Test package
       run: |
-        ./2ship3D.appimage --appimage-extract > /dev/null
+        ./2ship3D.AppImage --appimage-extract > /dev/null
+        ls squashfs-root/recomplauncher.json
         squashfs-root/usr/bin/mm3d/python-x86_64/bin/python3 -c "import av, numpy, PIL.Image"
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
         name: 2ship3D-linux
         path: |
-          2ship3D.appimage
+          2ship3D.AppImage
           readme.txt
     - name: Save Cache deps folder
       if: ${{ github.ref_name == github.event.repository.default_branch }}
@@ -349,11 +353,11 @@ jobs:
         sudo apt-get install -y -qq xvfb imagemagick libgl1 libgl1-mesa-dri
     - name: Start game
       run: |
-        chmod +x 2ship3D.appimage
+        chmod +x 2ship3D.AppImage
         Xvfb :9 -screen 0 1280x720x24 &
         sleep 2
         export DISPLAY=:9 SDL_AUDIODRIVER=dummy
-        ./2ship3D.appimage --appimage-extract > /dev/null
+        ./2ship3D.AppImage --appimage-extract > /dev/null
         cd /tmp
         $OLDPWD/squashfs-root/AppRun &
         sleep 30
